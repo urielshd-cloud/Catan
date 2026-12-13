@@ -1258,10 +1258,10 @@ $('#createRoom').onclick=()=>S.mp?createMpRoom():show('lobby');
 $('#lobbyBack').onclick=()=>show('room');
 function drawLobby(){
   const pl=S.players;
-  $('#lobbyBody').innerHTML=pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]};border:3px solid #fff"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="ready">מוכן</span>${pl.length>3?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
+  $('#lobbyBody').innerHTML=pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]};border:3px solid #fff"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="ready">מוכן</span>${pl.length>1?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
    +(pl.length<4?'<button class="addp" id="addp">הוסף שחקן</button>':'')
    +`<p class="hint" style="color:#cfe0f3;text-align:center">${pl.length} מתוך 4 שחקנים. כל השחקנים על אותו מכשיר.</p>`;
-  $('#startGame').disabled=pl.length<3;
+  $('#startGame').disabled=pl.length<1;
 }
 $('#lobby').addEventListener('input',e=>{if(e.target.dataset.n!==undefined)S.players[+e.target.dataset.n].name=e.target.value;});
 $('#lobby').addEventListener('click',e=>{
@@ -1434,10 +1434,10 @@ function drawMpLobby(){
   const sd=MP.seats;
   $('#mpCode').textContent=MP.code;
   $('#mpSeats').innerHTML=sd.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]||'#888'};border:3px solid #fff"></span>${p.uid===MP.uid?`<input id="myName" value="${esc(p.name)}" maxlength="14" aria-label="השם שלי">`:`<b style="flex:1">${esc(p.name)}</b>`}<span class="ready">${p.uid===MP.room?.host?'מארח':'מוכן'}</span></div>`).join('');
-  const ok=MP.host&&sd.length>=3&&sd.length<=4;
+  const ok=MP.host&&sd.length>=1&&sd.length<=4;
   $('#mpStart').hidden=!MP.host;
   $('#mpStart').disabled=!ok;
-  $('#mpHint').textContent=MP.host?(sd.length<3?'צריך לפחות 3 שחקנים':'אפשר להתחיל'):'ממתין שהמארח יתחיל את המשחק';
+  $('#mpHint').textContent=MP.host?(sd.length<1?'ממתין לשחקנים':'אפשר להתחיל'):'ממתין שהמארח יתחיל את המשחק';
 }
 $('#mplobby').addEventListener('change',async e=>{
   if(e.target.id==='myName'){try{await MP.db.doc(`rooms/${MP.code}/seats/${MP.uid}`).update({name:e.target.value.trim()||'שחקן'});}catch(x){}}
