@@ -190,6 +190,15 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .fly{position:fixed;z-index:80;pointer-events:none;will-change:transform}
 :focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.tcards{display:flex;gap:6px;flex-wrap:wrap;min-height:44px;flex:1;align-items:center}
+.tlbl{font-weight:800;font-size:13px;color:#4a5b6c;white-space:nowrap}
+.tpanel .card.sm{width:36px;height:50px}
+.tpanel .card.sm svg{width:24px;height:24px}
+.hc .rate{position:absolute;top:-9px;inset-inline-start:-2px;background:#ffd24a;color:#4a3300;font-size:11px;font-weight:800;border-radius:6px;padding:0 4px;z-index:2}
+.tpanel .ttab:disabled{opacity:.5}
+.tbtns{display:flex;gap:8px;justify-content:flex-end}
+.tpanel .trow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 </style>
 <style>
 .chip i,.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
@@ -306,8 +315,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <script>
 /* ================= Constants ================= */
 const COLORS=['#d7263d','#1b6ef3','#2e9e44','#f08a24'];
-const RES={forest:'עץ',hills:'לבנים',pasture:'צמר',fields:'תבואה',mountains:'אבן',desert:'מדבר'};
-const RCOL={forest:'#2f7d32',hills:'#c75a2c',pasture:'#9ccc4a',fields:'#e9b53a',mountains:'#8d98a6',desert:'#e2cf9b'};
+const RES={forest:'עץ',hills:'לבנים',pasture:'צמר',fields:'תבואה',mountains:'אבן',desert:'מדבר',paper:'נייר',cloth:'בד',coin:'מטבע'};
+const RCOL={forest:'#2f7d32',hills:'#c75a2c',pasture:'#9ccc4a',fields:'#e9b53a',mountains:'#8d98a6',desert:'#e2cf9b',paper:'#7fb08a',cloth:'#d878a8',coin:'#d9a521'};
 const RK=['forest','hills','pasture','fields','mountains'];
 const TILES=['forest','forest','forest','forest','pasture','pasture','pasture','pasture','fields','fields','fields','fields','hills','hills','hills','mountains','mountains','mountains','desert'];
 const NUMS=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
@@ -320,7 +329,7 @@ const COST={
 };
 const DEVNAME={knight:'אביר',vp:'נקודת ניצחון',roadb:'בניית כבישים',invent:'המצאה',mono:'מונופול'};
 let WIN_VP=10, HAND_LIMIT=7;
-const CFG={timer:0,friendly:false,balanced:false,hideBank:false};
+const CFG={ck:false,timer:0,friendly:false,balanced:false,hideBank:false};
 const FX={produce(){},move(){},toBank(){},fromBank(){},dev(){}};
 const SIZE=52, SQ3=Math.sqrt(3);
 const NS='http://www.w3.org/2000/svg';
@@ -332,8 +341,10 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
-const zero=()=>({forest:0,hills:0,pasture:0,fields:0,mountains:0});
-const sum=o=>RK.reduce((a,r)=>a+(o[r]||0),0);
+const zero=()=>({forest:0,hills:0,pasture:0,fields:0,mountains:0,paper:0,cloth:0,coin:0});
+const CK3=['paper','cloth','coin'];
+const HK=()=>(G&&G.ck)?RK.concat(CK3):RK;
+const sum=o=>Object.values(o).reduce((a,b)=>a+(+b||0),0);
 
 /* ================= Board ================= */
 function buildHexes(){
@@ -409,11 +420,17 @@ function newGame(){
     robber:hexes.findIndex(h=>h.t==='desert'),
     seq:[...order,...order.slice().reverse()],step:0,stage:'settle',last:null,
     players:names.map((n,i)=>({name:n,color:COLORS[i],settle:[],roads:[],res:zero(),dev:[],knights:0,roadLen:0})),
-    bank:{forest:19,hills:19,pasture:19,fields:19,mountains:19},
+    bank:{forest:19,hills:19,pasture:19,fields:19,mountains:19,paper:12,cloth:12,coin:12},
     phase:'setup',turn:0,turnNo:1,dice:null,mode:null,afterRobber:'main',discardQ:[],
     devPlayed:false,bag:[],lastSum:0,freeRoads:0,longest:-1,army:-1,winner:-1,
     log:['הלוח נוצר. כל שחקן מניח יישוב וכביש, והסדר הפוך בסיבוב השני']
   };
+  if(CFG.ck){
+    G.deck=[];G.ev=null;
+    G.ck={barb:0,robOn:false,walls:[],kn:[],ks:-1,metro:{science:{o:-1,v:-1,lv:0},trade:{o:-1,v:-1,lv:0},politics:{o:-1,v:-1,lv:0}}};
+    G.players.forEach(p=>{p.imp={science:0,trade:0,politics:0};p.vpt=0;});
+    G.log=['ערים ואבירים: כל שחקן מניח יישוב וכביש בסיבוב הראשון ועיר וכביש בשני'];
+  }
   sel=null;M=null;note='';
 }
 const log=t=>G.log.push(t);
@@ -426,12 +443,14 @@ function pay(p,c){FX.toBank(G.players.indexOf(p),c);for(const r in c){p.res[r]-=
 function vp(pi,hidden){
   const p=G.players[pi];
   let n=nSet(p)+2*nCity(p)+(G.longest===pi?2:0)+(G.army===pi?2:0);
+  if(G.ck)n+=metroVP(pi)+(p.vpt||0);
   if(hidden)n+=p.dev.filter(c=>c.t==='vp').length;
   return n;
 }
 function ratio(p,r){
-  let best=4;
+  let best=4;const com=CK3.includes(r);
   for(const v of p.settle){const pt=G.portAt[v];if(pt==='any')best=Math.min(best,3);else if(pt===r)best=2;}
+  if(G.ck&&com&&p.imp.trade>=3)best=Math.min(best,2);
   return best;
 }
 
@@ -455,6 +474,7 @@ function nextDice(){
 function legalSettleDist(i){
   const v=G.verts[i];
   if(v.owner>=0)return false;
+  if(G.ck&&kAt(i))return false;
   for(const a of v.adj)if(G.verts[a].owner>=0)return false;
   return true;
 }
@@ -463,7 +483,7 @@ function roadConnected(ei,pi){
   const e=G.edges[ei];
   return [e.a,e.b].some(x=>{
     const o=G.verts[x].owner;
-    return o===pi||(o<0&&ownRoadAt(x,pi));
+    return o===pi||(o<0&&!enemyKn(x,pi)&&ownRoadAt(x,pi));
   });
 }
 function targets(){
@@ -481,6 +501,8 @@ function targets(){
     if(nSet(p)<5)G.verts.forEach((v,i)=>{if(legalSettleDist(i)&&ownRoadAt(i,pi))t.v.add(i);});
   }else if(G.mode==='city'){
     if(nCity(p)<4)p.settle.forEach(i=>{if(!G.verts[i].city)t.v.add(i);});
+  }else if(G.ck&&['wall','recruit','kmove'].includes(G.mode)){
+    ckTargets(t,G.mode,pi,p);
   }else if(G.mode==='robber'){
     G.hexes.forEach((h,i)=>{
       if(i===G.robber)return;
@@ -507,7 +529,7 @@ function roadLen(pi){
       const e=G.edges[ei], w=e.a===v?e.b:e.a;
       used.add(ei);
       const o=G.verts[w].owner;
-      if(o>=0&&o!==pi)best=Math.max(best,len+1);
+      if((o>=0&&o!==pi)||enemyKn(w,pi))best=Math.max(best,len+1);
       else dfs(w,len+1);
       used.delete(ei);
     }
@@ -551,6 +573,7 @@ function confirmSetup(){
   if(sel.kind==='v'){
     const v=G.verts[sel.id];
     v.owner=pi;p.settle.push(sel.id);
+    if(G.ck&&p.settle.length===2)v.city=true;
     G.last=sel.id;G.stage='road';
     log(`${p.name} הניח יישוב`);
     if(p.settle.length===2){
@@ -601,6 +624,14 @@ function confirmMove(){
     G.verts[sel.id].city=true;
     log(`${p.name} שדרג יישוב לעיר`);
     sel=null;G.mode=null;
+  }else if(G.mode==='wall'){
+    if(!afford(p,{hills:2})){sel=null;G.mode=null;render();return;}
+    pay(p,{hills:2});G.ck.walls.push(sel.id);log(`${p.name} בנה חומת עיר`);sel=null;G.mode=null;
+  }else if(G.mode==='recruit'){
+    if(!afford(p,{pasture:1,mountains:1})){sel=null;G.mode=null;render();return;}
+    pay(p,{pasture:1,mountains:1});G.ck.kn.push({v:sel.id,o:pi,l:1,a:false,n:false,p:false});log(`${p.name} גייס אביר`);sel=null;G.mode=null;
+  }else if(G.mode==='kmove'){
+    knMoveTo(sel.id);sel=null;G.mode=null;
   }else if(G.mode==='robber'){
     const hi=sel.id;sel=null;G.mode=null;
     moveRobber(hi);
@@ -621,13 +652,14 @@ function startBuild(kind){
 function produce(sum7){
   const need={}, src={};
   G.hexes.forEach((h,hi)=>{
-    if(h.n!==sum7||hi===G.robber)return;
+    if(h.n!==sum7||(hi===G.robber&&robOn()))return;
     for(const v of h.v){
       const vt=G.verts[v];
       if(vt.owner<0)continue;
-      need[h.t]=need[h.t]||{};
-      need[h.t][vt.owner]=(need[h.t][vt.owner]||0)+(vt.city?2:1);
-      (src[h.t+'|'+vt.owner]=src[h.t+'|'+vt.owner]||[]).push(hi);
+      const add=(t,n)=>{need[t]=need[t]||{};need[t][vt.owner]=(need[t][vt.owner]||0)+n;(src[t+'|'+vt.owner]=src[t+'|'+vt.owner]||[]).push(hi);};
+      const cm={forest:'paper',pasture:'cloth',mountains:'coin'}[h.t];
+      if(G.ck&&vt.city&&cm){add(h.t,1);add(cm,1);}
+      else add(h.t,vt.city?2:1);
     }
   });
   const gain={};
@@ -639,6 +671,12 @@ function produce(sum7){
     else if(ent.length===1)give(+ent[0][0],G.bank[r]);
     else log(`אין מספיק ${RES[r]} בבנק, אף אחד לא מקבל`);
   }
+  if(G.ck)G.players.forEach((p,pi)=>{
+    if(p.imp.science>=3&&!gain[pi]){
+      const r=RK.slice().sort((a,b)=>p.res[a]-p.res[b])[0];
+      if(G.bank[r]>0){p.res[r]++;G.bank[r]--;(gain[pi]=gain[pi]||[]).push(RES[r]+' (מדע)');}
+    }
+  });
   const lines=Object.entries(gain).map(([pi,l])=>`${G.players[pi].name}: ${l.join(', ')}`);
   log(lines.length?'הפקה: '+lines.join(' · '):'אף אחד לא קיבל משאבים');
 }
@@ -648,12 +686,13 @@ function rollDice(){
   const [a,b]=nextDice(), s=a+b;
   G.dice=[a,b];
   log(`${G.players[G.turn].name} גלגל ${s}`);
+  if(G.ck){ckRoll();if(G.phase==='over')return;}
   if(s===7){
     G.phase='discard';
     G.discardQ=[];
     for(let k=0;k<G.players.length;k++){
       const pi=(G.turn+k)%G.players.length;
-      if(total(G.players[pi])>HAND_LIMIT)G.discardQ.push(pi);
+      if(total(G.players[pi])>(G.ck?ckLim(pi):HAND_LIMIT))G.discardQ.push(pi);
     }
     render();askDiscard();
     return;
@@ -676,7 +715,7 @@ function askDiscard(){
 }
 MH.discardOk=()=>{
   const p=G.players[M.pi];
-  FX.toBank(M.pi,M.sel);RK.forEach(r=>{p.res[r]-=M.sel[r];G.bank[r]+=M.sel[r];});
+  FX.toBank(M.pi,M.sel);HK().forEach(r=>{p.res[r]-=M.sel[r];G.bank[r]+=M.sel[r];});
   log(`${p.name} זרק ${M.need} קלפים`);
   G.discardQ.shift();
   closeModal();
@@ -685,6 +724,7 @@ MH.discardOk=()=>{
 
 /* ---- Robber ---- */
 function startRobber(after){
+  if(G.ck&&!robOn()){G.phase=after;G.mode=null;sel=null;render();return;}
   G.afterRobber=after;G.phase='robber';G.mode='robber';sel=null;
   render();
 }
@@ -704,7 +744,7 @@ function moveRobber(hi){
 MH.stealFrom=d=>steal(+d.i);
 function steal(vi){
   const v=G.players[vi], cp=G.players[G.turn];
-  const cards=[];RK.forEach(r=>{for(let k=0;k<v.res[r];k++)cards.push(r);});
+  const cards=[];HK().forEach(r=>{for(let k=0;k<v.res[r];k++)cards.push(r);});
   if(cards.length){
     const r=cards[Math.floor(Math.random()*cards.length)];
     FX.move(vi,G.turn,r,1);v.res[r]--;cp.res[r]++;
@@ -719,7 +759,8 @@ function finishRobber(){G.phase=G.afterRobber;G.mode=null;sel=null;render();}
 function endTurn(){
   if(G.phase!=='main')return;
   G.turn=(G.turn+1)%G.players.length;
-  G.turnNo++;G.phase='roll';G.devPlayed=false;G.dice=null;G.mode=null;sel=null;G.freeRoads=0;
+  if(G.ck)G.ck.kn.forEach(k=>{k.n=false;k.p=false;});
+  G.turnNo++;G.phase='roll';G.devPlayed=false;G.dice=null;G.mode=null;sel=null;G.freeRoads=0;G.offer=null;trReset();
   render();
 }
 
@@ -856,7 +897,7 @@ MH.tradeAccept=d=>{
 
 /* ---- Modal plumbing ---- */
 function rowsHTML(key){
-  return RK.map(r=>`<div class="crow"><span class="chip"><i style="background:${RCOL[r]}"></i>${RES[r]}</span><button data-do="dec" data-k="${key}" data-r="${r}" aria-label="פחות">−</button><b>${M[key][r]}</b><button data-do="inc" data-k="${key}" data-r="${r}" aria-label="יותר">+</button></div>`).join('');
+  return HK().map(r=>`<div class="crow"><span class="chip"><i style="background:${RCOL[r]}"></i>${RES[r]}</span><button data-do="dec" data-k="${key}" data-r="${r}" aria-label="פחות">−</button><b>${M[key][r]}</b><button data-do="inc" data-k="${key}" data-r="${r}" aria-label="יותר">+</button></div>`).join('');
 }
 MH.inc=d=>{
   const k=d.k, r=d.r;
@@ -893,7 +934,10 @@ const ART={
   dev:'<path d="M20 4l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#f3e6ff"/>',
   unk:'<text x="20" y="29" text-anchor="middle" font-size="26" font-weight="800" fill="#fff" font-family="Heebo,sans-serif">?</text>'
 };
-const BG={...RC,dev:'#8c5bd1',unk:'#1d5ec9'};
+ART.paper='<g><rect x="9" y="7" width="22" height="26" rx="3" fill="#fffbe9" stroke="#6b5a2a" stroke-width="2"/><path d="M13 14h14M13 19h14M13 24h9" stroke="#6b5a2a" stroke-width="2"/></g>';
+ART.cloth='<g><path d="M6 12q7-6 14 0t14 0v18q-7 6-14 0t-14 0z" fill="#fff" stroke="#8a2f62" stroke-width="2"/><path d="M6 21q7-6 14 0t14 0" fill="none" stroke="#c75b95" stroke-width="2"/></g>';
+ART.coin='<g><circle cx="20" cy="20" r="13" fill="#ffe27a" stroke="#8a6200" stroke-width="2.5"/><text x="20" y="26" text-anchor="middle" font-size="18" font-weight="800" fill="#8a6200" font-family="Heebo,sans-serif">$</text></g>';
+const BG={...RC,dev:'#8c5bd1',unk:'#1d5ec9',paper:'#7fb08a',cloth:'#d878a8',coin:'#d9a521'};
 const icon=k=>`<svg viewBox="0 0 40 40" aria-hidden="true">${ART[k]}</svg>`;
 function cardHTML(k,cls,cnt,extra){
   return `<div class="card ${cls||''}" style="background:${BG[k]};${extra||''}">${icon(k)}${cnt!==undefined?`<span class="cnt">${cnt}</span>`:''}</div>`;
@@ -921,14 +965,14 @@ const dieHTML=v=>`<div class="die big">${PIPS[v].map(p=>`<i style="left:calc(${p
 
 function drawBank(){
   const b=$('#bank');
-  b.innerHTML=RK.map(r=>`<div class="bs" style="background:${BG[r]}">${icon(r)}${CFG.hideBank?'':`<b>${G.bank[r]}</b>`}</div>`).join('')+`<div class="bs" style="background:${BG.dev}">${icon('dev')}<b>${G.deck.length}</b></div>`;
+  b.innerHTML=RK.map(r=>`<div class="bs" style="background:${BG[r]}">${icon(r)}${CFG.hideBank?'':`<b>${G.bank[r]}</b>`}</div>`).join('')+(G.ck?`<div class="bs" style="background:#7a1f1f"><svg viewBox="0 0 24 24"><path d="M12 3v13M12 3l7 11h-7M4 18h16l-3 4H7z" fill="#fff"/></svg><b>${G.ck.barb}/7</b></div>`:`<div class="bs" style="background:${BG.dev}">${icon('dev')}<b>${G.deck.length}</b></div>`);
 }
 function drawPlayers(){
   const c=cur();
   $('#players').innerHTML=G.players.map((p,i)=>{
     const dn=p.dev.length;
     const pub=vp(i,false);
-    const played=p.knights?`${I.sword} ${p.knights}`:'אין קלפים ששוחקו';
+    const played=G.ck?ckLine(p,i):p.knights?`${I.sword} ${p.knights}`:'אין קלפים ששוחקו';
     return `<div class="pc ${i===c?'active':''}" data-pi="${i}">
       <div class="pn" style="background:${p.color}"><span class="vpb" style="background:${p.color}">${pub}</span><span>${esc(p.name)}</span></div>
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${miniHTML('dev')}<b>${dn}</b></div><div class="st" style="color:${G.army===i?'#ffd24a':'#fff'}">${I.sword}<b>${p.knights}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
@@ -949,7 +993,7 @@ function drawPlayers(){
 function drawDice(){
   const d=$('#dice');
   if(rolling)return;
-  d.innerHTML=G.dice?dieHTML(G.dice[0])+dieHTML(G.dice[1]):'';
+  d.innerHTML=G.dice?dieHTML(G.dice[0])+dieHTML(G.dice[1])+ckDieHTML():'';
 }
 function pt(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
 function drawBoard(){
@@ -1002,12 +1046,15 @@ function drawBoard(){
     const g=el('g',{transform:`translate(${v.x},${v.y})`},s);
     el('polygon',{points:pts,fill:c,stroke:'#0b2f5b','stroke-width':2.5,'stroke-linejoin':'round'},g);
   });
+  if(G.ck)drawCK(s);
   // robber
   const rh=G.hexes[G.robber];
+  if(robOn()){
   const rg=el('g',{transform:`translate(${rh.cx-26},${rh.cy+4})`},s);
   el('ellipse',{cx:0,cy:14,rx:9,ry:4,fill:'rgba(0,0,0,.3)'},rg);
   el('path',{d:'M-8 14 Q-8 0 0 -4 Q8 0 8 14z',fill:'#3a3f47',stroke:'#0b0b0b','stroke-width':1.5},rg);
   el('circle',{cx:0,cy:-9,r:6,fill:'#3a3f47',stroke:'#0b0b0b','stroke-width':1.5},rg);
+  }
   // targets
   tg.e.forEach(i=>{
     const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b];
@@ -1015,6 +1062,11 @@ function drawBoard(){
     l.style.cursor='pointer';
   });
   tg.v.forEach(i=>{const v=G.verts[i];el('circle',{cx:v.x,cy:v.y,r:12,class:'tgt','data-k':'v','data-id':i},s);});
+  if(mine()&&G.phase==='main'&&!G.mode&&!TR.open){
+    const au=autoTargets();
+    au.e.forEach((m,i)=>{const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b];el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'rgba(255,255,255,.6)','stroke-width':9,'stroke-linecap':'round','data-k':'e','data-id':i,'data-m':m},s);});
+    au.v.forEach((m,i)=>{const v=G.verts[i];el('circle',{cx:v.x,cy:v.y,r:m==='city'?14:12,class:'tgt','data-k':'v','data-id':i,'data-m':m},s);});
+  }
   tg.h.forEach(i=>{const h=G.hexes[i];el('circle',{cx:h.cx,cy:h.cy,r:24,class:'tgt','data-k':'h','data-id':i},s);});
   if(sel){
     if(sel.kind==='v'){const v=G.verts[sel.id];el('circle',{cx:v.x,cy:v.y,r:14,fill:'none',stroke:'#ffe14a','stroke-width':4},s);}
@@ -1025,7 +1077,8 @@ function drawBoard(){
 function drawHand(){
   const p=G.players[viewSeat()];
   let h='';
-  RK.forEach(r=>{if(p.res[r]>0)h+=cardHTML(r,'hc',p.res[r]);});
+  const topen=TR.open&&!TR.sent&&mine();
+  HK().forEach(r=>{if(p.res[r]>0)h+=`<div class="card hc" ${topen?`data-give="${r}"`:''} style="background:${BG[r]};${topen?'cursor:pointer;':''}">${icon(r)}<span class="cnt">${p.res[r]-(topen?TR.give[r]:0)}</span>${topen&&TR.mode==='bank'?`<span class="rate">${ratio(p,r)}:1</span>`:''}</div>`;});
   const kinds={};p.dev.forEach(c=>{kinds[c.t]=(kinds[c.t]||0)+1;});
   const dk=Object.keys(kinds);
   let d='';
@@ -1039,10 +1092,10 @@ function btn(cls,html,act,dis,label){return `<button class="abtn ${cls||''}" dat
 function drawActs(){
   const a=$('#acts'),p=G.players[viewSeat()];
   a.classList.remove('one');
-  if(!mine()){a.classList.add('one');a.innerHTML=btn('wide',I.hour,'',true,'ממתין');return;}
+  if(!mine()){a.innerHTML=btn('',I.build,'',true,'בנייה')+btn('',I.trade,'',true,'מסחר')+btn('',G.ck?'<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>':miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'',true,'קלף פיתוח')+btn('go',I.hour,'',true,'ממתין');return;}
   if(G.phase==='roll'){a.classList.add('one');a.innerHTML=btn('go wide','<svg viewBox="0 0 24 24" width="38" height="38"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><g fill="#4dc24a"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="16" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="8" cy="16" r="1.8"/></g></svg>','roll',rolling,'גלגל קוביות');}
   else if(G.phase==='main'){
-    a.innerHTML=btn('',I.build,'build',false,'בנייה')+btn('',I.trade,'trade',false,'מסחר')+btn('',miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'buydev',!afford(p,COST.dev)||!G.deck.length,'קנה קלף פיתוח')+btn('go',I.ff,'end',false,'סיים תור');
+    a.innerHTML=btn('',I.build,'build',false,'בנייה')+btn('',I.trade,'trade',false,'מסחר')+(G.ck?btn('','<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>','improve',!impOK(p),'שיפורי עיר'):btn('',miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'buydev',!afford(p,COST.dev)||!G.deck.length,'קנה קלף פיתוח'))+btn('go',I.ff,'end',false,'סיים תור');
   }else{a.classList.add('one');a.innerHTML=btn('wide',I.hour,'',true,'ממתין');}
 }
 function drawSel(){
@@ -1053,6 +1106,9 @@ function drawSel(){
   else if(G.mode==='road')hint=G.freeRoads?'בנה כביש חינם':'בחר מקום לכביש';
   else if(G.mode==='settle')hint='בחר מקום ליישוב';
   else if(G.mode==='city')hint='בחר יישוב לשדרוג';
+  else if(G.mode==='wall')hint='בחר עיר לחומה';
+  else if(G.mode==='recruit')hint='בחר מקום לאביר (ליד כביש שלך)';
+  else if(G.mode==='kmove')hint='בחר לאן להזיז את האביר';
   if(!mine())hint='';
   sb.hidden=!hint;$('#selhint').textContent=hint;
   $('#selOk').disabled=!sel;
@@ -1066,7 +1122,7 @@ function render(){
   const key=G.turnNo+':'+G.phase+':'+(G.phase==='setup'?G.step:'');
   if(G.phase==='roll'||G.phase==='setup'){if(key!==lastKey){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}}
   else if(lastKey.split(':')[0]!==String(G.turnNo)){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}
-  tick();mpAfterRender();
+  tick();drawTradeArea();mpAfterRender();
 }
 function tick(){
   if(!G||G.phase==='over')return;
@@ -1168,6 +1224,8 @@ $('#svg').addEventListener('click',e=>{
   if(moved>8)return;
   const t=e.target.closest('[data-k]');
   if(!t||!G||M||G.phase==='over'||!mine())return;
+  if(t.dataset.k==='kn'){openKnightSheet(+t.dataset.id);return;}
+  if(t.dataset.m&&G.phase==='main')G.mode=t.dataset.m;
   sel={kind:t.dataset.k,id:+t.dataset.id};render();
 });
 $('#selOk').onclick=()=>{if(sel&&mine())confirmMove();};
@@ -1183,9 +1241,8 @@ $('#acts').addEventListener('click',e=>{
   if(a==='roll')doRoll();
   else if(a==='end')endTurn();
   else if(a==='buydev')buyDev();
-  else if(a==='trade'){
-    M={kind:'menu'};
-    openModal('<h3>מסחר</h3><button class="primary" data-do="tplayers">עם שחקנים</button><button class="primary" style="background:#1e90ff" data-do="tbank">עם הבנק</button><button class="ghost2" data-do="mclose">סגור</button>');
+  else if(a==='improve')openImprove();
+  else if(a==='trade'){if(TR.open)closeTradePanel();else openTradePanel();
   }else if(a==='build')toggleBuild();
 });
 MH.tplayers=()=>{closeModal();openTrade();};
@@ -1196,7 +1253,7 @@ function toggleBuild(){
   const p=G.players[G.turn];
   const row=(k,label,c,ok)=>`<button class="bopt" data-b="${k}" ${ok?'':'disabled'}>${label}<span class="sheetrow">${Object.keys(c).map(r=>miniHTML(r)+'×'+c[r]).join(' ')}</span></button>`;
   s.className='sheet';
-  s.innerHTML=`<h3>בנייה</h3><div class="buildrow">${row('road',I.road+' כביש',COST.road,afford(p,COST.road)&&p.roads.length<15)}${row('settle',I.house+' יישוב',COST.settle,afford(p,COST.settle)&&nSet(p)<5)}${row('city',I.city+' עיר',COST.city,afford(p,COST.city)&&nCity(p)<4)}</div>`;
+  s.innerHTML=`<h3>בנייה</h3><div class="buildrow">${row('road',I.road+' כביש',COST.road,afford(p,COST.road)&&p.roads.length<15)}${row('settle',I.house+' יישוב',COST.settle,afford(p,COST.settle)&&nSet(p)<5)}${row('city',I.city+' עיר',COST.city,afford(p,COST.city)&&nCity(p)<4)}${G.ck?row('wall','חומה',{hills:2},afford(p,{hills:2})&&G.ck.walls.filter(v=>G.verts[v].owner===G.turn).length<3)+row('recruit','גייס אביר',{pasture:1,mountains:1},afford(p,{pasture:1,mountains:1})):''}</div>`;
   s.hidden=false;
 }
 $('#sheet').addEventListener('click',e=>{
@@ -1227,14 +1284,14 @@ MH.toRoom=()=>{closeModal();location.reload();};
 $('#newGame').onclick=()=>location.reload();
 
 /* ================= UI: room & lobby ================= */
-const S={tab:'mode',hide:false,friendly:false,balanced:true,timer:0,win:10,limit:7,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
+const S={ck:false,tab:'mode',hide:false,friendly:false,balanced:true,timer:0,win:10,limit:7,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
 function show(id){['home','room','lobby','mplobby','game'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();}
 const lockMark='<span class="lk">🔒</span>';
 function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${locked?'lock':''}" ${data} ${locked?'aria-disabled="true"':''}>${locked?lockMark:''}<span>${label}${locked?'<br><small>בקרוב</small>':''}</span></button>`;}
 function drawRoom(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
   const b=$('#roomBody');
-  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',true,false,'data-m="base"')}${opt('ערים ואבירים',false,true,'')}${opt('יורדי ים',false,true,'')}${opt('בסיס 5-6 שחקנים',false,true,'')}${opt('יורדי ים + ערים ואבירים',false,true,'')}</div>`;
+  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',true,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים',false,true,'')}${opt('בסיס 5-6 שחקנים',false,true,'')}${opt('יורדי ים + ערים ואבירים',false,true,'')}</div>`;
   else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('בסיס אקראי',true,false,'data-m="r"')}${opt('בריכה',false,true,'')}${opt('בסיס קבוע',false,true,'')}${opt('יהלום',false,true,'')}</div>`;
   else{
     const rl=(k,l,on)=>`<button class="rule ${on?'on':''}" data-r="${k}">${l}</button>`;
@@ -1246,6 +1303,7 @@ function drawRoom(){
 }
 $('#room').addEventListener('click',e=>{
   const t=e.target.closest('.tab');if(t){S.tab=t.dataset.tab;drawRoom();return;}
+  const mk=e.target.closest('[data-m="ck"]');if(mk){S.ck=!S.ck;if(S.ck&&S.win===10)S.win=13;else if(!S.ck&&S.win===13)S.win=10;drawRoom();return;}
   const r=e.target.closest('[data-r]');if(r){S[r.dataset.r]=!S[r.dataset.r];drawRoom();return;}
   const st=e.target.closest('[data-st]');
   if(st){const steps=[0,30,60,90,120,180];let i=steps.indexOf(S.timer);i=Math.max(0,Math.min(steps.length-1,i+ +st.dataset.st));S.timer=steps[i];drawRoom();}
@@ -1271,10 +1329,301 @@ $('#lobby').addEventListener('click',e=>{
 $('#startGame').onclick=()=>{
   names=S.players.map((p,i)=>p.name.trim()||'שחקן '+(i+1));nPlayers=names.length;
   WIN_VP=S.win;HAND_LIMIT=S.limit;
-  CFG.timer=S.timer;CFG.friendly=S.friendly;CFG.balanced=S.balanced;CFG.hideBank=S.hide;
+  CFG.timer=S.timer;CFG.friendly=S.friendly;CFG.balanced=S.balanced;CFG.hideBank=S.hide;CFG.ck=!!S.ck;
   lastVps=[];lastKey='';rolling=false;
   newGame();show('game');render();
 };
+
+
+/* ================= Trade panel (Colonist style) & build ghosts ================= */
+const TR={open:false,mode:'players',give:zero(),want:zero(),sent:false};
+function trReset(){TR.open=false;TR.mode='players';TR.give=zero();TR.want=zero();TR.sent=false;}
+function openTradePanel(){
+  if(!G||G.phase!=='main'||!mine())return;
+  trReset();TR.open=true;$('#sheet').hidden=true;G.mode=null;sel=null;render();
+}
+function closeTradePanel(){G.offer=null;trReset();render();}
+const trCurP=()=>G.players[G.turn];
+function trOverlap(){return HK().some(r=>TR.give[r]>0&&TR.want[r]>0);}
+function trValid(){
+  const p=trCurP();
+  if(sum(TR.give)===0||sum(TR.want)===0||trOverlap())return false;
+  if(TR.mode==='bank'){
+    const gr=HK().find(r=>TR.give[r]>0),wr=HK().find(r=>TR.want[r]>0);
+    return !!gr&&!!wr&&TR.give[gr]===ratio(p,gr)&&p.res[gr]>=TR.give[gr]&&G.bank[wr]>0;
+  }
+  return HK().every(r=>p.res[r]>=TR.give[r]);
+}
+function trGive(r){
+  const p=trCurP();
+  if(TR.mode==='bank'){
+    const k=ratio(p,r);
+    if(p.res[r]<k){setNote('אין מספיק קלפים להחלפה ביחס '+k+':1');return;}
+    TR.give=zero();TR.give[r]=k;
+    if(TR.want[r]>0)TR.want=zero();
+  }else if(TR.give[r]<p.res[r]){TR.give[r]++;}
+  render();
+}
+function trWantAdd(r){
+  if(TR.mode==='bank'){TR.want=zero();if(G.bank[r]>0&&!TR.give[r])TR.want[r]=1;}
+  else if(TR.want[r]<9)TR.want[r]++;
+  render();
+}
+function trExecBank(){
+  const p=trCurP(),gr=HK().find(r=>TR.give[r]>0),wr=HK().find(r=>TR.want[r]>0),k=TR.give[gr];
+  FX.toBank(G.turn,{[gr]:k});FX.fromBank(G.turn,{[wr]:1});
+  p.res[gr]-=k;G.bank[gr]+=k;p.res[wr]++;G.bank[wr]--;
+  log(`${p.name} החליף ${k} ${RES[gr]} ב-1 ${RES[wr]} מול הבנק`);
+  trReset();render();
+}
+function trExecPlayer(i){
+  const p=trCurP(),q=G.players[i];
+  if(!HK().every(r=>q.res[r]>=TR.want[r])||!HK().every(r=>p.res[r]>=TR.give[r]))return;
+  HK().forEach(r=>{
+    if(TR.give[r]>0)FX.move(G.turn,i,r,TR.give[r]);
+    if(TR.want[r]>0)FX.move(i,G.turn,r,TR.want[r]);
+  });
+  HK().forEach(r=>{p.res[r]+=TR.want[r]-TR.give[r];q.res[r]+=TR.give[r]-TR.want[r];});
+  log(`${p.name} ו${q.name} ביצעו מסחר`);
+  G.offer=null;trReset();render();
+}
+function trSend(){
+  if(!trValid())return;
+  if(TR.mode==='bank')return trExecBank();
+  G.offer={id:Date.now(),from:G.turn,give:{...TR.give},want:{...TR.want}};
+  TR.sent=true;render();
+}
+function drawTradeArea(){
+  const t=$('#tpanel');
+  if(!G||!TR.open||G.phase!=='main'){if(TR.open&&G&&G.phase!=='main')trReset();if(!TR.open){drawOffer();}return;}
+  const p=trCurP();
+  const cards=(x,att)=>HK().filter(r=>x[r]>0).map(r=>cardHTML(r,'sm',x[r],'cursor:pointer').replace('<div class="card','<div '+att+'="'+r+'" class="card')).join('')||'<span class="hint">'+(att==='data-giveoff'?'בחר קלפים מהיד שלך':'בחר מה לקבל')+'</span>';
+  const picker=HK().map(r=>cardHTML(r,'sm',undefined,(G.bank[r]<1&&TR.mode==='bank'?'opacity:.4;':'')+'cursor:pointer').replace('<div class="card','<div data-wantadd="'+r+'" class="card')).join('');
+  let resp='';
+  if(TR.sent){
+    resp='<div class="trow">'+G.players.map((q,i)=>{
+      if(i===G.turn)return '';
+      const has=HK().every(r=>q.res[r]>=TR.want[r]);
+      const st=MP.on?accOf(i):(has?true:false);
+      const mk=st===true?'<i class="mark ok">✓</i>':st===false?'<i class="mark no">✕</i>':'';
+      return `<button class="av" style="border-color:${q.color};${st===true?'cursor:pointer':'opacity:.7'}" ${st===true?`data-exec="${i}"`:''} aria-label="${esc(q.name)}">${esc(q.name.slice(0,2))}${mk}</button>`;
+    }).join('')+'</div><p class="hint" style="margin:0">'+(MP.on?'ממתין לתשובות. לחץ על שחקן שאישר כדי להשלים.':'לחץ על שחקן כדי לאשר בשמו.')+'</p>';
+  }
+  const ok=trValid();
+  t.innerHTML=`<div class="tpanel rtl">
+    <div class="ttabs"><button class="ttab ${TR.mode==='players'?'on':''}" data-tm="players" ${TR.sent?'disabled':''}>שחקנים</button><button class="ttab ${TR.mode==='bank'?'on':''}" data-tm="bank" ${TR.sent?'disabled':''}>בנק</button></div>
+    <div class="trow"><i class="arr up"></i><div class="tcards">${cards(TR.give,'data-giveoff')}</div></div>
+    <div class="trow"><i class="arr dn"></i><div class="tcards">${cards(TR.want,'data-wantoff')}</div></div>
+    ${TR.sent?'':`<div class="trow"><span class="tlbl">${TR.mode==='bank'?'קבל מהבנק:':'אני רוצה:'}</span><div class="tcards">${picker}</div></div>`}
+    ${trOverlap()?'<p class="err" style="margin:0">אי אפשר להחליף קלפים מאותו סוג</p>':''}
+    ${resp}
+    <div class="tbtns"><button class="tb" data-tr="x" aria-label="סגור">✕</button>${TR.sent?'':`<button class="tb ok" data-tr="ok" ${ok?'':'disabled'} aria-label="${TR.mode==='bank'?'החלף':'הצע'}">✓</button>`}</div>
+  </div>`;
+}
+$('#tpanel').addEventListener('click',e=>{
+  if(!TR.open||!G)return;
+  const q=s=>e.target.closest(s);
+  let b;
+  if((b=q('[data-tm]'))&&!b.disabled){TR.mode=b.dataset.tm;TR.give=zero();TR.want=zero();render();}
+  else if((b=q('[data-giveoff]'))){const r=b.dataset.giveoff;if(TR.give[r]>0)TR.give[r]--;render();}
+  else if((b=q('[data-wantoff]'))){const r=b.dataset.wantoff;if(TR.want[r]>0)TR.want[r]--;render();}
+  else if((b=q('[data-wantadd]'))){trWantAdd(b.dataset.wantadd);}
+  else if((b=q('[data-exec]'))){trExecPlayer(+b.dataset.exec);}
+  else if((b=q('[data-tr]'))&&!b.disabled){if(b.dataset.tr==='x')closeTradePanel();else trSend();}
+});
+$('#hand').addEventListener('click',e=>{
+  const g=e.target.closest('[data-give]');
+  if(g&&TR.open&&!TR.sent&&mine())trGive(g.dataset.give);
+});
+
+/* build ghosts: show legal spots in translucent white when affordable */
+function targetsFor(mode){const m=G.mode;G.mode=mode;const t=targets();G.mode=m;return t;}
+function autoTargets(){
+  const p=G.players[G.turn],res={e:new Map(),v:new Map()};
+  if(afford(p,COST.road)&&p.roads.length<15)targetsFor('road').e.forEach(i=>res.e.set(i,'road'));
+  if(afford(p,COST.settle)&&nSet(p)<5)targetsFor('settle').v.forEach(i=>res.v.set(i,'settle'));
+  if(afford(p,COST.city)&&nCity(p)<4)targetsFor('city').v.forEach(i=>res.v.set(i,'city'));
+  return res;
+}
+
+
+/* ================= Cities & Knights (stage A) ================= */
+const TRACKS=[['science','מדע','paper'],['trade','מסחר','cloth'],['politics','פוליטיקה','coin']];
+const KNAME=['','אביר','אביר חזק','אביר אדיר'];
+const kAt=v=>G.ck.kn.find(k=>k.v===v);
+const adjE=v=>G.edges.filter(e=>e.a===v||e.b===v);
+const robOn=()=>!G.ck||G.ck.robOn;
+function ckLim(pi){return HAND_LIMIT+(G.ck?2*G.ck.walls.filter(v=>G.verts[v].owner===pi).length:0);}
+function knStr(pi){return G.ck.kn.filter(k=>k.o===pi&&k.a).reduce((a,k)=>a+k.l,0);}
+function enemyKn(v,pi){const k=G.ck&&kAt(v);return !!k&&k.o!==pi;}
+function metroVP(pi){return G.ck?TRACKS.filter(t=>G.ck.metro[t[0]].o===pi).length*2:0;}
+function nMetro(v){return TRACKS.some(t=>G.ck.metro[t[0]].v===v);}
+function knReach(k){
+  const out={empty:new Set(),disp:new Set()},seen=new Set([k.v]),st=[k.v];
+  while(st.length){
+    const v=st.pop();
+    for(const e of adjE(v)){
+      if(e.owner!==k.o)continue;
+      const w=e.a===v?e.b:e.a;
+      if(seen.has(w))continue;seen.add(w);
+      const kw=kAt(w),bw=G.verts[w].owner;
+      if(kw){if(kw.o===k.o)st.push(w);else if(kw.l<k.l)out.disp.add(w);}
+      else if(bw>=0){if(bw===k.o)st.push(w);}
+      else{out.empty.add(w);st.push(w);}
+    }
+  }
+  return out;
+}
+function recruitTargets(pi){
+  const s=new Set();
+  G.verts.forEach((v,i)=>{if(v.owner<0&&!kAt(i)&&ownRoadAt(i,pi))s.add(i);});
+  return s;
+}
+function ckTargets(t,mode,pi,p){
+  if(mode==='wall'){
+    if(G.ck.walls.length&&G.ck.walls.filter(v=>G.verts[v].owner===pi).length>=3)return;
+    p.settle.forEach(i=>{if(G.verts[i].city&&!G.ck.walls.includes(i))t.v.add(i);});
+  }else if(mode==='recruit'){
+    if(G.ck.kn.filter(k=>k.o===pi&&k.l===1).length<2)recruitTargets(pi).forEach(i=>t.v.add(i));
+  }else if(mode==='kmove'){
+    const k=kAt(G.ck.ks);if(k&&k.o===pi){const r=knReach(k);r.empty.forEach(i=>t.v.add(i));r.disp.forEach(i=>t.v.add(i));}
+  }
+}
+function setKnightsInactive(){G.ck.kn.forEach(k=>{k.a=false;});}
+function ckRoll(){
+  const ev=(window.nextEv&&window.nextEv())??Math.floor(Math.random()*6);
+  G.ev=ev;
+  if(ev<3){
+    G.ck.barb++;
+    log(`הספינה של הברברים התקדמה (${G.ck.barb}/7)`);
+    if(G.ck.barb>=7)barbAttack();
+  }else log('קוביית האירועים: '+['','','','מדע','מסחר','פוליטיקה'][ev]+' (קלפי התקדמות יגיעו בשלב הבא)');
+}
+function pillage(pi){
+  const c=G.verts.map((v,i)=>i).find(i=>G.verts[i].owner===pi&&G.verts[i].city&&!nMetro(i));
+  if(c===undefined)return false;
+  G.verts[c].city=false;G.ck.walls=G.ck.walls.filter(x=>x!==c);
+  log(`${G.players[pi].name} איבד עיר לברברים`);
+  return true;
+}
+function barbAttack(){
+  const ck=G.ck;ck.barb=0;
+  const cities=G.verts.filter(v=>v.owner>=0&&v.city).length;
+  const str=G.players.map((p,i)=>knStr(i)),tot=sum(str);
+  if(!ck.robOn){ck.robOn=true;G.robber=G.hexes.findIndex(h=>h.t==='desert');log('השודד נכנס למשחק');}
+  log(`הברברים תקפו! עוצמת ברברים ${cities}, עוצמת מגינים ${tot}`);
+  if(cities>tot){
+    const lv=[...new Set(str)].sort((a,b)=>a-b);
+    for(const L of lv){
+      const grp=G.players.map((p,i)=>i).filter(i=>str[i]===L&&G.verts.some((v,j)=>v.owner===i&&v.city&&!nMetro(j)));
+      if(grp.length){grp.forEach(pillage);break;}
+    }
+  }else{
+    const mx=Math.max(...str),w=str.map((s,i)=>i).filter(i=>str[i]===mx);
+    if(mx>0&&w.length===1){G.players[w[0]].vpt=(G.players[w[0]].vpt||0)+1;log(`${G.players[w[0]].name} קיבל נקודת ניצחון על ההגנה`);}
+    else log('ההגנה הצליחה, אין מנצח יחיד');
+  }
+  setKnightsInactive();
+}
+function impCost(p,tr){const n=p.imp[tr]+1;return {[TRACKS.find(t=>t[0]===tr)[2]]:n};}
+function impBlocked(pi,tr){
+  const p=G.players[pi],L=p.imp[tr]+1,m=G.ck.metro[tr];
+  if(L>5||!G.verts.some((v,i)=>v.owner===pi&&v.city))return 'אין עיר';
+  if(!afford(p,impCost(p,tr)))return 'חסרות סחורות';
+  const takes=(L===4&&m.o<0)||(L===5&&(m.o<0||(m.o!==pi&&m.lv===4)));
+  if(takes&&!G.verts.some((v,i)=>v.owner===pi&&v.city&&!nMetro(i)))return 'אין עיר פנויה למטרופולין';
+  return '';
+}
+function buyImprove(tr){
+  const pi=G.turn,p=G.players[pi];
+  if(G.phase!=='main'||impBlocked(pi,tr))return;
+  pay(p,impCost(p,tr));
+  const L=++p.imp[tr],m=G.ck.metro[tr];
+  log(`${p.name} שיפר ${TRACKS.find(t=>t[0]===tr)[1]} לרמה ${L}`);
+  if((L===4&&m.o<0)||(L===5&&(m.o<0||(m.o!==pi&&m.lv===4)))){
+    const c=G.verts.map((v,i)=>i).find(i=>G.verts[i].owner===pi&&G.verts[i].city&&!nMetro(i));
+    G.ck.metro[tr]={o:pi,v:c,lv:L};log(`${p.name} השיג מטרופולין`);
+  }else if(m.o===pi)m.lv=L;
+  $('#sheet').hidden=true;
+  if(checkWin())return;
+  render();
+}
+function openImprove(){
+  const s=$('#sheet');
+  if(!s.hidden){s.hidden=true;return;}
+  const pi=G.turn,p=G.players[pi];
+  s.className='sheet';
+  s.innerHTML='<h3>שיפורי עיר</h3><div class="buildrow">'+TRACKS.map(([k,l,c])=>{
+    const why=p.imp[k]>=5?'מקסימום':impBlocked(pi,k),cost=p.imp[k]<5?impCost(p,k):{};
+    return `<button class="bopt" data-imp="${k}" ${why?'disabled':''}>${l} ${p.imp[k]}/5<span class="sheetrow">${Object.keys(cost).map(r=>miniHTML(r)+'×'+cost[r]).join(' ')}</span>${why&&p.imp[k]<5?`<small>${why}</small>`:''}</button>`;
+  }).join('')+'</div>';
+  s.hidden=false;
+}
+$('#sheet').addEventListener('click',e=>{
+  const b=e.target.closest('[data-imp]');
+  if(b&&!b.disabled&&mine())buyImprove(b.dataset.imp);
+  const c=e.target.closest('[data-kn]');
+  if(c&&!c.disabled&&mine())knAction(c.dataset.kn);
+});
+function openKnightSheet(v){
+  const k=kAt(v),p=G.players[G.turn];
+  if(!k||k.o!==G.turn||G.phase!=='main')return;
+  G.ck.ks=v;
+  const canPro=k.l<3&&afford(p,{pasture:1,mountains:1})&&!k.p&&G.ck.kn.filter(x=>x.o===k.o&&x.l===k.l+1).length<2&&(k.l<2||p.imp.politics>=3);
+  const canAct=k.a&&!k.n;
+  const s=$('#sheet');s.className='sheet';
+  s.innerHTML=`<h3>${KNAME[k.l]} ${k.a?'(פעיל)':'(לא פעיל)'}</h3><div class="buildrow">
+  <button class="bopt" data-kn="act" ${!k.a&&afford(p,{fields:1})?'':'disabled'}>הפעל<span class="sheetrow">${miniHTML('fields')}×1</span></button>
+  <button class="bopt" data-kn="pro" ${canPro?'':'disabled'}>קדם<span class="sheetrow">${miniHTML('pasture')}×1 ${miniHTML('mountains')}×1</span></button>
+  <button class="bopt" data-kn="mov" ${canAct?'':'disabled'}>הזז / דחוף</button>
+  <button class="bopt" data-kn="chs" ${canAct&&robOn()&&G.verts[v].hex.includes(G.hexes[G.robber])?'':'disabled'}>גרש שודד</button></div>`;
+  s.hidden=false;
+}
+function knAction(a){
+  const v=G.ck.ks,k=kAt(v),p=G.players[G.turn];
+  if(!k)return;
+  $('#sheet').hidden=true;
+  if(a==='act'&&!k.a&&afford(p,{fields:1})){pay(p,{fields:1});k.a=true;k.n=true;log(`${p.name} הפעיל אביר`);}
+  else if(a==='pro'){pay(p,{pasture:1,mountains:1});k.l++;k.p=true;log(`${p.name} קידם אביר`);}
+  else if(a==='mov'){G.mode='kmove';sel=null;if(!hasTargets()){G.mode=null;setNote('אין לאביר לאן לזוז');}}
+  else if(a==='chs'){k.a=false;log(`${p.name} גירש את השודד באמצעות אביר`);render();startRobber('main');return;}
+  render();
+}
+function knMoveTo(w){
+  const k=kAt(G.ck.ks),o=G.ck.kn.find(x=>x.v===w);
+  if(!k)return;
+  if(o){
+    k.v=w;
+    const r=knReach({...o,v:w});
+    const dest=[...r.empty][0];
+    if(dest===undefined){G.ck.kn=G.ck.kn.filter(x=>x!==o);log('אביר נדחף והוסר מהלוח');}
+    else{o.v=dest;log('אביר נדחף ממקומו');}
+  }else k.v=w;
+  k.a=false;
+  log(`${G.players[k.o].name} הזיז אביר`);
+}
+function ckDieHTML(){
+  if(!G.ck||G.ev==null)return '';
+  const ev=G.ev,cols=['#c4161c','#c4161c','#c4161c','#2f9e3c','#e9b53a','#1b6ef3'];
+  const ic=ev<3?'<path d="M12 3v13M12 3l7 11h-7M4 18h16l-3 4H7z" fill="#222"/>':'<circle cx="12" cy="12" r="6" fill="#fff" opacity=".9"/>';
+  return `<div class="die big" style="background:${cols[ev]};display:grid;place-items:center"><svg viewBox="0 0 24 24" width="38" height="38">${ic}</svg></div>`;
+}
+function ckLine(p,i){
+  return `<span title="שיפורים">${TRACKS.map(t=>p.imp[t[0]]).join(' / ')}</span> · ${I.sword}${G.ck.kn.filter(k=>k.o===i&&k.a).length}/${G.ck.kn.filter(k=>k.o===i).length}${p.vpt?' · ★'+p.vpt:''}`;
+}
+function drawCK(s){
+  G.ck.walls.forEach(i=>{const v=G.verts[i];if(v.owner<0)return;el('rect',{x:v.x-17,y:v.y+5,width:34,height:7,rx:2,fill:'#9aa3ad',stroke:'#0b2f5b','stroke-width':2},s);});
+  TRACKS.forEach(t=>{const m=G.ck.metro[t[0]];if(m.o>=0&&m.v>=0){const v=G.verts[m.v];const c={science:'#3aa86b',trade:'#e9b53a',politics:'#1b6ef3'}[t[0]];el('circle',{cx:v.x,cy:v.y-14,r:5,fill:c,stroke:'#fff','stroke-width':1.5},s);}});
+  G.ck.kn.forEach(k=>{
+    const v=G.verts[k.v],c=G.players[k.o].color;
+    const g=el('g',{transform:`translate(${v.x},${v.y})`,opacity:k.a?1:.6},s);
+    el('path',{d:'M-8 -9 L8 -9 L8 2 Q8 9 0 12 Q-8 9 -8 2z',fill:c,stroke:k.a?'#fff':'#0b2f5b','stroke-width':k.a?2.5:2},g);
+    const t=el('text',{x:0,y:2,'text-anchor':'middle','dominant-baseline':'central','font-size':10,'font-weight':800,fill:'#fff','font-family':'Heebo,sans-serif'},g);t.textContent=k.l;
+  });
+  if(mine()&&G.phase==='main'&&!G.mode&&!TR.open)G.ck.kn.forEach(k=>{if(k.o===G.turn){const v=G.verts[k.v];const c=el('circle',{cx:v.x,cy:v.y,r:14,fill:'transparent','data-k':'kn','data-id':k.v},s);c.style.cursor='pointer';}});
+}
+
+const impOK=p=>G.verts.some(v=>v.owner===G.turn&&v.city)&&TRACKS.some(t=>p.imp[t[0]]<5&&afford(p,impCost(p,t[0])));
 
 /* ================= Multiplayer (shared database) ================= */
 const MP={on:false,code:null,uid:null,seat:-1,order:[],last:'',t:null,db:null,seats:[],acc:{},name:'',started:false,host:false,room:null,ready:false};
@@ -1287,7 +1636,7 @@ function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
     players:G.players,bank:G.bank,deck:G.deck,robber:G.robber,seq:G.seq,step:G.step,stage:G.stage,last:G.last,phase:G.phase,turn:G.turn,turnNo:G.turnNo,
     dice:G.dice,mode:G.mode,afterRobber:G.afterRobber,discardQ:G.discardQ,devPlayed:G.devPlayed,bag:G.bag,lastSum:G.lastSum,freeRoads:G.freeRoads,
-    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null});
+    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev});
 }
 function loadState(str){
   const o=JSON.parse(str);
@@ -1298,11 +1647,11 @@ function loadState(str){
   const portAt={};o.ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   G={hexes,verts,edges,ports:o.ports,portAt,deck:o.deck,robber:o.robber,seq:o.seq,step:o.step,stage:o.stage,last:o.last,players:o.players,bank:o.bank,
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
-    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer};
+    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev};
 }
 function diffFX(o,n){
   if(!o||o.players.length!==n.players.length)return;
-  RK.forEach(r=>{
+  [...RK,...CK3].forEach(r=>{
     const gain=[],loss=[];
     n.players.forEach((p,i)=>{const d=p.res[r]-o.players[i].res[r];if(d>0)gain.push([i,d]);else if(d<0)loss.push([i,-d]);});
     while(gain.length&&loss.length){
@@ -1329,7 +1678,6 @@ function applyRemote(d){
 }
 function mpAfterRender(){
   if(!MP.on||applying||!G)return;
-  drawOffer();
   const s=snap();
   if(s===MP.last)return;
   MP.last=s;clearTimeout(MP.t);MP.t=setTimeout(pushState,120);
@@ -1379,7 +1727,7 @@ function drawHome(){
 }
 async function createMpRoom(){
   const code=newCode();
-  const settings={win:S.win,limit:S.limit,timer:S.timer,friendly:S.friendly,balanced:S.balanced,hide:S.hide};
+  const settings={win:S.win,limit:S.limit,timer:S.timer,friendly:S.friendly,balanced:S.balanced,hide:S.hide,ck:!!S.ck};
   try{
     await MP.db.doc('rooms/'+code).set({host:MP.uid,status:'lobby',settings,created:Date.now()});
   }catch(e){homeErr('לא הצלחתי ליצור חדר. ודא שיש לך הרשאת עריכה בדף.');show('home');return;}
@@ -1408,13 +1756,13 @@ async function enterRoom(code){
   MP.db.collection(`rooms/${code}/acc`).onSnapshot(q=>{
     MP.acc={};q.docs.forEach(x=>{MP.acc[x.id]=x.data();});
     if(M&&M.kind==='trade'&&M.step===2)M.redraw();
-    if(G&&MP.on&&!applying)drawOffer();
+    if(G&&MP.on)drawTradeArea();
   });
   if($('#game').hidden)show('mplobby');
 }
 function applySettings(s){
   WIN_VP=s.win;HAND_LIMIT=s.limit;
-  CFG.timer=s.timer;CFG.friendly=s.friendly;CFG.balanced=s.balanced;CFG.hideBank=s.hide;
+  CFG.timer=s.timer;CFG.friendly=s.friendly;CFG.balanced=s.balanced;CFG.hideBank=s.hide;CFG.ck=!!s.ck;
   lastVps=[];lastKey='';rolling=false;
 }
 function onRoom(s){
