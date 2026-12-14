@@ -1379,7 +1379,7 @@ function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${l
 function drawRoom(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
   const b=$('#roomBody');
-  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('בסיס 5-6 שחקנים',false,true,'')}${opt('יורדי ים + ערים ואבירים',false,true,'')}</div>`;
+  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('בסיס 5-6 שחקנים',false,true,'')}</div>`;
   else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('בסיס אקראי',true,false,'data-m="r"')}${opt('בריכה',false,true,'')}${opt('בסיס קבוע',false,true,'')}${opt('יהלום',false,true,'')}</div>`;
   else{
     const rl=(k,l,on)=>`<button class="rule ${on?'on':''}" data-r="${k}">${l}</button>`;
@@ -1393,11 +1393,11 @@ $('#room').addEventListener('click',e=>{
   const t=e.target.closest('.tab');if(t){S.tab=t.dataset.tab;drawRoom();return;}
   const mb=e.target.closest('[data-m]');
   if(mb){const m=mb.dataset.m;
-    if(m==='ck'){S.ck=!S.ck;S.sf='';}
+    if(m==='ck'){S.ck=!S.ck;}
     else if(m==='base'){S.ck=false;S.sf='';}
-    else if(m.startsWith('sf:')){S.sf=S.sf===m.slice(3)?'':m.slice(3);S.ck=false;}
+    else if(m.startsWith('sf:')){S.sf=S.sf===m.slice(3)?'':m.slice(3);}
     else return;
-    S.win=S.ck?13:S.sf?SF[S.sf].win:10;drawRoom();return;}
+    S.win=S.sf?SF[S.sf].win:S.ck?13:10;drawRoom();return;}
   const r=e.target.closest('[data-r]');if(r){S[r.dataset.r]=!S[r.dataset.r];drawRoom();return;}
   const st=e.target.closest('[data-st]');
   if(st){const steps=[0,30,60,90,120,180];let i=steps.indexOf(S.timer);i=Math.max(0,Math.min(steps.length-1,i+ +st.dataset.st));S.timer=steps[i];drawRoom();}
@@ -1563,7 +1563,7 @@ function knReach(k){
   while(st.length){
     const v=st.pop();
     for(const e of adjE(v)){
-      if(e.owner!==k.o)continue;
+      if(e.owner!==k.o||e.ship)continue;
       const w=e.a===v?e.b:e.a;
       if(seen.has(w))continue;seen.add(w);
       const kw=kAt(w),bw=G.verts[w].owner;
@@ -1947,10 +1947,10 @@ MH.guildOk=()=>{
 /* targets & confirms for progress modes */
 function ckTargets2(t,mode,pi,p){
   if(mode==='inv'){G.hexes.forEach((h,i)=>{if(h.n&&![2,6,8,12].includes(h.n)&&G.ck.inv!==i)t.h.add(i);});}
-  else if(mode==='merch'){G.hexes.forEach((h,i)=>{if(h.t!=='desert'&&h.v.some(v=>G.verts[v].owner===pi))t.h.add(i);});}
+  else if(mode==='merch'){G.hexes.forEach((h,i)=>{if(h.t!=='desert'&&h.t!=='sea'&&h.v.some(v=>G.verts[v].owner===pi))t.h.add(i);});}
   else if(mode==='dipl'){
     G.edges.forEach((e,i)=>{
-      if(e.owner<0)return;const o=e.owner;
+      if(e.owner<0||e.ship)return;const o=e.owner;
       const closed=v=>G.verts[v].owner===o||(G.ck&&kAt(v)&&kAt(v).o===o)||G.players[o].roads.some(r=>r!==i&&(G.edges[r].a===v||G.edges[r].b===v));
       if(!closed(e.a)||!closed(e.b))t.e.add(i);
     });
