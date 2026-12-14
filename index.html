@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>קטן אונליין</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f5fb3"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="קטן"><title>קטן אונליין</title>
 <meta name="claude:search" content="משחק לוח בסגנון קאטן ו-Colonist, בעברית, לטלפון וטאבלט. יוצרים חדר, בוחרים הגדרות, ומשחקים על מכשיר אחד: לוח אקראי, קוביות, שודד, בנייה, מסחר עם שחקנים ועם הבנק, קלפי פיתוח ואנימציות קלפים.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap">
 <style>
@@ -1870,6 +1870,7 @@ $('#roomBack').onclick=()=>show('home');
 mpInit();
 
 show('home');
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
