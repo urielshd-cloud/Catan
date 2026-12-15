@@ -2117,10 +2117,11 @@ const SF={
 };
 const rndI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function genWorld(def,big){
-  const W=big?18:14,H=big?14:11,N=big?rndI(42,50):rndI(28,34),K=big?rndI(4,6):rndI(3,5);
+  const W=big?15:11,H=big?11:8,N=big?rndI(36,42):rndI(22,26);let K=big?rndI(4,5):rndI(3,4);
   const nb=(r,c)=>r%2==0?[[r,c-1],[r,c+1],[r-1,c-1],[r-1,c],[r+1,c-1],[r+1,c]]:[[r,c-1],[r,c+1],[r-1,c],[r-1,c+1],[r+1,c],[r+1,c+1]];
   let grid=null;
-  for(let att=0;att<500&&!grid;att++){
+  for(let att=0;att<1500&&!grid;att++){
+    if(att>0&&att%300===0&&K>2)K--;
     const g=Array.from({length:H},()=>Array(W).fill(-1));
     const main=Math.max(8,Math.round(N*(0.3+Math.random()*0.2)));
     let rest=N-main;const sizes=[main];
