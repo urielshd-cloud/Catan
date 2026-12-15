@@ -1,7 +1,7 @@
 {
-  "name": "קטן אונליין",
-  "short_name": "קטן",
-  "description": "משחק קטן לחברים",
+  "name": "קליפקאטן",
+  "short_name": "קליפקאטן",
+  "description": "קליפקאטן: משחק קטן לחברים",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
