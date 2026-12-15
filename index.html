@@ -321,6 +321,15 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .ogrow em.sp{background:#1b6ef3}
 .specbar{color:#cfe0f3;font-weight:700;display:flex;align-items:center;gap:8px;justify-content:center;width:100%}
 #sheet li .mini{vertical-align:middle;transform:scale(.8)}
+.pttb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+.pttb.rec{background:#d6262d!important;color:#fff;transform:scale(1.15);box-shadow:0 0 0 6px rgba(214,38,45,.35)!important}
+.pttb[data-t]::after{content:attr(data-t);position:absolute;top:-8px;inset-inline-end:-8px;background:#fff;color:#d6262d;border-radius:10px;font-size:11px;font-weight:800;padding:1px 5px}
+.pttm.off{opacity:.75}
+.pttrow{display:flex;gap:8px;width:100%}.pttrow .pttb{flex:1}
+.vmb{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:75;background:#0b2f5b;color:#fff;border:2px solid #21c04a;border-radius:20px;padding:6px 14px;font-weight:800;display:flex;gap:8px;align-items:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.vmb .wave{display:inline-flex;gap:2px;align-items:center;height:16px}.vmb .wave i{width:3px;background:#21c04a;border-radius:2px;animation:vmw .7s ease-in-out infinite}
+.vmb .wave i:nth-child(2){animation-delay:.15s}.vmb .wave i:nth-child(3){animation-delay:.3s}.vmb .wave i:nth-child(4){animation-delay:.45s}
+@keyframes vmw{0%,100%{height:4px}50%{height:16px}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -351,7 +360,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
   <p id="homeErr" style="color:#ffd0cc;font-weight:800;text-align:center;min-height:22px"></p>
   <button class="bigbtn" id="homeLocal" style="background:var(--sea2)">משחק על מכשיר אחד</button></div></div>
 <div id="mplobby" class="screen rtl" hidden><div class="pagehead"><h1>הלובי</h1></div>
-  <div class="scroll"><div class="set">קוד החדר<div style="font-size:40px;letter-spacing:6px;direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy" style="width:50%;min-height:44px;font-size:15px">העתק קוד</button></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><button class="bigbtn" id="vcLobbyBtn" style="background:var(--sea2)">🎙 שיחה קולית (אופציונלי)</button></div>
+  <div class="scroll"><div class="set">קוד החדר<div style="font-size:40px;letter-spacing:6px;direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy" style="width:50%;min-height:44px;font-size:15px">העתק קוד</button></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><div class="pttrow"><button class="bigbtn pttb" style="background:var(--sea2)">🎤 החזק כדי להקליט הודעה</button><button class="bigbtn pttm" style="background:var(--sea2);flex:0 0 64px"></button></div></div>
   <button class="bigbtn" id="mpStart" hidden>התחל משחק</button></div>
 <div id="room" class="screen rtl" hidden>
   <div class="pagehead"><button class="xbtn" id="roomBack" aria-label="חזרה">‹</button><h1>עריכת חדר</h1></div>
@@ -364,7 +373,6 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
   <div class="scroll" id="lobbyBody"></div>
   <button class="bigbtn" id="startGame">התחל משחק</button>
 </div>
-<div id="vcPanel" class="modal" hidden style="z-index:70"><div class="mbox" id="vcBox"></div></div>
 <div id="game" class="screen" hidden>
   <div class="topbar">
     <button class="roundbtn" id="gear" aria-label="הגדרות">⚙</button>
@@ -379,7 +387,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
     <div id="selbar" class="selbar" hidden><span id="selhint"></span><button class="rb" id="selNo" aria-label="בטל">✕</button><button class="rb ok" id="selOk" aria-label="אשר">✓</button></div>
     <div id="tpanel"></div>
     <div id="sheet" hidden></div>
-    <div class="floaters"><button class="fl" id="logBtn" aria-label="יומן">☰</button><button class="fl" id="vcBtn" aria-label="שיחה קולית" hidden>🎙</button><button class="fl" id="sndBtn" aria-label="צלילים">🔔</button></div>
+    <div class="floaters"><button class="fl" id="logBtn" aria-label="יומן">☰</button><button class="fl pttb" aria-label="החזק כדי להקליט הודעה קולית" hidden>🎤</button><button class="fl pttm" aria-label="השתקת הודעות קוליות" hidden>🔊</button><button class="fl" id="sndBtn" aria-label="צלילים">🔔</button></div>
   </div>
   <div class="lower" id="lower"><div class="handwrap" id="hand"></div><div class="acts" id="acts"></div></div>
 </div>
@@ -1710,8 +1718,8 @@ $('#newGame').onclick=()=>location.reload();
 
 /* ================= UI: room & lobby ================= */
 const S={sf:'',ck:false,tab:'mode',hide:false,friendly:false,balanced:true,timer:0,win:10,limit:7,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
-function vcShow(){const b=$('#vcBtn');if(b)b.hidden=!MP.on;}
-function show(id){vcShow();['home','room','lobby','mplobby','game'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();}
+function vcShow(){if(typeof vmShow==='function')vmShow();}
+function show(id){vcShow();if(id!=='home'){const t=document.querySelector('.toast');if(t)t.remove();}['home','room','lobby','mplobby','game'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();}
 const lockMark='<span class="lk">🔒</span>';
 function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${locked?'lock':''}" ${data} ${locked?'aria-disabled="true"':''}>${locked?lockMark:''}<span>${label}${locked?'<br><small>בקרוב</small>':''}</span></button>`;}
 function drawRoom(){
@@ -2788,7 +2796,7 @@ function toast(html,btns){
 }
 function notifyOpen(r){
   if(document.visibilityState==='visible'){
-    if(MP.on&&MP.started)return;
+    if(MP.on||r.code===MP.code)return;
     toast(`<span>🔔 ${esc(r.hostName||'חבר')} פתח משחק (${esc(modeLabel(r.settings))})</span><button data-og="${esc(r.code)}">הצטרף</button><button class="tx">✕</button>`);
     try{sndBell();}catch(e){}
     return;
@@ -2859,182 +2867,118 @@ document.addEventListener('click',async e=>{
 });
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.join&&MP.ready&&!MP.on)enterRoom(e.data.join);});
 
-/* ===== Voice party (WebRTC) ===== */
-const VC={on:false,stream:null,peers:{},docs:{},unsubs:[],myT:0,muted:false,hb:null,iv:null,local:{},talk:new Set(),ac:null,an:{},err:'',busy:false};
-const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]};
-const vcName=u=>{const s=MP.seats.find(x=>x.uid===u);return s?s.name:'שחקן';};
-function vcSig(to,m){try{const r=MP.db.collection(`rooms/${MP.code}/sig`).add(JSON.parse(JSON.stringify({from:MP.uid,to,t:Date.now(),vt:VC.myT,...m})));if(r&&r.catch)r.catch(e=>{VC.err='לא הצלחתי לשלוח אות חיבור ('+(e&&e.code||'שגיאה')+'). ייתכן שחוקי Firebase חוסמים את זה';drawVc();});VC.sent=(VC.sent||0)+1;}catch(e){VC.err='שליחת אות חיבור נכשלה';}}
-function vcWatch(uid,stream){
+/* ===== Voice messages (push to talk) ===== */
+const VM={rec:null,chunks:[],stream:null,t0:0,timer:null,idle:null,queue:[],playing:false,joinT:0,unsub:null,code:null,
+  mute:(()=>{try{return localStorage.getItem('catanVmMute')==='1';}catch(e){return false;}})()};
+const VM_MAX=20000;
+function vmShow(){
+  const on=MP.on&&MP.seat!==-2;
+  document.querySelectorAll('.pttb,.pttm').forEach(b=>b.hidden=!on||!!MP.spect&&b.classList.contains('pttb'));
+  vmBtns();
+  if(MP.on&&MP.code&&VM.code!==MP.code)vmListen();
+}
+function vmBtns(){
+  document.querySelectorAll('.pttm').forEach(b=>{b.textContent=VM.mute?'🔇':'🔊';b.setAttribute('aria-label',VM.mute?'הודעות קוליות מושתקות':'הודעות קוליות פעילות');b.classList.toggle('off',VM.mute);});
+  document.querySelectorAll('.pttb').forEach(b=>{b.classList.toggle('rec',!!VM.rec);});
+}
+function vmListen(){
+  if(VM.unsub){try{VM.unsub();}catch(e){}}
+  VM.code=MP.code;VM.joinT=Date.now();
   try{
-    if(!VC.ac)VC.ac=new (window.AudioContext||window.webkitAudioContext)();
-    const src=VC.ac.createMediaStreamSource(stream),an=VC.ac.createAnalyser();an.fftSize=512;src.connect(an);
-    VC.an[uid]={an,buf:new Uint8Array(an.fftSize),src};
+    VM.unsub=MP.db.collection(`rooms/${MP.code}/vmsg`).onSnapshot(q=>{
+      q.docChanges().forEach(ch=>{
+        if(ch.type!=='added')return;const m=ch.doc.data();
+        if(!m||m.from===MP.uid||!m.d||m.t<VM.joinT-3000)return;
+        if(VM.mute){vmBubble(m.name,true);return;}
+        VM.queue.push(m);vmNext();
+      });
+    },e=>{});
   }catch(e){}
 }
-const TURN_KEY='';/* Metered.ca API key (optional) */
-let ICE_LIVE=null;
-async function vcIce(){
-  if(ICE_LIVE)return ICE_LIVE;
-  ICE_LIVE=ICE;
-  if(TURN_KEY){try{const r=await fetch('https://kliffcatan.metered.live/api/v1/turn/credentials?apiKey='+TURN_KEY);const j=await r.json();if(Array.isArray(j)&&j.length)ICE_LIVE={iceServers:[...j,...ICE.iceServers]};}catch(e){}}
-  return ICE_LIVE;
+function vmBubble(name,muted){
+  let b=document.querySelector('.vmb');
+  if(!b){b=document.createElement('div');b.className='vmb rtl';document.body.appendChild(b);}
+  b.innerHTML=muted?`🔇 הודעה קולית מ${esc(name||'שחקן')} (מושתק)`:`<span class="wave"><i></i><i></i><i></i><i></i></span> ${esc(name||'שחקן')} מדבר`;
+  b.hidden=false;clearTimeout(vmBubble.t);
+  if(muted)vmBubble.t=setTimeout(()=>{b.hidden=true;},2500);
 }
-function vcGather(pc){
-  return new Promise(res=>{
-    if(pc.iceGatheringState==='complete')return res();
-    const t=setTimeout(res,3500);
-    pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);res();}});
+function vmMark(m,on){
+  const i=MP.order?MP.order.indexOf(m&&m.from):-1;
+  document.querySelectorAll('.pc.talk').forEach(e=>e.classList.remove('talk'));
+  if(on&&i>=0){const e=document.querySelector(`.pc[data-pi="${i}"]`);if(e)e.classList.add('talk');}
+}
+function vmNext(){
+  if(VM.playing||!VM.queue.length)return;
+  if(VM.mute){VM.queue=[];return;}
+  const m=VM.queue.shift();VM.playing=true;
+  const a=new Audio('data:'+(m.mime||'audio/webm')+';base64,'+m.d);
+  const fin=()=>{VM.playing=false;VM.cur=null;vmMark(m,false);const b=document.querySelector('.vmb');if(b)b.hidden=true;vmNext();};
+  a.onended=fin;a.onerror=fin;VM.cur=a;
+  vmBubble(m.name);vmMark(m,true);
+  a.play().catch(()=>{
+    VM.playing=false;VM.cur=null;vmMark(m,false);
+    const t=toast(`<span>🎤 הודעה קולית מ${esc(m.name||'שחקן')}</span><button class="vmplay">▶ השמע</button><button class="tx">✕</button>`);
+    t.querySelector('.vmplay').onclick=()=>{t.remove();VM.queue.unshift(m);vmNext();};
+    const b=document.querySelector('.vmb');if(b)b.hidden=true;
   });
 }
-function vcMk(uid,init){
-  vcClose(uid);
-  const pc=new RTCPeerConnection(ICE_LIVE||ICE),P={pc,t:(VC.docs[uid]||{}).t||0,audio:null,state:'connecting',init,born:Date.now()};
-  VC.peers[uid]=P;
-  VC.stream.getTracks().forEach(t=>pc.addTrack(t,VC.stream));
-  pc.ontrack=e=>{
-    const st=e.streams[0]||new MediaStream([e.track]);
-    if(P.audio){P.audio.srcObject=st;return;}
-    const a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.setAttribute('playsinline','');a.srcObject=st;a.muted=!!VC.local[uid];a.volume=1;
-    a.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(a);P.audio=a;a.play().catch(()=>{VC.tap=true;drawVc();});
-    vcWatch(uid,st);drawVc();
-  };
-  pc.oniceconnectionstatechange=()=>{P.ice=pc.iceConnectionState;drawVc();};
-  pc.onconnectionstatechange=()=>{
-    P.state=pc.connectionState;
-    if(pc.connectionState==='failed'||pc.connectionState==='disconnected'){
-      clearTimeout(P.rt);
-      P.rt=setTimeout(()=>{if(VC.peers[uid]!==P||!VC.on)return;if(P.pc.connectionState==='connected')return;
-        P.tries=(P.tries||0)+1;
-        if(P.init){vcMk(uid,true).tries=P.tries;}else vcSig(uid,{k:'retry'});
-        if(P.tries>=2)VC.err='החיבור עם '+vcName(uid)+' נכשל. כנראה הרשת חוסמת חיבור ישיר';
-      },pc.connectionState==='failed'?500:6000);
-    }
-    drawVc();
-  };
-  if(init)(async()=>{try{await vcIce();const o=await pc.createOffer();await pc.setLocalDescription(o);await vcGather(pc);if(VC.peers[uid]===P)vcSig(uid,{k:'offer',s:pc.localDescription.sdp});}catch(e){}})();
-  return P;
-}
-function vcClose(uid){
-  const P=VC.peers[uid];if(!P)return;
-  try{P.pc.close();}catch(e){}if(P.audio){P.audio.srcObject=null;P.audio.remove();}
-  if(VC.an[uid]){try{VC.an[uid].src.disconnect();}catch(e){}delete VC.an[uid];}
-  delete VC.peers[uid];
-}
-async function vcSigIn(m){
-  if(!VC.on||Date.now()-m.t>90000)return;
-  VC.got=(VC.got||0)+1;
-  const u=m.from;
-  if(m.k==='offer'){
-    const P=vcMk(u,false);if(m.vt)P.t=m.vt;
-    try{await vcIce();await P.pc.setRemoteDescription({type:'offer',sdp:m.s});const a=await P.pc.createAnswer();await P.pc.setLocalDescription(a);await vcGather(P.pc);if(VC.peers[u]===P)vcSig(u,{k:'answer',s:P.pc.localDescription.sdp});}catch(e){VC.err='שגיאה בחיבור קולי: '+(e&&e.name||'');drawVc();}
-  }else if(m.k==='answer'){
-    const P=VC.peers[u];if(!P||P.pc.signalingState!=='have-local-offer')return;
-    try{await P.pc.setRemoteDescription({type:'answer',sdp:m.s});}catch(e){}
-  }else if(m.k==='retry'){
-    const P=VC.peers[u];const tr=P?(P.tries||0):0;
-    const Q=vcMk(u,true);Q.tries=tr;
-  }
-}
-function vcSync(){
-  if(!VC.on)return;
-  const now=Date.now();
-  Object.keys(VC.docs).forEach(u=>{
-    if(u===MP.uid)return;
-    const d=VC.docs[u];if(now-d.hb>120000)return;
-    const P=VC.peers[u];
-    if(P&&P.t&&P.t!==d.t&&Date.now()-P.born>8000){vcClose(u);}
-    if(!VC.peers[u]&&(d.t<VC.myT||(d.t===VC.myT&&u<MP.uid)))vcMk(u,true);
-  });
-  Object.keys(VC.peers).forEach(u=>{const d=VC.docs[u];if(!d||now-d.hb>120000)vcClose(u);});
-  drawVc();
-}
-async function vcJoin(){
-  if(VC.on||VC.busy||!MP.on)return;
-  VC.busy=true;VC.err='';drawVc();
+async function vmStart(){
+  if(VM.rec||!MP.on||MP.spect)return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){setNote('הדפדפן לא תומך בהקלטה');return;}
+  clearTimeout(VM.idle);
+  VM.want=true;
   try{
-    if(!navigator.mediaDevices||!window.RTCPeerConnection)throw new Error('nosupport');
-    VC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  }catch(e){
-    VC.busy=false;VC.err=(e&&e.message==='nosupport')?'הדפדפן לא תומך בשיחה קולית':'אין גישה למיקרופון. אשר הרשאה למיקרופון בהגדרות הדפדפן ונסה שוב';drawVc();return;
-  }
-  await vcIce();
-  VC.on=true;VC.busy=false;VC.muted=false;VC.myT=Date.now();VC.docs={};VC.sent=0;VC.got=0;
-  try{
-    await MP.db.doc(`rooms/${MP.code}/voice/${MP.uid}`).set({t:VC.myT,hb:VC.myT,name:MP.name||'שחקן'});
-    VC.unsubs.push(MP.db.collection(`rooms/${MP.code}/voice`).onSnapshot(q=>{VC.docs={};q.docs.forEach(d=>{VC.docs[d.id]=d.data();});vcSync();}));
-    VC.unsubs.push(MP.db.collection(`rooms/${MP.code}/sig`).where('to','==',MP.uid).onSnapshot(q=>{q.docChanges().filter(ch=>ch.type==='added').map(ch=>{const m=ch.doc.data();try{ch.doc.ref.delete();}catch(e){}return m;}).sort((x,y)=>x.t-y.t).forEach(m=>vcSigIn(m));}));
-  }catch(e){VC.err='אין הרשאה לשיחה קולית בחדר';vcLeave();return;}
-  vcWatch(MP.uid,VC.stream);
-  VC.hb=setInterval(()=>{try{MP.db.doc(`rooms/${MP.code}/voice/${MP.uid}`).update({hb:Date.now()});}catch(e){}vcSync();},25000);
-  VC.iv=setInterval(vcTick,160);
-  VC.si=setInterval(vcStats,2000);
-  drawVc();
+    if(!VM.stream||!VM.stream.getAudioTracks().some(t=>t.readyState==='live'))VM.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  }catch(e){VM.want=false;setNote('אין גישה למיקרופון. אשר הרשאת מיקרופון לאתר');return;}
+  if(!VM.want){vmIdle();return;}
+  const types=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm'];
+  const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  try{VM.rec=new MediaRecorder(VM.stream,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000});}catch(e){VM.rec=new MediaRecorder(VM.stream);}
+  VM.chunks=[];VM.t0=Date.now();
+  VM.rec.ondataavailable=e=>{if(e.data&&e.data.size)VM.chunks.push(e.data);};
+  VM.rec.onstop=vmSend;
+  VM.rec.start();
+  if(VM.cur){try{VM.cur.pause();}catch(e){}}
+  VM.timer=setInterval(()=>{const l=Math.ceil((VM_MAX-(Date.now()-VM.t0))/1000);document.querySelectorAll('.pttb').forEach(b=>b.dataset.t=l);if(Date.now()-VM.t0>=VM_MAX)vmStop();},250);
+  vmBtns();
 }
-function vcLeave(keepErr){
-  clearInterval(VC.hb);clearInterval(VC.iv);clearInterval(VC.si);VC.tap=false;VC.unsubs.forEach(f=>{try{f();}catch(e){}});VC.unsubs=[];
-  Object.keys(VC.peers).forEach(vcClose);
-  if(VC.stream){VC.stream.getTracks().forEach(t=>t.stop());VC.stream=null;}
-  if(VC.an[MP.uid]){try{VC.an[MP.uid].src.disconnect();}catch(e){}delete VC.an[MP.uid];}
-  if(VC.on&&MP.db&&MP.code){try{MP.db.doc(`rooms/${MP.code}/voice/${MP.uid}`).delete();}catch(e){}}
-  VC.on=false;VC.docs={};VC.talk=new Set();
-  vcMarks();drawVc();
+function vmStop(){
+  VM.want=false;
+  clearInterval(VM.timer);document.querySelectorAll('.pttb').forEach(b=>delete b.dataset.t);
+  if(VM.rec&&VM.rec.state!=='inactive'){VM.dur=Date.now()-VM.t0;VM.rec.stop();}
+  else vmIdle();
 }
-async function vcStats(){
-  for(const u in VC.peers){
-    const P=VC.peers[u];
+function vmIdle(){
+  clearTimeout(VM.idle);
+  VM.idle=setTimeout(()=>{if(!VM.rec&&VM.stream){VM.stream.getTracks().forEach(t=>t.stop());VM.stream=null;}},20000);
+}
+function vmSend(){
+  const rec=VM.rec;VM.rec=null;vmBtns();vmIdle();
+  if(!rec||VM.dur<400||!VM.chunks.length){if(VM.dur<400)setNote('החזק את הכפתור כדי להקליט');return;}
+  const blob=new Blob(VM.chunks,{type:rec.mimeType||'audio/webm'});
+  if(blob.size>700000){setNote('ההקלטה ארוכה מדי');return;}
+  const fr=new FileReader();
+  fr.onload=async()=>{
+    const d=String(fr.result).split(',')[1];
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     try{
-      const st=await P.pc.getStats();let rx=0,pair='',sel=null;
-      st.forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='audio')rx=r.bytesReceived||0;if(r.type==='transport'&&r.selectedCandidatePairId)sel=r.selectedCandidatePairId;});
-      if(sel){const cp=st.get(sel);if(cp){const lc=st.get(cp.localCandidateId);pair=lc?lc.candidateType:'';}}
-      P.rx=rx;P.pair=pair;
-      if(P.audio&&P.audio.paused&&!VC.local[u])P.audio.play().then(()=>{VC.tap=false;}).catch(()=>{VC.tap=true;});
-    }catch(e){}
-  }
-  if(!$('#vcPanel').hidden)drawVc(true);
+      await MP.db.doc(`rooms/${MP.code}/vmsg/${id}`).set({from:MP.uid,name:MP.name||'שחקן',t:Date.now(),mime:(blob.type||'audio/webm').split(';')[0],d,dur:VM.dur});
+      setNote('ההודעה הקולית נשלחה');
+      VM.mine=(VM.mine||[]).concat([[id,Date.now()]]);
+      VM.mine=VM.mine.filter(([x,t])=>{if(Date.now()-t>120000){try{MP.db.doc(`rooms/${MP.code}/vmsg/${x}`).delete();}catch(e){}return false;}return true;});
+    }catch(e){setNote('לא הצלחתי לשלוח את ההודעה הקולית');}
+  };
+  fr.readAsDataURL(blob);
 }
-function vcTick(){
-  const t=new Set();
-  for(const u in VC.an){
-    if(u===MP.uid&&VC.muted)continue;
-    const a=VC.an[u];a.an.getByteTimeDomainData(a.buf);
-    let s=0;for(let i=0;i<a.buf.length;i++){const v=(a.buf[i]-128)/128;s+=v*v;}
-    if(Math.sqrt(s/a.buf.length)>0.04&&!(VC.local[u]))t.add(u);
-  }
-  const same=t.size===VC.talk.size&&[...t].every(x=>VC.talk.has(x));
-  VC.talk=t;vcMarks();
-  if(!same&&!$('#vcPanel').hidden)drawVc(true);
-}
-function vcMarks(){
-  document.querySelectorAll('.pc[data-pi]').forEach(el=>{
-    const u=(MP.order||[])[+el.dataset.pi];el.classList.toggle('talk',!!u&&VC.talk.has(u));
-  });
-  const b=$('#vcBtn');if(b){b.classList.toggle('vcon',VC.on);}
-}
-function drawVc(soft){
-  const p=$('#vcPanel');if(!p||p.hidden)return;
-  const box=$('#vcBox');
-  const ids=Object.keys(VC.docs).filter(u=>u!==MP.uid&&Date.now()-VC.docs[u].hb<120000);
-  const me=VC.on?`<div class="vcrow ${VC.talk.has(MP.uid)?'talk':''}"><i></i><b>${esc(MP.name||'אני')} (אני)</b><button data-vc="mic" class="${VC.muted?'off':''}">${VC.muted?'מיקרופון כבוי':'מיקרופון פעיל'}</button></div>`:'';
-  const others=VC.on?ids.map(u=>{const P=VC.peers[u];const st=P?(P.state==='connected'?` · מחובר${P.pair?' ('+P.pair+')':''}${P.rx?' · '+Math.round(P.rx/1000)+'KB':' · אין שמע נכנס'}`:P.state==='failed'?' · נכשל':' · מתחבר'+(P.ice?' ('+P.ice+')':'')):' · מתחבר';return `<div class="vcrow ${VC.talk.has(u)?'talk':''}"><i></i><b>${esc(vcName(u))}<small>${st}</small></b><button data-vc="mute" data-u="${esc(u)}" class="${VC.local[u]?'off':''}">${VC.local[u]?'מושתק (לחץ לביטול)':'השתק'}</button></div>`;}).join(''):'';
-  box.innerHTML=`<h3>🎙 שיחה קולית</h3>`+
-   (VC.on?`${me}${others||'<p class="hint" style="margin:0">אין עוד משתתפים בשיחה כרגע. הם יכולים להיכנס בכפתור 🎙.</p>'}${VC.tap?'<button class="primary" data-vc="play">🔊 לחץ כדי להפעיל שמע</button>':''}<p class="hint" style="margin:0">אותות חיבור: נשלחו ${VC.sent||0}, התקבלו ${VC.got||0}</p><button class="ghost2" data-vc="leave">עזוב את השיחה</button>`
-   :`<p style="margin:0;line-height:1.4">שיחה קולית בין שחקני החדר. הכניסה היא רק אם בחרת להיכנס, ואפשר להשתיק כל משתתף. נדרשת הרשאה למיקרופון.</p><button class="primary" data-vc="join" ${VC.busy?'disabled':''}>${VC.busy?'מתחבר...':'הצטרף לשיחה'}</button>`)+
-   (VC.err?`<p class="err" style="margin:0">${esc(VC.err)}</p>`:'')+`<button class="ghost2" data-vc="close">סגור</button>`;
-}
-function openVc(){if(!MP.on)return;$('#vcPanel').hidden=false;drawVc();}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pttb');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}vmStart();});
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,e=>{if(VM.want||VM.rec)vmStop();}));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.pttb'))e.preventDefault();});
 document.addEventListener('click',e=>{
-  if(e.target.id==='vcBtn'||e.target.id==='vcLobbyBtn'||e.target.closest('#vcBtn'))return openVc();
-  if(e.target.id==='vcPanel')return $('#vcPanel').hidden=true;
-  const b=e.target.closest('[data-vc]');if(!b)return;
-  const a=b.dataset.vc;
-  if(a==='play'){Object.values(VC.peers).forEach(P=>{if(P.audio)P.audio.play().catch(()=>{});});VC.tap=false;if(VC.ac&&VC.ac.state==='suspended')VC.ac.resume();drawVc();}
-  else if(a==='join')vcJoin();
-  else if(a==='leave')vcLeave();
-  else if(a==='close')$('#vcPanel').hidden=true;
-  else if(a==='mic'){VC.muted=!VC.muted;if(VC.stream)VC.stream.getAudioTracks().forEach(t=>t.enabled=!VC.muted);drawVc();}
-  else if(a==='mute'){const u=b.dataset.u;VC.local[u]=!VC.local[u];const P=VC.peers[u];if(P&&P.audio)P.audio.muted=!!VC.local[u];drawVc();}
+  const m=e.target.closest('.pttm');if(!m)return;
+  VM.mute=!VM.mute;try{localStorage.setItem('catanVmMute',VM.mute?'1':'0');}catch(x){}
+  if(VM.mute){VM.queue=[];if(VM.cur){try{VM.cur.pause();}catch(x){}VM.playing=false;VM.cur=null;vmMark(null,false);const b=document.querySelector('.vmb');if(b)b.hidden=true;}}
+  vmBtns();setNote(VM.mute?'הודעות קוליות מושתקות':'הודעות קוליות יושמעו אוטומטית');
 });
-window.addEventListener('pagehide',()=>{if(VC.on)vcLeave();});
 
 $('#homeJoin').onclick=()=>{const c=$('#joinCode').value;if(c.trim().length>=4)enterRoom(c);};
 $('#rejoin').onclick=()=>enterRoom(savedCode());
