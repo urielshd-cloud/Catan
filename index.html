@@ -203,7 +203,11 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .pc.ck .r2{display:grid!important;grid-template-columns:repeat(4,1fr)}
 .trk{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:2px;border-radius:5px;color:#fff;font-weight:800;font-size:13px;padding:2px 0;border:1.5px solid rgba(255,255,255,.35)}
 .trk .mstar{position:absolute;top:-8px;inset-inline-end:-4px;font-style:normal;color:#ffd24a;font-size:13px;text-shadow:0 0 2px #000}
-#barb{position:absolute;top:44px;inset-inline-start:6px;display:flex;flex-direction:column;gap:6px;z-index:4;pointer-events:none}
+#barb{position:absolute;top:44px;left:4px;right:auto;z-index:4;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+#barb .btrack{display:block}
+#barb .bship,#barb .bsw{position:absolute;left:0;top:0;transition:transform .9s cubic-bezier(.4,1.4,.5,1)}
+#barb .bdg{position:absolute;right:-5px;bottom:-3px;min-width:18px;height:18px;border-radius:9px;background:#3b4652;color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center;border:1.5px solid #fff;padding:0 3px}
+#barb .bsw .bdg{background:#2e9e44}#barb .bsw .bdg.bad{background:#d6262d}
 #barb .bi{display:flex;align-items:center;gap:4px;background:rgba(11,47,91,.85);border-radius:20px;padding:3px 8px 3px 6px;color:#fff;font-weight:800}
 #barb .bi.ok{box-shadow:0 0 0 2px #4dc24a}#barb .bi.bad{box-shadow:0 0 0 2px #d6403a}
 #barb .bd{font-size:15px}
@@ -303,6 +307,20 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .pc .pn .pav svg{width:13px!important;height:13px!important;display:block}
 .hcw .card .cnt,.handwrap .card .cnt{top:3px!important;inset-inline-end:auto!important;inset-inline-start:3px!important;min-width:21px;height:21px;font-size:12.5px}
 .bankstrip{padding-top:9px!important}
+.die.big.red{background:linear-gradient(160deg,#f0564b,#b8161d)!important;box-shadow:0 3px 0 #7c0f13,0 5px 8px rgba(0,0,0,.35)!important}
+.die.big.red i{background:#fff!important}
+.gpop{position:fixed;z-index:60;pointer-events:none;display:flex;align-items:center;gap:2px;background:rgba(11,47,91,.92);color:#fff;font-weight:800;font-size:13px;border-radius:12px;padding:2px 6px 2px 4px;border:1.5px solid #fff;transform:translate(-50%,-50%)}
+.gpop .mini{transform:scale(.85)}
+#hand.two{flex-direction:column;align-items:stretch;justify-content:center;gap:4px;padding:4px 6px}
+#hand.two .hcw{flex:none;width:100%}
+#hand.two .hc{width:40px!important;height:56px!important}
+#hand .hcw{overflow:visible!important}
+.toast{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:80;background:#0b2f5b;color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw}
+.toast button{border:0;border-radius:9px;background:#21a43a;color:#fff;font:inherit;font-weight:800;padding:8px 12px;min-height:40px}
+.toast .tx{background:rgba(255,255,255,.18)}
+.ogrow em.sp{background:#1b6ef3}
+.specbar{color:#cfe0f3;font-weight:700;display:flex;align-items:center;gap:8px;justify-content:center;width:100%}
+#sheet li .mini{vertical-align:middle;transform:scale(.8)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -660,7 +678,7 @@ function checkWin(){
   if(vp(pi,true)<WIN_VP)return false;
   G.phase='over';G.winner=pi;G.mode=null;sel=null;
   log(`${G.players[pi].name} ניצח עם ${vp(pi,true)} נקודות`);
-  showWin();
+  closeModal();render();showWin();
   return true;
 }
 
@@ -786,24 +804,20 @@ function produce(sum7){
       else add(h.t,vt.city?2:1);
     }
   });
-  const gain={};
+  const gain={},pl=[];
   for(const r in need){
     const ent=Object.entries(need[r]);
     const tot=ent.reduce((a,[,n])=>a+n,0);
-    const give=(pi,n)=>{FX.produce(pi,r,n,src[r+'|'+pi]||[]);G.players[pi].res[r]+=n;G.bank[r]-=n;(gain[pi]=gain[pi]||[]).push(`${n>1?n+' ':''}${RES[r]}`);};
+    const give=(pi,n)=>{if(n<=0)return;FX.produce(pi,r,n,src[r+'|'+pi]||[]);G.players[pi].res[r]+=n;G.bank[r]-=n;(gain[pi]=gain[pi]||[]).push(`${n>1?n+'×':''}[[r:${r}]]`);pl.push([pi,r,n,src[r+'|'+pi]||[]]);};
     if(tot<=G.bank[r])ent.forEach(([pi,n])=>give(+pi,n));
     else if(ent.length===1)give(+ent[0][0],G.bank[r]);
     else log(`אין מספיק ${RES[r]} בבנק, אף אחד לא מקבל`);
   }
-  if(G.ck)G.players.forEach((p,pi)=>{
-    if(p.imp.science>=3&&!gain[pi]){
-      const r=RK.slice().sort((a,b)=>p.res[a]-p.res[b])[0];
-      if(G.bank[r]>0){p.res[r]++;G.bank[r]--;(gain[pi]=gain[pi]||[]).push(RES[r]+' (מדע)');}
-    }
-  });
-  const lines=Object.entries(gain).map(([pi,l])=>`${G.players[pi].name}: ${l.join(', ')}`);
+  G.pfx={k:G.turnNo+'-'+Math.random().toString(36).slice(2,8),l:pl};
+  Object.entries(gain).forEach(([pi,l])=>log(`${G.players[pi].name} קיבל ${l.join(' ')}`));
   G.gq=Object.entries(gd).map(([pi,n])=>({pi:+pi,n}));
-  log(lines.length?'הפקה: '+lines.join(' · '):(G.gq.length?'שדה זהב!':'אף אחד לא קיבל משאבים'));
+  if(!Object.keys(gain).length)log(G.gq.length?'שדה זהב!':'אף אחד לא קיבל משאבים');
+  if(G.ck)G.players.forEach((p,pi)=>{if(p.imp.science>=3&&!gain[pi]&&!gd[pi])G.gq.push({pi,n:1,aq:1});});
 }
 
 function rollDice(){
@@ -829,13 +843,13 @@ function rollDice(){
 }
 
 function askDiscard(){
-  if(!G.discardQ.length){startRobber('main');return;}
-  const pi=G.discardQ[0], p=G.players[pi], need=Math.floor(total(p)/2);
+  if(!G.discardQ.length){if(G.dqk){G.dqk=null;G.phase='main';closeModal();render();return;}startRobber('main');return;}
+  const pi=G.discardQ[0], p=G.players[pi], wed=G.dqk&&G.dqk.k==='wed', need=wed?Math.min(2,total(p)):Math.floor(total(p)/2);
   if(MP.on&&pi!==MP.seat){render();return;}
   M={kind:'discard',pi,need,cap:need,sel:zero(),max:{sel:{...p.res}}};
   M.redraw=()=>{
     const n=sum(M.sel);
-    openModal(`<h3>${esc(p.name)}: זרוק ${need} קלפים</h3><p style="margin:0">נבחרו ${n} מתוך ${need}. לחץ על קלפים ביד כדי לבחור, ועל קלף שנבחר כדי להחזיר.</p><div class="tcards">${HK().filter(r=>M.sel[r]>0).map(r=>cardHTML(r,'sm',M.sel[r],'cursor:pointer').replace('<div class="card','<div data-do="undisc" data-r="'+r+'" class="card')).join('')||'<span class="hint">עוד לא נבחרו קלפים</span>'}</div><button class="primary" data-do="discardOk" ${n===need?'':'disabled'}>אשר</button>`);
+    openModal(`<h3>${esc(p.name)}: ${wed?`חתונה! תן ${need} קלפים ל${esc(G.players[G.dqk.to].name)}`:(G.dqk?`חבלה! זרוק ${need} קלפים`:`זרוק ${need} קלפים`)}</h3><p style="margin:0">נבחרו ${n} מתוך ${need}. לחץ על קלפים ביד כדי לבחור, ועל קלף שנבחר כדי להחזיר.</p><div class="tcards">${HK().filter(r=>M.sel[r]>0).map(r=>cardHTML(r,'sm',M.sel[r],'cursor:pointer').replace('<div class="card','<div data-do="undisc" data-r="'+r+'" class="card')).join('')||'<span class="hint">עוד לא נבחרו קלפים</span>'}</div><button class="primary" data-do="discardOk" ${n===need?'':'disabled'}>אשר</button>`);
     $('#modal').classList.add('top');drawHand();
   };
   M.redraw();
@@ -843,8 +857,9 @@ function askDiscard(){
 MH.undisc=d=>{if(M&&M.sel[d.r]>0){M.sel[d.r]--;M.redraw();}};
 MH.discardOk=()=>{
   const p=G.players[M.pi];
-  FX.toBank(M.pi,M.sel);HK().forEach(r=>{p.res[r]-=M.sel[r];G.bank[r]+=M.sel[r];});
-  log(`${p.name} זרק ${M.need} קלפים`);
+  if(sum(M.sel)!==M.need)return;
+  if(G.dqk&&G.dqk.k==='wed'){const to=G.dqk.to,q=G.players[to];HK().forEach(r=>{if(M.sel[r]){FX.move(M.pi,to,r,M.sel[r]);p.res[r]-=M.sel[r];q.res[r]+=M.sel[r];}});log(`${p.name} נתן ${M.need} קלפים ל${q.name} (חתונה)`);}
+  else{FX.toBank(M.pi,M.sel);HK().forEach(r=>{p.res[r]-=M.sel[r];G.bank[r]+=M.sel[r];});log(`${p.name} זרק ${M.need} קלפים${G.dqk?' (חבלה)':''}`);}
   G.discardQ.shift();
   closeModal();
   askDiscard();
@@ -1064,8 +1079,10 @@ $('#mbox').addEventListener('click',e=>{
 });
 
 function showWin(){
+  $('#sheet').hidden=true;
   const rows=G.players.map((p,i)=>({p,i,v:vp(i,true)})).sort((a,b)=>b.v-a.v);
   openModal(`<h3>${esc(G.players[G.winner].name)} ניצח!</h3><div style="display:grid;gap:4px">${rows.map(x=>`<div style="display:flex;justify-content:space-between"><span><i class="dot" style="display:inline-block;vertical-align:middle;background:${x.p.color}"></i> ${esc(x.p.name)}</span><b>${x.v}</b></div>`).join('')}</div><button class="primary" data-do="restart">משחק חדש</button>`);
+  M={kind:'win'};
 }
 
 
@@ -1188,7 +1205,7 @@ document.getElementById('sheet').addEventListener('click',e=>{if(e.target.closes
 /* ================= UI: render ================= */
 let hexEls=[], lastVps=[], lastKey='', rolling=false;
 const PIPS={1:[[50,50]],2:[[28,28],[72,72]],3:[[28,28],[50,50],[72,72]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
-const dieHTML=v=>`<div class="die big">${PIPS[v].map(p=>`<i style="left:calc(${p[0]}% - 6px);top:calc(${p[1]}% - 6px)"></i>`).join('')}</div>`;
+const dieHTML=(v,red)=>`<div class="die big${red?' red':''}">${PIPS[v].map(p=>`<i style="left:calc(${p[0]}% - 6px);top:calc(${p[1]}% - 6px)"></i>`).join('')}</div>`;
 
 function drawBank(){
   const b=$('#bank');
@@ -1222,7 +1239,7 @@ function drawPlayers(){
 function drawDice(){
   const d=$('#dice');
   if(rolling)return;
-  d.innerHTML=G.dice?dieHTML(G.dice[0])+dieHTML(G.dice[1])+ckDieHTML():'';
+  d.innerHTML=G.dice?dieHTML(G.dice[0],true)+dieHTML(G.dice[1])+ckDieHTML():'';
 }
 function pt(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
 function drawBoard(){
@@ -1355,8 +1372,24 @@ function drawHand(){
     d+=`<div class="card hc ${ok?'':'dim'}" data-dev="${t}" style="background:${BG.dev};cursor:pointer">${icon('dev')}<span style="position:absolute;bottom:4px;font-size:11px;font-weight:800;text-align:center;line-height:1">${DEVNAME[t]}</span><span class="cnt">${kinds[t]}</span></div>`;
   });
   if(G.ck&&p.prog&&p.prog.length)d+=handProgHTML(p);
-  $('#hand').innerHTML=`<div class="hcw">${h||'<span class="hint" style="color:#cfe0f3">אין קלפים</span>'}</div>${d?`<div class="divider"></div><div class="hcw" style="flex:none">${d}</div>`:''}`;
+  const H=$('#hand');
+  if(MP.on&&MP.seat<0){H.classList.remove('two');H.innerHTML='<div class="specbar">👁 מצב צפייה<button class="ghostbtn" style="width:auto;margin:0;padding:0 14px" data-spexit="1">יציאה</button></div>';return;}
+  H.classList.toggle('two',!!d);
+  H.innerHTML=`<div class="hcw">${h||'<span class="hint" style="color:#cfe0f3">אין קלפים</span>'}</div>${d?`<div class="hcw">${d}</div>`:''}`;
+  fitHand();
 }
+function fitHand(){
+  document.querySelectorAll('#hand .hcw').forEach(row=>{
+    const cs=[...row.querySelectorAll('.hc')];if(!cs.length)return;
+    cs.forEach(c=>c.style.marginInlineEnd='');
+    const cw=cs[0].getBoundingClientRect().width,avail=row.clientWidth-14;
+    if(!cw||!avail)return;
+    const n=cs.length,natural=n*(cw+4);
+    const step=natural<=avail?cw+4:Math.max(16,(avail-cw)/(n-1));
+    cs.forEach((c,i)=>{c.style.marginInlineEnd=i<n-1?(step-cw)+'px':'0';c.style.zIndex=String(i+1);});
+  });
+}
+addEventListener('resize',()=>{if(G)fitHand();});
 function btn(cls,html,act,dis,label){return `<button class="abtn ${cls||''}" data-act="${act}" ${dis?'disabled':''} aria-label="${label}">${html}</button>`;}
 function drawActs(){
   const a=$('#acts'),p=G.players[viewSeat()];
@@ -1417,26 +1450,53 @@ function sndBell(){
     });
   });
 }
+function synthDice(sr){
+  const L=Math.floor(sr*1.25),o=new Float32Array(L),R=Math.random;
+  const put=(t0,dur,f)=>{const a=Math.floor(t0*sr),n=Math.floor(dur*sr);for(let i=0;i<n&&a+i<L;i++)o[a+i]+=f(i/sr);};
+  const die=[{m:[2150+R()*120,3380+R()*150,5100+R()*200]},{m:[2440+R()*120,3790+R()*150,5650+R()*200]}];
+  const MA=[0.2,0.13,0.07],MD=[0.032,0.022,0.014];
+  function hit(t,a,d,soft){
+    let ph=0,hp=0,pn=0;
+    put(t,0.07,x=>{const f=95+70*Math.exp(-x/0.012);ph+=2*Math.PI*f/sr;return a*(soft?0.25:0.5)*Math.exp(-x/0.02)*Math.sin(ph);});
+    put(t,0.008,x=>{const nz=R()*2-1;hp=0.6*(hp+nz-pn);pn=nz;return a*0.55*hp*Math.exp(-x/0.0016);});
+    d.m.forEach((f,k)=>{const ff=f*(0.98+R()*0.04),p0=R()*6;put(t,MD[k]*5,x=>a*MA[k]*(soft?0.6:1)*Math.exp(-x/MD[k])*Math.sin(2*Math.PI*ff*x+p0));});
+  }
+  // shake in the hand: dice knocking each other
+  let t=0.01;
+  for(let k=0;k<8;k++){
+    const f=[3000+R()*1800,4300+R()*1500],a=0.16+R()*0.14;let hp=0,pn=0;
+    put(t,0.004,x=>{const nz=R()*2-1;hp=0.5*(hp+nz-pn);pn=nz;return a*0.5*hp*Math.exp(-x/0.001);});
+    f.forEach((ff,j)=>put(t,0.05,x=>a*(j?0.35:0.6)*Math.exp(-x/0.011)*Math.sin(2*Math.PI*ff*x)));
+    t+=0.028+R()*0.022;
+  }
+  // throw on the table: each die bounces with shrinking gaps, then rolls
+  [[0.37,0.125],[0.395+R()*0.02,0.11]].forEach(([t0,g0],di)=>{
+    let tt=t0,g=g0,a=1;
+    while(g>0.011&&tt<1.1){hit(tt,a,die[di]);tt+=g*(0.9+R()*0.2);g*=0.66;a*=0.68;}
+    for(let k=0;k<5&&tt<1.15;k++){hit(tt,a*0.8,die[di],true);tt+=0.014+R()*0.01;a*=0.75;}
+  });
+  // two dice clicking into each other once mid-bounce
+  hit(0.52+R()*0.05,0.35,{m:[4100,5900,7200]},true);
+  // small room: a few early reflections
+  const out=new Float32Array(L);
+  const er=[[0,1],[0.011,0.22],[0.017,0.16],[0.026,0.1],[0.041,0.06]];
+  let lp=0;
+  for(let i=0;i<L;i++){let v=0;for(const [d,g] of er){const j=i-Math.floor(d*sr);if(j>=0)v+=o[j]*g;}lp+=(v-lp)*0.85;out[i]=lp;}
+  let pk=0;for(let i=0;i<L;i++)pk=Math.max(pk,Math.abs(out[i]));
+  const k=pk>0?0.85/pk:1;
+  for(let i=0;i<L;i++)out[i]=Math.tanh(out[i]*k*1.2)/Math.tanh(1.2);
+  const fo=Math.floor(sr*0.05);for(let i=0;i<fo;i++)out[L-1-i]*=i/fo;
+  return out;
+}
 function sndDice(){
   if(!SND.on)return;const c=sndCtx();if(!c)return;
-  const t0=c.currentTime+0.02,sr=c.sampleRate;
-  const buf=c.createBuffer(1,Math.floor(sr*0.05),sr),ch=buf.getChannelData(0);
-  for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);
-  let t=t0,gap=0.045;
-  const hits=[];
-  while(t<t0+0.85){hits.push(t);t+=gap*(0.7+Math.random()*0.7);gap*=1.09;}
-  hits.forEach((tt,i)=>{
-    const src=c.createBufferSource();src.buffer=buf;
-    const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1400+Math.random()*2600;bp.Q.value=1.2;
-    const g=c.createGain();const v=(0.35+Math.random()*0.5)*(1-0.4*i/hits.length);
-    g.gain.value=v;src.connect(bp);bp.connect(g);g.connect(c.destination);src.start(tt);
-    if(Math.random()<0.5||i>hits.length-3){
-      const o=c.createOscillator(),og=c.createGain();
-      o.frequency.setValueAtTime(190+Math.random()*60,tt);o.frequency.exponentialRampToValueAtTime(70,tt+0.05);
-      og.gain.setValueAtTime(0.28,tt);og.gain.exponentialRampToValueAtTime(0.0001,tt+0.06);
-      o.connect(og);og.connect(c.destination);o.start(tt);o.stop(tt+0.08);
-    }
-  });
+  try{
+    let buf=SND.nb;SND.nb=null;
+    if(!buf||buf.sampleRate!==c.sampleRate){const data=synthDice(c.sampleRate);buf=c.createBuffer(1,data.length,c.sampleRate);buf.getChannelData(0).set(data);}
+    setTimeout(()=>{try{const d2=synthDice(c.sampleRate),b2=c.createBuffer(1,d2.length,c.sampleRate);b2.getChannelData(0).set(d2);SND.nb=b2;}catch(e){}},1500);
+    const src=c.createBufferSource(),g=c.createGain();g.gain.value=0.9;
+    src.buffer=buf;src.connect(g);g.connect(c.destination);src.start(c.currentTime+0.01);
+  }catch(e){}
 }
 function sndWatch(){
   if(!G)return;
@@ -1505,10 +1565,25 @@ FX.produce=(pi,r,n,hexes)=>{
     const h=hexes.length?hexEls[hexes[i%hexes.length]]:null;
     fly(r,h?ctr(h.getBoundingClientRect()):ctr(bankRect()),to,i);
   }
+  gainPop(pi,r,n);
 };
-FX.move=(a,b,r,n)=>{for(let i=0;i<Math.min(n,6);i++)fly(r,ctr(pcRect(a)),ctr(pcRect(b)),i);};
+const GP={};
+function gainPop(pi,r,n){
+  (GP[pi]=GP[pi]||{})[r]=(GP[pi][r]||0)+n;
+  clearTimeout(GP['t'+pi]);
+  GP['t'+pi]=setTimeout(()=>{
+    const o=GP[pi];delete GP[pi];const rc=pcRect(pi);if(!rc||!o)return;
+    const d=document.createElement('div');d.className='gpop';
+    d.innerHTML='+'+Object.keys(o).map(k=>(o[k]>1?o[k]:'')+miniHTML(k)).join(' ');
+    d.style.left=(rc.left+rc.width/2)+'px';d.style.top=(rc.top+rc.height*0.55)+'px';
+    document.body.appendChild(d);
+    const an=d.animate([{opacity:0,transform:'translate(-50%,-30%) scale(.7)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.1)',offset:.15},{opacity:1,transform:'translate(-50%,-70%) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-110%) scale(1)'}],{duration:2200,easing:'ease-out',fill:'both'});
+    an.onfinish=()=>d.remove();
+  },650);
+}
+FX.move=(a,b,r,n)=>{if(n>0)gainPop(b,r,n);for(let i=0;i<Math.min(n,6);i++)fly(r,ctr(pcRect(a)),ctr(pcRect(b)),i);};
 FX.toBank=(pi,obj)=>{let i=0;for(const r in obj)for(let k=0;k<Math.min(obj[r],5);k++)fly(r,ctr(pcRect(pi)),ctr(bankRect()),i++);};
-FX.fromBank=(pi,obj)=>{let i=0;for(const r in obj)for(let k=0;k<Math.min(obj[r],5);k++)fly(r,ctr(bankRect()),ctr(pcRect(pi)),i++);};
+FX.fromBank=(pi,obj)=>{let i=0;for(const r in obj){if(obj[r]>0)gainPop(pi,r,obj[r]);for(let k=0;k<Math.min(obj[r],5);k++)fly(r,ctr(bankRect()),ctr(pcRect(pi)),i++);}};
 FX.dev=pi=>fly('dev',ctr(bankRect()),ctr(pcRect(pi)),0);
 
 /* dice roll with tumble */
@@ -1518,7 +1593,7 @@ function doRoll(){
   const d=$('#dice');
   let n=0;
   const t=setInterval(()=>{
-    d.innerHTML=dieHTML(1+Math.floor(Math.random()*6))+dieHTML(1+Math.floor(Math.random()*6));
+    d.innerHTML=dieHTML(1+Math.floor(Math.random()*6),true)+dieHTML(1+Math.floor(Math.random()*6))+(G.ck?evDieHTML(Math.floor(Math.random()*6)):'');
     d.classList.add('dieroll');
     if(++n>=7){clearInterval(t);d.classList.remove('dieroll');rolling=false;rollDice();SND.skip=false;}
   },90);
@@ -1618,7 +1693,7 @@ $('#logBtn').onclick=()=>{
   const s=$('#sheet');
   if(!s.hidden){s.hidden=true;return;}
   s.className='sheet';
-  s.innerHTML='<h3 class="rtl">יומן משחק</h3><ol class="rtl">'+G.log.slice(-40).reverse().map(t=>`<li>${esc(t)}</li>`).join('')+'</ol>';
+  s.innerHTML='<h3 class="rtl">יומן משחק</h3><ol class="rtl">'+G.log.slice(-40).reverse().map(t=>`<li>${esc(t).replace(/\[\[r:(\w+)\]\]/g,(m,k)=>BG[k]?miniHTML(k):'')}</li>`).join('')+'</ol>';
   s.hidden=false;
 };
 $('#gear').onclick=()=>{
@@ -1965,16 +2040,28 @@ function knMoveTo(w){
   k.a=false;
   log(`${G.players[k.o].name} הזיז אביר`);
 }
+const SHIPICON='<path d="M5 15h14l-2.5 4.5h-9z" fill="#5a3416"/><path d="M5 15h14" stroke="#2e1a0a" stroke-width="1.2"/><path d="M12 3v12" stroke="#2e1a0a" stroke-width="1.4"/><path d="M12 4l6 3.5-6 3.5z" fill="#c4161c"/><path d="M12 4l6 3.5-6 3.5" fill="none" stroke="#fff" stroke-width=".8"/><circle cx="8" cy="17" r=".9" fill="#e6c48a"/><circle cx="12" cy="17" r=".9" fill="#e6c48a"/><circle cx="16" cy="17" r=".9" fill="#e6c48a"/>';
+const GATE='<path d="M4 21V8l2-1.5V4h2.5v2h2V4h3v2h2V4H18v2.5L20 8v13h-5.5v-5a2.5 2.5 0 0 0-5 0v5z" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width=".8"/>';
+function evDieHTML(ev){
+  const cols=['#f4f0e4','#f4f0e4','#f4f0e4','#2e9e44','#e9b53a','#1b6ef3'],sh=['#b9b19a','#b9b19a','#b9b19a','#1d6e2c','#a8801f','#0f4aa8'];
+  const ic=ev<3?SHIPICON:GATE;
+  return `<div class="die big evd" style="background:${cols[ev]}!important;box-shadow:0 3px 0 ${sh[ev]},0 5px 8px rgba(0,0,0,.35)!important;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="40" height="40">${ic}</svg></div>`;
+}
 function ckDieHTML(){
   if(!G.ck||G.ev==null)return '';
-  const ev=G.ev,cols=['#c4161c','#c4161c','#c4161c','#2f9e3c','#e9b53a','#1b6ef3'];
-  const ic=ev<3?'<path d="M12 3v13M12 3l7 11h-7M4 18h16l-3 4H7z" fill="#222"/>':'<g style="color:#fff">'+CASTLE+'</g>';
-  return `<div class="die big" style="background:${cols[ev]};display:grid;place-items:center"><svg viewBox="0 0 24 24" width="38" height="38">${ic}</svg></div>`;
+  return evDieHTML(G.ev);
 }
 function ckLine(p,i){
   return `<span title="שיפורים">${TRACKS.map(t=>p.imp[t[0]]).join(' / ')}</span> · ${I.sword}${G.ck.kn.filter(k=>k.o===i&&k.a).length}/${G.ck.kn.filter(k=>k.o===i).length}${p.vpt?' · ★'+p.vpt:''}`;
 }
 function drawCK(s){
+  if(G.ck.merch&&G.ck.merch.h>=0){const h=G.hexes[G.ck.merch.h],c=G.players[G.ck.merch.o].color,g=el('g',{transform:`translate(${h.cx-20},${h.cy-6})`,'pointer-events':'none'},s);
+    el('ellipse',{cx:0,cy:17,rx:10,ry:3.5,fill:'rgba(0,0,0,.3)'},g);
+    el('path',{d:'M-9 16 Q-8 2 0 0 Q8 2 9 16 Z',fill:c,stroke:'#1d1d1d','stroke-width':1.6},g);
+    el('path',{d:'M-7 9 H7',stroke:'#ffd24a','stroke-width':2.2},g);
+    el('circle',{cx:0,cy:-5,r:5.5,fill:'#f1c9a0',stroke:'#1d1d1d','stroke-width':1.4},g);
+    el('path',{d:'M-8 -8 H8 L5 -11 Q0 -17 -5 -11 Z',fill:c,stroke:'#1d1d1d','stroke-width':1.3},g);
+    el('circle',{cx:7,cy:11,r:3.2,fill:'#ffd24a',stroke:'#8a6a00','stroke-width':1},g);}
   G.ck.walls.forEach(i=>{const v=G.verts[i];if(v.owner<0)return;el('rect',{x:v.x-17,y:v.y+5,width:34,height:7,rx:2,fill:'#9aa3ad',stroke:'#0b2f5b','stroke-width':2},s);});
   TRACKS.forEach(t=>{const m=G.ck.metro[t[0]];if(m.o>=0&&m.v>=0){const v=G.verts[m.v];const c={science:'#3aa86b',trade:'#e9b53a',politics:'#1b6ef3'}[t[0]];el('circle',{cx:v.x,cy:v.y-14,r:5,fill:c,stroke:'#fff','stroke-width':1.5},s);}});
   G.ck.kn.forEach(k=>{
@@ -1994,7 +2081,7 @@ const impOK=p=>G.verts.some(v=>v.owner===G.turn&&v.city)&&TRACKS.some(t=>p.imp[t
 /* ---- C&K UI (Colonist style) ---- */
 const TRCOL={science:'#2e9e44',trade:'#e9b53a',politics:'#1b6ef3'};
 const CASTLE='<path d="M3 20V9l3 2V6l3 2 3-3 3 3 3-2v5l3-2v11z" fill="currentColor"/>';
-const trkAbility={science:'רמה 3: אם אין הפקה, קח משאב לבחירתך (אוטומטי)',trade:'רמה 3: סחורות 2:1 מול הבנק',politics:'רמה 3: אפשר לקדם אבירים לאדירים'};
+const trkAbility={science:'רמה 3: אם אין הפקה, בחר משאב מהבנק',trade:'רמה 3: סחורות 2:1 מול הבנק',politics:'רמה 3: אפשר לקדם אבירים לאדירים'};
 function drawPlayersCK(){
   $('#players').classList.toggle('many',G.players.length>4);
   const c=cur();
@@ -2022,9 +2109,24 @@ function drawPlayersCK(){
 function drawBarbHud(){
   const bw=$('#bw');let h=$('#barb');
   if(!G.ck){if(h)h.remove();return;}
-  if(!h){h=document.createElement('div');h.id='barb';bw.appendChild(h);}
+  const R=12,W=R*1.732,STEP=21,N=8;
+  const pos=i=>[(i%2?W*0.55:0)+W/2+2,i*STEP+R+2];
+  if(!h){
+    h=document.createElement('div');h.id='barb';bw.appendChild(h);
+    const hx=(x,y,last)=>{const pts=[0,1,2,3,4,5].map(k=>{const a=Math.PI/3*k-Math.PI/2;return (x+R*Math.cos(a)).toFixed(1)+','+(y+R*Math.sin(a)).toFixed(1);}).join(' ');return `<polygon points="${pts}" fill="${last?'url(#bgo)':'rgba(120,175,230,.42)'}" stroke="${last?'#b4560c':'rgba(200,228,255,.75)'}" stroke-width="1.6"/>`;};
+    let svg=`<svg class="btrack" width="${W*1.55+6}" height="${STEP*(N-1)+2*R+4}"><defs><linearGradient id="bgo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb24d"/><stop offset="1" stop-color="#e8711a"/></linearGradient></defs>`;
+    for(let i=0;i<N;i++){const [x,y]=pos(i);svg+=hx(x,y,i===N-1);}
+    svg+='</svg>';
+    h.innerHTML=svg+`<div class="bship"><svg viewBox="0 0 24 24" width="36" height="36">${SHIPICON}</svg><b class="bdg"></b></div><div class="bsw"><svg viewBox="0 0 24 24" width="30" height="30"><g stroke-linecap="round"><path d="M5 4l13 13M19 4L6 17" stroke="#1d2b3a" stroke-width="4.6"/><path d="M15 17l4 4M9 17l-4 4" stroke="#1d2b3a" stroke-width="4.2"/><path d="M5 4l13 13" stroke="#e3e8ee" stroke-width="2.6"/><path d="M19 4L6 17" stroke="#e3e8ee" stroke-width="2.6"/><path d="M15 17l4 4M9 17l-4 4M14.5 19.5l2-2M9.5 19.5l-2-2" stroke="#6b4a2a" stroke-width="2.2"/></g></svg><b class="bdg"></b></div>`;
+  }
   const cities=G.verts.filter(v=>v.owner>=0&&v.city).length,def=G.players.reduce((a,p,i)=>a+knStr(i),0);
-  h.innerHTML=`<div class="bi" title="ספינת ברברים"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 3v13M12 3l7 11h-7M4 18h16l-3 4H7z" fill="#fff"/></svg><b class="bd">${7-G.ck.barb}</b><small>ברברים</small></div><div class="bi ${def>=cities?'ok':'bad'}" title="מגינים מול ברברים"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M5 19l11-11 3-4 1 1-4 3L5 19z" fill="#fff"/></svg><b class="bd">${def}/${cities}</b><small>הגנה/איום</small></div>`;
+  const [x,y]=pos(Math.min(N-1,G.ck.barb));
+  const sh=h.querySelector('.bship'),sw=h.querySelector('.bsw');
+  sh.style.transform=`translate(${x-18}px,${y-20}px)`;
+  sw.style.transform=`translate(${x+16}px,${y-16}px)`;
+  sh.querySelector('.bdg').textContent=cities;
+  const b=sw.querySelector('.bdg');b.textContent=def;b.classList.toggle('bad',def<cities);
+  h.title=`ברברים: ${G.ck.barb}/7 · עוצמה ${cities} מול אבירים ${def}`;
 }
 function ckInfo(pi){
   if(M)return;
@@ -2173,7 +2275,10 @@ function playProg(id){
       pickList('ממי לקחת?',c.map(i=>[i,esc(G.players[i].name)]),v=>{
         const q=G.players[+v];
         M={kind:'guild',cap:Math.min(2,total(q)),sel:zero(),max:{sel:{...q.res}}};
-        M.redraw=()=>{const n=sum(M.sel);openModal(`<h3>בחר ${M.cap} קלפים מהיד של ${esc(q.name)}</h3>${rowsHTML('sel')}<button class="primary" data-do="guildOk" ${n===M.cap?'':'disabled'}>קח</button>`);};
+        M.redraw=()=>{const n=sum(M.sel);
+          const theirs=HK().filter(r=>q.res[r]-M.sel[r]>0).map(r=>cardHTML(r,'sm',q.res[r]-M.sel[r],'cursor:pointer').replace('<div class="card','<div data-do="gpick" data-r="'+r+'" class="card')).join('');
+          const picked=HK().filter(r=>M.sel[r]>0).map(r=>cardHTML(r,'sm',M.sel[r],'cursor:pointer').replace('<div class="card','<div data-do="gun" data-r="'+r+'" class="card')).join('');
+          openModal(`<h3>דמי גילדה: בחר ${M.cap} קלפים מהיד של ${esc(q.name)}</h3><p style="margin:0">היד של ${esc(q.name)} (לחץ על קלף כדי לקחת):</p><div class="tcards">${theirs||'<span class="hint">אין עוד קלפים</span>'}</div><p style="margin:0">בחרת ${n} מתוך ${M.cap}:</p><div class="tcards">${picked||'<span class="hint">עוד לא נבחרו קלפים</span>'}</div><button class="primary" data-do="guildOk" ${n===M.cap?'':'disabled'}>קח</button>`);};
         M.vi=+v;M.redraw();
       });break;}
     case 'espionage':{
@@ -2199,13 +2304,22 @@ function playProg(id){
         if(l>0&&recruitTargets(pi).size){G.ck.tl=l;G.ck.ta=k.a;G.mode='recruit';sel=null;log(`${G.players[+v].name} איבד אביר לבגידה`);}
         render();
       });break;}
-    case 'wedding':others().forEach(i=>{if(vp(i,false)>vp(pi,false))takeRandom(i,pi,2);});done();break;
-    case 'sabotage':others().forEach(i=>{if(vp(i,false)>=vp(pi,false)){const q=G.players[i];const n=Math.floor(total(q)/2);const cards=[];HK().forEach(r=>{for(let j=0;j<q.res[r];j++)cards.push(r);});shuffle(cards);cards.slice(0,n).forEach(r=>{FX.toBank(i,{[r]:1});q.res[r]--;G.bank[r]++;});}});done();break;
+    case 'wedding':case 'sabotage':{
+      const wed=id==='wedding',my=vp(pi,false);
+      const n=G.players.length,q=[];
+      for(let k=1;k<n;k++){const i=(pi+k)%n,o=G.players[i];if((wed?vp(i,false)>my:vp(i,false)>=my)&&(wed?total(o)>0:total(o)>=2))q.push(i);}
+      useProg(id);
+      if(!q.length){setNote(wed?'אין שחקן עם יותר נקודות ועם קלפים':'אף שחקן לא צריך לזרוק');if(checkWin())return;render();break;}
+      G.dqk=wed?{k:'wed',to:pi}:{k:'sab'};G.discardQ=q;G.phase='discard';render();askDiscard();break;}
   }
 }
+MH.gpick=d=>{if(M&&M.kind==='guild'&&sum(M.sel)<M.cap&&M.sel[d.r]<M.max.sel[d.r]){M.sel[d.r]++;M.redraw();}};
+MH.gun=d=>{if(M&&M.kind==='guild'&&M.sel[d.r]>0){M.sel[d.r]--;M.redraw();}};
 MH.guildOk=()=>{
+  if(!M||M.kind!=='guild'||sum(M.sel)!==M.cap)return;
   const q=G.players[M.vi],p=G.players[G.turn],sl={...M.sel};
   HK().forEach(r=>{const k=sl[r];if(k){FX.move(M.vi,G.turn,r,k);q.res[r]-=k;p.res[r]+=k;}});
+  log(`${p.name} לקח ${M.cap} קלפים מ${q.name} (דמי גילדה)`);
   closeModal();useProg('guild');render();
 };
 /* targets & confirms for progress modes */
@@ -2458,7 +2572,7 @@ function askGold(){
   M={kind:'gold',pi:e.pi,need,sel:zero()};
   M.redraw=()=>{
     const n=sum(M.sel);
-    openModal(`<h3>${esc(p.name)}: שדה זהב, בחר ${need} משאבים</h3><p style="margin:0">נבחרו ${n} מתוך ${need}</p><div class="opts">${RK.map(r=>`<button class="opt" data-do="goldPick" data-r="${r}" ${(n>=need||M.sel[r]>=G.bank[r])?'disabled':''}><span class="chip"><i style="background:${RCOL[r]}"></i>${RES[r]}${M.sel[r]?' ×'+M.sel[r]:''}</span></button>`).join('')}</div><div style="display:flex;gap:8px"><button data-do="goldReset" ${n?'':'disabled'}>איפוס</button><button class="primary" data-do="goldOk" ${n===need?'':'disabled'}>קח</button></div>`);
+    openModal(`<h3>${esc(p.name)}: ${e.aq?'אמת מים (מדע 3), בחר משאב אחד':`שדה זהב, בחר ${need} משאבים`}</h3><p style="margin:0">נבחרו ${n} מתוך ${need}</p><div class="opts">${RK.map(r=>`<button class="opt" data-do="goldPick" data-r="${r}" ${(n>=need||M.sel[r]>=G.bank[r])?'disabled':''}><span class="chip"><i style="background:${RCOL[r]}"></i>${RES[r]}${M.sel[r]?' ×'+M.sel[r]:''}</span></button>`).join('')}</div><div style="display:flex;gap:8px"><button data-do="goldReset" ${n?'':'disabled'}>איפוס</button><button class="primary" data-do="goldOk" ${n===need?'':'disabled'}>קח</button></div>`);
   };
   M.redraw();
 }
@@ -2468,7 +2582,7 @@ MH.goldOk=()=>{
   if(!M||M.kind!=='gold'||sum(M.sel)!==M.need)return;
   const p=G.players[M.pi];
   FX.fromBank(M.pi,M.sel);RK.forEach(r=>{p.res[r]+=M.sel[r];G.bank[r]-=M.sel[r];});
-  log(`${p.name} בחר ${M.need} משאבים משדה הזהב`);
+  log(`${p.name} בחר ${RK.filter(r=>M.sel[r]).map(r=>(M.sel[r]>1?M.sel[r]+'×':'')+'[[r:'+r+']]').join(' ')} ${G.gq[0]&&G.gq[0].aq?'(אמת מים)':'משדה הזהב'}`);
   G.gq.shift();closeModal();M=null;
   askGold();
 };
@@ -2476,15 +2590,15 @@ MH.goldOk=()=>{
 /* ================= Multiplayer (shared database) ================= */
 const MP={on:false,code:null,uid:null,seat:-1,order:[],last:'',t:null,db:null,seats:[],acc:{},name:'',started:false,host:false,room:null,ready:false};
 let applying=false;
-const actor=()=>G.phase==='discard'?G.discardQ[0]:G.phase==='gold'?G.gq[0].pi:cur();
+const actor=()=>G.phase==='discard'?G.discardQ[0]:G.phase==='gold'?(G.gq[0]?G.gq[0].pi:cur()):cur();
 const mine=()=>!MP.on||!G||MP.seat===actor();
-const viewSeat=()=>(MP.on&&MP.seat>=0)?MP.seat:cur();
+const viewSeat=()=>{if(MP.on)return MP.seat>=0?MP.seat:cur();const a=actor();return a==null?cur():a;};
 const accOf=i=>{const a=MP.acc[MP.order[i]];return a&&G.offer&&a.offer===G.offer.id?a.ok:undefined;};
 function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n,h.isl==null?-1:h.isl]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
     players:G.players,bank:G.bank,deck:G.deck,robber:G.robber,seq:G.seq,step:G.step,stage:G.stage,last:G.last,phase:G.phase,turn:G.turn,turnNo:G.turnNo,
     dice:G.dice,mode:G.mode,afterRobber:G.afterRobber,discardQ:G.discardQ,devPlayed:G.devPlayed,bag:G.bag,lastSum:G.lastSum,freeRoads:G.freeRoads,
-    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart});
+    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart});
 }
 function loadState(str){
   const o=JSON.parse(str);
@@ -2496,13 +2610,15 @@ function loadState(str){
   const portAt={};o.ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   G={hexes,verts,edges,ports:o.ports,portAt,deck:o.deck,robber:o.robber,seq:o.seq,step:o.step,stage:o.stage,last:o.last,players:o.players,bank:o.bank,
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
-    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart};
+    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart};
 }
 function diffFX(o,n){
   if(!o||o.players.length!==n.players.length)return;
+  const skip={};
+  if(n.pfx&&n.pfx.l&&(!o.pfx||o.pfx.k!==n.pfx.k))n.pfx.l.forEach(([pi,r,k,hx])=>{FX.produce(pi,r,k,hx||[]);skip[pi+'|'+r]=(skip[pi+'|'+r]||0)+k;});
   [...RK,...CK3].forEach(r=>{
     const gain=[],loss=[];
-    n.players.forEach((p,i)=>{const d=p.res[r]-o.players[i].res[r];if(d>0)gain.push([i,d]);else if(d<0)loss.push([i,-d]);});
+    n.players.forEach((p,i)=>{const d=p.res[r]-o.players[i].res[r]-(skip[i+'|'+r]||0);if(d>0)gain.push([i,d]);else if(d<0)loss.push([i,-d]);});
     while(gain.length&&loss.length){
       const g=gain[0],l=loss[0],k=Math.min(g[1],l[1]);
       FX.move(l[0],g[0],r,k);g[1]-=k;l[1]-=k;
@@ -2523,12 +2639,12 @@ function applyRemote(d){
     sel=null;rolling=false;MP.last=snap();
     render();
   }finally{applying=false;}
-  if(G.phase==='over'){if(!M)showWin();return;}
+  if(G.phase==='over'){if(!M||M.kind!=='win'){closeModal();showWin();}return;}
   if(G.phase==='discard'&&G.discardQ[0]===MP.seat&&!M)askDiscard();
   if(G.phase==='gold'&&G.gq.length&&G.gq[0].pi===MP.seat&&!M)askGold();
 }
 function mpAfterRender(){
-  if(!MP.on||applying||!G)return;
+  if(!MP.on||applying||!G||MP.seat<0)return;
   const s=snap();
   if(s===MP.last)return;
   MP.last=s;clearTimeout(MP.t);MP.t=setTimeout(pushState,120);
@@ -2584,6 +2700,7 @@ async function createMpRoom(){
     const hn=($('#myNameIn').value.trim()||MP.name||'שחקן').slice(0,14);
     await MP.db.doc('rooms/'+code).set({host:MP.uid,hostName:hn,players:[hn],status:'lobby',settings,created:Date.now()});
   }catch(e){homeErr('לא הצלחתי ליצור חדר. ודא שיש לך הרשאת עריכה בדף.');show('home');return;}
+  pushNtfy(code,settings);
   await enterRoom(code);
 }
 async function enterRoom(code){
@@ -2659,15 +2776,35 @@ $('#homeCreate').onclick=()=>{S.mp=true;show('room');};
 $('#homeLocal').onclick=()=>{S.mp=false;show('room');};
 
 /* ===== Open games + notifications ===== */
-const OG={list:[],unsub:null,first:true,err:false};
+const OG={list:[],play:[],unsub:null,unsub2:null,first:true,err:false};
 const modeLabel=s=>{if(!s)return 'בסיס';const a=[];if(s.sf&&SF[s.sf])a.push(SF[s.sf].name);if(s.ck)a.push('ערים ואבירים');return a.join(' + ')||'בסיס';};
 function notifOn(){try{return localStorage.getItem('catanNotif')==='1'&&window.Notification&&Notification.permission==='granted';}catch(e){return false;}}
+function toast(html,btns){
+  const old=document.querySelector('.toast');if(old)old.remove();
+  const d=document.createElement('div');d.className='toast rtl';d.innerHTML=html;document.body.appendChild(d);
+  clearTimeout(toast.t);toast.t=setTimeout(()=>d.remove(),15000);
+  d.addEventListener('click',e=>{if(e.target.closest('.tx'))d.remove();});
+  return d;
+}
 function notifyOpen(r){
-  if(!notifOn()||document.visibilityState==='visible')return;
+  if(document.visibilityState==='visible'){
+    if(MP.on&&MP.started)return;
+    toast(`<span>🔔 ${esc(r.hostName||'חבר')} פתח משחק (${esc(modeLabel(r.settings))})</span><button data-og="${esc(r.code)}">הצטרף</button><button class="tx">✕</button>`);
+    try{sndBell();}catch(e){}
+    return;
+  }
+  if(!notifOn())return;
   const t='קליפקאטן',o={body:`${r.hostName||'חבר'} פתח משחק${r.settings?' ('+modeLabel(r.settings)+')':''}. לחץ כדי להצטרף`,tag:'room-'+r.code,data:{code:r.code},icon:'icon-192.png',lang:'he',dir:'rtl'};
   try{
     if(navigator.serviceWorker&&navigator.serviceWorker.ready)navigator.serviceWorker.ready.then(reg=>reg.showNotification(t,o)).catch(()=>{try{new Notification(t,o);}catch(e){}});
     else new Notification(t,o);
+  }catch(e){}
+}
+const NTFY_TOPIC='kliffcatan-friends-4821';
+function pushNtfy(code,settings){
+  try{
+    const hn=($('#myNameIn').value.trim()||MP.name||'חבר').slice(0,14);
+    fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'קליפקאטן',message:`${hn} פתח משחק (${modeLabel(settings)}). לחץ כדי להצטרף`,click:location.origin+location.pathname+'?join='+code,tags:['game_die']})}).catch(()=>{});
   }catch(e){}
 }
 function startOpenWatch(){
@@ -2683,17 +2820,35 @@ function startOpenWatch(){
       OG.list=q.docs.map(d=>({code:d.id,...d.data()})).filter(r=>r.created&&now-r.created<2*3600*1000&&r.host!==MP.uid).sort((a,b)=>b.created-a.created);
       drawOpen();
     },e=>{OG.err=true;drawOpen();});
+    OG.unsub2=MP.db.collection('rooms').where('status','==','playing').onSnapshot(q=>{
+      const now=Date.now();
+      OG.play=q.docs.map(d=>{const x=d.data();return {code:d.id,hostName:x.hostName,settings:x.settings,players:x.players,order:x.order,at:x.at||x.created};}).filter(r=>r.at&&now-r.at<3*3600*1000).sort((a,b)=>b.at-a.at);
+      drawOpen();
+    },e=>{});
   }catch(e){OG.err=true;}
+}
+async function enterSpectate(code){
+  if(MP.on)return;
+  const snapR=await MP.db.doc('rooms/'+code).get();
+  if(!snapR.exists){homeErr('החדר לא נמצא');return;}
+  if(snapR.data().status!=='playing'){enterRoom(code);return;}
+  Object.assign(MP,{on:true,spect:true,code,host:false,started:false,seat:-1,seats:[],acc:{},last:''});
+  MP.db.doc('rooms/'+code).onSnapshot(onRoom);
+  MP.db.collection(`rooms/${code}/seats`).onSnapshot(q=>{MP.seats=q.docs.map(x=>({uid:x.id,...x.data()})).sort((a,b)=>a.t-b.t);});
 }
 function drawOpen(){
   const el=$('#openGames');if(!el)return;
   const sup=window.Notification?(Notification.permission==='denied'?'denied':notifOn()?'on':'off'):'none';
   const bell=sup==='none'?'':sup==='on'?'<button id="notifBtn" class="ghostbtn">🔔 התראות פעילות (לחץ לכיבוי)</button>':sup==='denied'?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.</p>':'<button id="notifBtn" class="ghostbtn">🔔 קבל התראה כשחבר פותח משחק</button>';
-  el.innerHTML=`<b>משחקים פתוחים</b>`+(OG.err?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">לא הצלחתי לטעון רשימת משחקים.</p>':OG.list.length?`<div style="display:grid;gap:8px;margin-top:8px">${OG.list.map(r=>`<button class="ogrow" data-og="${esc(r.code)}"><span><b>${esc(r.hostName||'חבר')}</b><small>${esc(modeLabel(r.settings))}${r.players&&r.players.length?' · '+(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''}</small></span><em>הצטרף</em></button>`).join('')}</div>`:'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">אין משחקים פתוחים כרגע.</p>')+bell;
+  el.innerHTML=`<b>משחקים פתוחים</b>`+(OG.err?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">לא הצלחתי לטעון רשימת משחקים.</p>':OG.list.length?`<div style="display:grid;gap:8px;margin-top:8px">${OG.list.map(r=>`<button class="ogrow" data-og="${esc(r.code)}"><span><b>${esc(r.hostName||'חבר')}</b><small>${esc(modeLabel(r.settings))}${r.players&&r.players.length?' · '+(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''}</small></span><em>הצטרף</em></button>`).join('')}</div>`:'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">אין משחקים פתוחים כרגע.</p>')
+    +(OG.play&&OG.play.length?`<b style="display:block;margin-top:12px">משחקים שמשוחקים עכשיו</b><div style="display:grid;gap:8px;margin-top:8px">${OG.play.map(r=>{const me=(r.order||[]).includes(MP.uid);return `<button class="ogrow" ${me?`data-og="${esc(r.code)}"`:`data-spec="${esc(r.code)}"`}><span><b>${esc((r.players||[]).join(', ')||r.hostName||'משחק')}</b><small>${esc(modeLabel(r.settings))}</small></span><em class="${me?'':'sp'}">${me?'חזור':'👁 צפה'}</em></button>`;}).join('')}</div>`:'')+bell;
 }
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-og]');
-  if(g){enterRoom(g.dataset.og);return;}
+  if(g){const t=document.querySelector('.toast');if(t&&t.contains(g))t.remove();if(MP.on){location.href=location.pathname+'?join='+g.dataset.og;return;}enterRoom(g.dataset.og);return;}
+  const sp=e.target.closest('[data-spec]');
+  if(sp){enterSpectate(sp.dataset.spec);return;}
+  if(e.target.closest('[data-spexit]')){location.href=location.pathname;return;}
   if(e.target.id==='notifBtn'){
     try{
       if(notifOn()){localStorage.setItem('catanNotif','0');}
