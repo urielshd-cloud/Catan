@@ -614,7 +614,7 @@ function confirmSetup(){
       log(got.length?`${p.name} קיבל: ${got.join(', ')}`:`${p.name} לא קיבל משאבים`);
     }
   }else{
-    {const ed=G.edges[sel.id];ed.owner=pi;if(G.sf&&!roadEdge(ed)){ed.ship=true;p.ships.push(sel.id);}else p.roads.push(sel.id);}
+    {const ed=G.edges[sel.id];ed.owner=pi;if(G.sf&&(!roadEdge(ed)||sel.ship)){ed.ship=true;p.ships.push(sel.id);}else p.roads.push(sel.id);}
     G.stage='settle';G.last=null;
     log(`${p.name} הניח ${G.sf&&G.edges[sel.id].ship?'ספינה':'כביש'}`);
     G.step++;
@@ -1146,7 +1146,55 @@ function drawBoard(){
     if(sel.kind==='v'){const v=G.verts[sel.id];el('circle',{cx:v.x,cy:v.y,r:14,fill:'none',stroke:'#ffe14a','stroke-width':4},s);}
     else if(sel.kind==='e'){const e=G.edges[sel.id],a=G.verts[e.a],b=G.verts[e.b];el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#ffe14a','stroke-width':8,'stroke-linecap':'round'},s);}
     else{const h=G.hexes[sel.id];el('circle',{cx:h.cx,cy:h.cy,r:26,fill:'none',stroke:'#ffe14a','stroke-width':4},s);}
+    if(sel.opts&&sel.opts.length&&mine()){
+      const n=sel.opts.length;let bx,by;
+      if(sel.kind==='v'){const v=G.verts[sel.id];bx=v.x;by=v.y-36;}
+      else{const e=G.edges[sel.id],a=G.verts[e.a],b=G.verts[e.b];bx=(a.x+b.x)/2;by=(a.y+b.y)/2-34;}
+      sel.opts.forEach((op,i)=>drawFloat(s,bx+(i-(n-1)/2)*50*Math.max(1,BW/524),by,op.pc,i,G.players[cur()].color));
+    }
   }
+}
+function drawFloat(s,x,y,pc,i,c){
+  const k=Math.max(1,BW/524);const g=el('g',{transform:`translate(${x},${y}) scale(${k})`,'data-fl':i},s);g.style.cursor='pointer';
+  el('rect',{x:-22,y:-22,width:44,height:44,rx:9,fill:'rgba(205,232,248,.93)',stroke:'#fff','stroke-width':2,'data-fl':i},g);
+  const q=el('g',{opacity:.85,'pointer-events':'none'},g);
+  const st={fill:c,stroke:'#0b2f5b','stroke-width':2,'stroke-linejoin':'round'};
+  if(pc==='settle')el('polygon',{points:'-11,10 -11,-3 0,-14 11,-3 11,10',...st},q);
+  else if(pc==='city')el('polygon',{points:'-15,11 -15,-3 -6,-3 -6,-12 5,-16 15,-9 15,11',...st},q);
+  else if(pc==='road'){el('line',{x1:-13,y1:7,x2:13,y2:-7,stroke:'#0b2f5b','stroke-width':11,'stroke-linecap':'round'},q);el('line',{x1:-13,y1:7,x2:13,y2:-7,stroke:c,'stroke-width':6,'stroke-linecap':'round'},q);}
+  else if(pc==='ship'){el('path',{d:'M-15 2 L15 2 L10 11 L-10 11Z',...st},q);el('path',{d:'M0 0 L0 -15 L11 0Z',fill:'#fff',stroke:'#0b2f5b','stroke-width':1.6,'stroke-linejoin':'round'},q);}
+  else if(pc==='wall'){el('rect',{x:-13,y:-8,width:26,height:16,rx:2,fill:'#b9754a',stroke:'#0b2f5b','stroke-width':2},q);}
+  else{el('circle',{cx:0,cy:0,r:11,...st},q);el('path',{d:'M-5 5 L5 -5 M2 -5 L5 -5 L5 -2',stroke:'#fff','stroke-width':2,fill:'none','stroke-linecap':'round'},q);}
+}
+function spotOpts(kind,id){
+  if(!G||(kind!=='v'&&kind!=='e'))return null;
+  const pi=cur(),p=G.players[pi];
+  if(G.phase==='setup'){
+    if(kind==='v')return [{m:null,pc:'settle'}];
+    const ed=G.edges[id],o=[];
+    if(!G.sf||roadEdge(ed))o.push({m:null,pc:'road'});
+    if(G.sf&&shipEdge(ed))o.push({m:null,pc:'ship',ship:true});
+    return o;
+  }
+  if(G.phase!=='main')return null;
+  if(G.mode){
+    if(['road','ship'].includes(G.mode)&&kind==='e'){const ed=G.edges[id];return [{m:G.mode,pc:(G.mode==='road'&&G.sf&&!roadEdge(ed))?'ship':G.mode}];}
+    if(['settle','city','wall','recruit'].includes(G.mode)&&kind==='v')return [{m:G.mode,pc:G.mode}];
+    return null;
+  }
+  const o=[];
+  if(kind==='e'){
+    if(afford(p,COST.road)&&p.roads.length<15&&targetsFor('road').e.has(id))o.push({m:'road',pc:'road'});
+    if(G.sf&&afford(p,COST.ship)&&(p.ships||[]).length<15&&targetsFor('ship').e.has(id))o.push({m:'ship',pc:'ship'});
+  }else{
+    if(afford(p,COST.settle)&&nSet(p)<5&&targetsFor('settle').v.has(id))o.push({m:'settle',pc:'settle'});
+    if(afford(p,COST.city)&&nCity(p)<4&&targetsFor('city').v.has(id))o.push({m:'city',pc:'city'});
+    if(G.ck){
+      if(afford(p,{hills:2})&&G.ck.walls.filter(v=>G.verts[v].owner===pi).length<3&&targetsFor('wall').v.has(id))o.push({m:'wall',pc:'wall'});
+      if(afford(p,{pasture:1,mountains:1})&&G.ck.kn.filter(k=>k.o===pi&&k.l===1).length<2&&recruitTargets(pi).has(id))o.push({m:'recruit',pc:'recruit'});
+    }
+  }
+  return o;
 }
 function drawHand(){
   const p=G.players[viewSeat()];
@@ -1194,7 +1242,7 @@ function drawSel(){
   else if(G.mode==='intr')hint='בחר אביר יריב לדחיפה';
   if(!mine())hint='';
   sb.hidden=!hint;$('#selhint').textContent=hint;
-  $('#selOk').disabled=!sel;
+  $('#selOk').disabled=!sel;$('#selOk').hidden=!!(sel&&sel.opts&&sel.opts.length);
   $('#selNo').disabled=(G.phase==='setup'||G.mode==='robber'||G.freeRoads>0)&&!sel;
   $('#lower').hidden=!!hint&&G.phase!=='main'&&false;
 }
@@ -1305,12 +1353,18 @@ svgEl.addEventListener('dblclick',()=>{V.k=1;V.x=0;V.y=0;applyView();});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 $('#svg').addEventListener('click',e=>{
   if(moved>8)return;
+  const fl=e.target.closest('[data-fl]');
+  if(fl&&sel&&sel.opts&&G&&!M&&mine()){const o=sel.opts[+fl.dataset.fl];if(o){if(o.m)G.mode=o.m;sel.ship=!!o.ship;confirmMove();}return;}
   const t=e.target.closest('[data-k]');
+  if(!t&&sel&&sel.opts&&G&&!M){sel=null;render();return;}
   if(!t||!G||M||G.phase==='over'||!mine())return;
   if(t.dataset.k==='kn'){openKnightSheet(+t.dataset.id);return;}
   if(t.dataset.k==='kact'){G.ck.ks=+t.dataset.id;knAction('act');return;}
-  if(t.dataset.m&&G.phase==='main')G.mode=t.dataset.m;
-  sel={kind:t.dataset.k,id:+t.dataset.id};render();
+  sel={kind:t.dataset.k,id:+t.dataset.id};
+  const op=spotOpts(sel.kind,sel.id);
+  if(op&&op.length)sel.opts=op;
+  else if(t.dataset.m&&G.phase==='main')G.mode=t.dataset.m;
+  render();
 });
 $('#selOk').onclick=()=>{if(sel&&mine())confirmMove();};
 $('#selNo').onclick=()=>{
