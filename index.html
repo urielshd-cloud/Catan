@@ -1475,7 +1475,7 @@ function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${l
 function drawRoom(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
   const b=$('#roomBody');
-  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}</div><p style="margin:10px 4px 0;opacity:.8;font-size:13px;line-height:1.4">עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</p>`;
+  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('יורדי ים: עולם חדש (מפה אקראית)',S.sf==='world',false,'data-m="sf:world"')}</div><p style="margin:10px 4px 0;opacity:.8;font-size:13px;line-height:1.4">עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</p>`;
   else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('בסיס אקראי',true,false,'data-m="r"')}${opt('בריכה',false,true,'')}${opt('בסיס קבוע',false,true,'')}${opt('יהלום',false,true,'')}</div>`;
   else{
     const rl=(k,l,on)=>`<button class="rule ${on?'on':''}" data-r="${k}">${l}</button>`;
@@ -2101,12 +2101,63 @@ const SF={
   four5:{name:'ששת האיים',win:13,ib:2,home:['a','b','c','d','e','f'],spec:6,any:5,nums:[2,3,4,4,4,3,4,4,2,2],rob:'12p',
     groups:[{ch:'abcdef',pool:{forest:7,hills:6,pasture:7,fields:6,mountains:6}}],
     rows:["~~~~~~~~~~~~~~~","~aaa~~bbb~~ccc~","~aaa~~bbb~~~c~~","~~~~~~~~~~~~~~~","~ddd~~eee~~fff~","~ddd~~ee~~~ff~~","~~~~~~~~~~~~~~~"]},
+  world:{name:'עולם חדש (אקראי)',win:12,ib:1,gen:genWorld,rob:'12',gr:true,rows:[],groups:[],nums:[],home:[],spec:5,any:4},
+  world5:{name:'עולם חדש (אקראי, 5–6)',win:12,ib:1,gen:genWorld,rob:'12',gr:true,rows:[],groups:[],nums:[],home:[],spec:6,any:5},
   desert5:{name:'דרך המדבר (5–6)',win:14,ib:2,home:['a'],spec:6,any:5,nums:[3,4,4,4,4,4,4,4,4,3],gr:true,rob:'desert',
     groups:[{ch:'abcdef',pool:{forest:7,hills:7,pasture:7,fields:7,mountains:7,gold:3}}],
     rows:["~~~~~~~~~~~~~~","~~bbbbbb~~~cc~","~~~DDDDD~~~cc~","~~aaaaaa~~~~~~","~~aaaaaa~~dd~~","~~aaaaa~~~d~~~","~~~aaa~~~~~~~~","~~~~~~~~~ee~~~","~ff~~~~~~e~~~~","~~~~~~~~~~~~~~"]}
 };
+const rndI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function genWorld(def,big){
+  const W=big?18:14,H=big?14:11,N=big?rndI(42,50):rndI(28,34),K=big?rndI(4,6):rndI(3,5);
+  const nb=(r,c)=>r%2==0?[[r,c-1],[r,c+1],[r-1,c-1],[r-1,c],[r+1,c-1],[r+1,c]]:[[r,c-1],[r,c+1],[r-1,c],[r-1,c+1],[r+1,c],[r+1,c+1]];
+  let grid=null;
+  for(let att=0;att<500&&!grid;att++){
+    const g=Array.from({length:H},()=>Array(W).fill(-1));
+    const main=Math.max(8,Math.round(N*(0.3+Math.random()*0.2)));
+    let rest=N-main;const sizes=[main];
+    for(let i=1;i<K;i++){const left=K-i;const mx=rest-(left-1)*2;const z=left===1?rest:rndI(2,Math.max(2,Math.min(mx,Math.ceil(rest/left)+3)));sizes.push(z);rest-=z;}
+    if(sizes.some(z=>z<2)||rest!==0)continue;
+    shuffle(sizes);
+    let ok=true;
+    for(let i=0;i<K&&ok;i++){
+      const free=[];
+      for(let r=1;r<H-1;r++)for(let c=1;c<W-1;c++)if(g[r][c]<0&&nb(r,c).every(([a,b])=>g[a]&&g[a][b]<0))free.push([r,c]);
+      if(!free.length){ok=false;break;}
+      const [sr,sc]=free[Math.floor(Math.random()*free.length)];
+      g[sr][sc]=i;let cnt=1;
+      while(cnt<sizes[i]){
+        const cand=[];
+        for(let r=1;r<H-1;r++)for(let c=1;c<W-1;c++){
+          if(g[r][c]>=0)continue;
+          const ns=nb(r,c);
+          if(!ns.some(([a,b])=>g[a]&&g[a][b]===i))continue;
+          if(ns.every(([a,b])=>!g[a]||g[a][b]<0||g[a][b]===i))cand.push([r,c]);
+        }
+        if(!cand.length){ok=false;break;}
+        const [a,b]=cand[Math.floor(Math.random()*cand.length)];g[a][b]=i;cnt++;
+      }
+    }
+    if(ok)grid=g;
+  }
+  if(!grid){grid=Array.from({length:H},()=>Array(W).fill(-1));for(let c=2;c<W-2;c++)grid[3][c]=0;}
+  let r0=H,r1=-1,c0=W,c1=-1;
+  grid.forEach((row,r)=>row.forEach((v,c)=>{if(v>=0){r0=Math.min(r0,r);r1=Math.max(r1,r);c0=Math.min(c0,c);c1=Math.max(c1,c);}}));
+  r0=Math.max(0,r0-1);if(r0%2)r0--;r1=Math.min(H-1,r1+1);c0=Math.max(0,c0-1);c1=Math.min(W-1,c1+1);
+  const rows=[];let n=0;const used=new Set();
+  for(let r=r0;r<=r1;r++){let t='';for(let c=c0;c<=c1;c++){const v=grid[r][c];if(v<0)t+='~';else{t+=String.fromCharCode(97+v);n++;used.add(v);}}rows.push(t);}
+  const g2=big?3:2,rest=n-g2,per=Math.floor(rest/5),pool={gold:g2};
+  RK.forEach(k=>pool[k]=per);
+  shuffle(RK.slice()).slice(0,rest-per*5).forEach(k=>pool[k]++);
+  const nm=[1,2,2,2,2,2,2,2,2,1],cnts=Array(10).fill(0);let left=n;
+  while(left>0){for(let i=0;i<10&&left>0;i++){const add=Math.min(nm[i],left);cnts[i]+=add;left-=add;}
+    if(left>0&&left<18){const mid=[2,3,4,5,6,7];while(left>0){cnts[mid[Math.floor(Math.random()*mid.length)]]++;left--;}}}
+  const letters=[...used].sort().map(v=>String.fromCharCode(97+v)).join('');
+  def.rows=rows;def.nums=cnts;def.home=letters.split('');def.groups=[{ch:letters,pool}];
+  def.spec=big?6:5;def.any=big?5:4;
+}
 function buildSf(key){
-  const def=SF[key],rows=def.rows;
+  const def=SF[key];if(def.gen)def.gen(def,key.endsWith('5'));const rows=def.rows;
   const cells=[];
   rows.forEach((row,r)=>{for(let c=0;c<row.length;c++){
     const ch=row[c],q=c-(r-(r&1))/2;
@@ -2133,12 +2184,26 @@ function buildSf(key){
       return false;
     });
   }
+  if(!ok){
+    const red=n=>n===6||n===8;
+    const nl=cells.filter(h=>h.t!=='sea'&&h.t!=='desert');
+    const clash=h=>red(h.n)&&nbs(h).some(o=>red(o.n));
+    const fine=(h,n)=>!(def.gr&&h.t==='gold'&&red(n));
+    for(let it=0;it<20000;it++){
+      const bad=nl.filter(clash);if(!bad.length)break;
+      const h=bad[Math.floor(Math.random()*bad.length)];
+      const o=nl[Math.floor(Math.random()*nl.length)];
+      if(red(o.n)||!fine(o,h.n)||!fine(h,o.n))continue;
+      const t=h.n;h.n=o.n;o.n=t;
+      if(clash(o)){const t2=h.n;h.n=o.n;o.n=t2;}
+    }
+  }
   const homeIds=def.home.map(ch=>ch.charCodeAt(0)-97);
   let rs=-1;
   if(def.rob==='desert')rs=cells.findIndex(h=>h.t==='desert');
   else{rs=cells.findIndex(h=>h.n===12&&(def.rob!=='12p'||h.t==='pasture'));if(rs<0)rs=cells.findIndex(h=>h.n===12);}
   const cand=cells.filter(h=>h.t==='sea'&&nbs(h).some(o=>o.t!=='sea')&&!nbs(h).some(o=>o.isl>=0&&homeIds.includes(o.isl)));
-  const pool=cand.length?cand:cells.filter(h=>h.t==='sea');
+  const pool=cand.length?cand:cells.filter(h=>h.t==='sea'&&nbs(h).some(o=>o.t!=='sea')).concat([]).length?cells.filter(h=>h.t==='sea'&&nbs(h).some(o=>o.t!=='sea')):cells.filter(h=>h.t==='sea');
   const pc=pool[Math.floor(Math.random()*pool.length)];
   const hexes=cells.map(({q,r,t,n,isl})=>({q,r,t,n,isl}));
   return {hexes,pirate:cells.indexOf(pc),home:homeIds,robStart:rs};
