@@ -212,6 +212,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .modal.top{background:transparent;place-items:start center;pointer-events:none;padding-top:150px}
 .modal.top .mbox{pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.45)}
 #barb small{font-size:10px;font-weight:600;opacity:.85}
+.players.many{overflow-x:auto;overflow-y:hidden;grid-auto-columns:minmax(96px,1fr);padding-bottom:26px;margin-bottom:-2px;scroll-snap-type:x proximity}.players.many .pc{scroll-snap-align:center}
 </style>
 <style>
 .chip i,.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
@@ -327,7 +328,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 <button id="newGame" hidden></button>
 <script>
 /* ================= Constants ================= */
-const COLORS=['#d7263d','#1b6ef3','#2e9e44','#f08a24'];
+const COLORS=['#d7263d','#1b6ef3','#2e9e44','#f08a24','#8e44ad','#e0509a'];
 const RES={forest:'עץ',hills:'לבנים',pasture:'צמר',fields:'תבואה',mountains:'אבן',desert:'מדבר',paper:'נייר',cloth:'בד',coin:'מטבע'};
 const RCOL={forest:'#2f7d32',hills:'#c75a2c',pasture:'#9ccc4a',fields:'#e9b53a',mountains:'#8d98a6',desert:'#e2cf9b',paper:'#7fb08a',cloth:'#d878a8',coin:'#d9a521'};
 const RK=['forest','hills','pasture','fields','mountains'];
@@ -419,22 +420,50 @@ function buildPorts(verts,edges){
   return ports;
 }
 
+function buildHexes56(){
+  const spec=[[2,3],[1,4],[1,5],[0,6],[1,5],[1,4],[2,3]];
+  const pos=[];spec.forEach(([c0,n],r)=>{for(let k=0;k<n;k++){const c=c0+k;pos.push({q:c-(r-(r&1))/2,r});}});
+  const T=[...Array(6).fill('forest'),...Array(6).fill('pasture'),...Array(6).fill('fields'),...Array(5).fill('hills'),...Array(5).fill('mountains'),'desert','desert'];
+  const N=[2,2,3,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,11,12,12];
+  let res=null;
+  for(let tries=0;tries<2000;tries++){
+    const tiles=shuffle(T.slice()),nums=shuffle(N.slice());let k=0;
+    const hexes=pos.map((p,i)=>({...p,t:tiles[i],n:tiles[i]==='desert'?null:nums[k++]}));
+    res=hexes;
+    const bad=hexes.some(h=>(h.n===6||h.n===8)&&DIRS.some(d=>{const o=hexes.find(x=>x.q===h.q+d[0]&&x.r===h.r+d[1]);return o&&(o.n===6||o.n===8);}));
+    if(!bad)break;
+  }
+  return res;
+}
+function buildPorts56(verts,edges){
+  let sx=0,sy=0;verts.forEach(v=>{sx+=v.x;sy+=v.y;});sx/=verts.length;sy/=verts.length;
+  const coast=[];
+  edges.forEach((e,i)=>{if(e.n===1){const a=verts[e.a],b=verts[e.b];coast.push({i,ang:Math.atan2((a.y+b.y)/2-sy,(a.x+b.x)/2-sx)});}});
+  coast.sort((p,q)=>p.ang-q.ang);
+  const spec=shuffle(RK.slice());spec.push(RK[Math.floor(Math.random()*5)]);
+  const types=shuffle([...spec,...Array(5).fill('any')]);
+  const N=coast.length,off=Math.floor(Math.random()*N),ports=[];
+  for(let k=0;k<11;k++)ports.push({edge:coast[(off+Math.floor(k*N/11))%N].i,type:types[k]});
+  return ports;
+}
+
 /* ================= State ================= */
 function newGame(){
-  const SFX=CFG.sf?buildSf(CFG.sf):null;
-  const hexes=SFX?SFX.hexes:buildHexes();
+  const big=nPlayers>=5, skey=CFG.sf?CFG.sf+(big?'5':''):'';
+  const SFX=CFG.sf?buildSf(skey):null;
+  const hexes=SFX?SFX.hexes:(big?buildHexes56():buildHexes());
   const {verts,edges}=buildGraph(hexes);
-  const ports=SFX?buildPortsSf(edges):buildPorts(verts,edges);
+  const ports=SFX?buildPortsSf(edges,skey):(big?buildPorts56(verts,edges):buildPorts(verts,edges));
   const portAt={};
   ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   const order=[...Array(nPlayers).keys()];
-  const deck=shuffle([...Array(14).fill('knight'),...Array(5).fill('vp'),...Array(2).fill('roadb'),...Array(2).fill('invent'),...Array(2).fill('mono')]);
+  const deck=shuffle([...Array(big?20:14).fill('knight'),...Array(5).fill('vp'),...Array(big?3:2).fill('roadb'),...Array(big?3:2).fill('invent'),...Array(big?3:2).fill('mono')]);
   G={
     hexes,verts,edges,ports,portAt,deck,
-    robber:hexes.findIndex(h=>h.t==='desert'),
+    robber:SFX?(CFG.ck?-1:SFX.robStart):hexes.findIndex(h=>h.t==='desert'),
     seq:[...order,...order.slice().reverse()],step:0,stage:'settle',last:null,
     players:names.map((n,i)=>({name:n,color:COLORS[i],settle:[],roads:[],res:zero(),dev:[],knights:0,roadLen:0})),
-    bank:{forest:19,hills:19,pasture:19,fields:19,mountains:19,paper:12,cloth:12,coin:12},
+    bank:(()=>{const b=big?24:19,c=big?18:12;return {forest:b,hills:b,pasture:b,fields:b,mountains:b,paper:c,cloth:c,coin:c};})(),
     phase:'setup',turn:0,turnNo:1,dice:null,mode:null,afterRobber:'main',discardQ:[],
     devPlayed:false,bag:[],lastSum:0,freeRoads:0,longest:-1,army:-1,winner:-1,
     log:['הלוח נוצר. כל שחקן מניח יישוב וכביש, והסדר הפוך בסיבוב השני']
@@ -447,10 +476,11 @@ function newGame(){
     G.log=['ערים ואבירים: כל שחקן מניח יישוב וכביש בסיבוב הראשון ועיר וכביש בשני'];
   }
   if(SFX){
-    G.sf=CFG.sf;G.pirate=SFX.pirate;G.home=SFX.home;G.gq=[];G.nsh=[];G.shm=false;G.mv=null;
+    G.sf=CFG.sf;G.sfk=skey;G.pirate=CFG.ck?-1:SFX.pirate;G.robStart=SFX.robStart;G.pirStart=SFX.pirate;G.home=SFX.home;G.gq=[];G.nsh=[];G.shm=false;G.mv=null;
     G.players.forEach(p=>{p.ships=[];p.isl=[];p.ib=0;});
-    G.log=['יורדי ים: '+SF[CFG.sf].name+'. מניחים יישוב וכביש (או ספינה) על אי הבית'];
+    G.log=['יורדי ים: '+SF[skey].name+'. מניחים יישוב וכביש (או ספינה) על אי הבית'];
   }
+  G.big=big&&!SFX;G.pair=big;G.root=0;G.sub=false;
   sel=null;M=null;note='';
 }
 const log=t=>G.log.push(t);
@@ -823,7 +853,15 @@ function finishRobber(){G.phase=G.afterRobber;G.mode=null;sel=null;render();}
 /* ---- Turn end ---- */
 function endTurn(){
   if(G.phase!=='main')return;
-  G.turn=(G.turn+1)%G.players.length;
+  const n=G.players.length;
+  if(G.pair&&!G.sub){
+    G.sub=true;G.turn=((G.root==null?G.turn:G.root)+3)%n;
+    if(G.ck)ckEndTurn();
+    log(`${G.players[G.turn].name} (שחקן 2) משחק שלב פעולה, בלי מסחר עם שחקנים`);
+    G.nsh=[];G.shm=false;G.mv=null;G.turnNo++;G.phase='main';G.devPlayed=false;G.mode=null;sel=null;G.freeRoads=0;G.offer=null;trReset();
+    render();return;
+  }
+  G.sub=false;G.root=((G.root==null?G.turn:G.root)+1)%n;G.turn=G.root;
   if(G.ck)ckEndTurn();
   G.nsh=[];G.shm=false;G.mv=null;G.turnNo++;G.phase='roll';G.devPlayed=false;G.dice=null;G.mode=null;sel=null;G.freeRoads=0;G.offer=null;trReset();
   render();
@@ -924,6 +962,7 @@ MH.bankOk=()=>{
 
 function openTrade(){
   if(G.phase!=='main')return;
+  if(G.sub){setNote('שחקן 2 לא יכול לסחור עם שחקנים');return;}
   const p=G.players[G.turn];
   const big={};RK.forEach(r=>big[r]=9);
   M={kind:'trade',step:1,give:zero(),want:zero(),max:{give:{...p.res},want:big}};
@@ -1035,6 +1074,7 @@ function drawBank(){
   b.innerHTML=HK().map(r=>`<div class="bs" style="background:${BG[r]}">${icon(r)}${CFG.hideBank?'':`<b>${G.bank[r]}</b>`}</div>`).join('')+(G.ck?'':`<div class="bs" style="background:${BG.dev}">${icon('dev')}<b>${G.deck.length}</b></div>`);
 }
 function drawPlayers(){
+  $('#players').classList.toggle('many',G.players.length>4);
   if(G.ck)return drawPlayersCK();
   const c=cur();
   $('#players').innerHTML=G.players.map((p,i)=>{
@@ -1046,7 +1086,7 @@ function drawPlayers(){
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${miniHTML('dev')}<b>${dn}</b></div><div class="st" style="color:${G.army===i?'#ffd24a':'#fff'}">${I.sword}<b>${p.knights}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div></div>
       <div class="r3">${played}</div>
-      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':'תור'}<b class="tm"></b></div>`:''}
+      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
     </div>`;
   }).join('');
   G.players.forEach((p,i)=>{
@@ -1091,7 +1131,7 @@ function drawBoard(){
   // ports
   G.ports.forEach(pr=>{
     const e=G.edges[pr.edge],a=G.verts[e.a],b=G.verts[e.b];
-    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,L=Math.hypot(mx,my);let dx=mx/L,dy=my/L;
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,L=Math.hypot(mx-BCEN[0],my-BCEN[1]);let dx=(mx-BCEN[0])/L,dy=(my-BCEN[1])/L;
     if(G.sf){const sh=e.hx.find(q=>q.t==='sea');if(sh){const ex=sh.cx-mx,ey=sh.cy-my,L2=Math.hypot(ex,ey);dx=ex/L2;dy=ey/L2;}}
     const bx=mx+dx*30,by=my+dy*30;
     el('line',{x1:a.x,y1:a.y,x2:bx,y2:by,stroke:'#f4ecd3','stroke-width':2},s);
@@ -1247,9 +1287,11 @@ function drawSel(){
   $('#lower').hidden=!!hint&&G.phase!=='main'&&false;
 }
 function drawNote(){const n=$('#noteEl');n.hidden=!note;n.textContent=note;}
+let lastAct=-1;
 function render(){
   if(!G)return;
   drawBank();drawPlayers();drawDice();drawBoard();drawBarbHud();drawHand();drawActs();drawSel();drawNote();
+  if(G.players.length>4&&cur()!==lastAct){lastAct=cur();const ac=document.querySelector('.pc.active');if(ac&&ac.scrollIntoView)ac.scrollIntoView({inline:'center',block:'nearest'});}
   const key=G.turnNo+':'+G.phase+':'+(G.phase==='setup'?G.step:'');
   if(G.phase==='roll'||G.phase==='setup'){if(key!==lastKey){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}}
   else if(lastKey.split(':')[0]!==String(G.turnNo)){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}
@@ -1465,8 +1507,8 @@ $('#lobbyBack').onclick=()=>show('room');
 function drawLobby(){
   const pl=S.players;
   $('#lobbyBody').innerHTML=pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]};border:3px solid #fff"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="ready">מוכן</span>${pl.length>1?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
-   +(pl.length<4?'<button class="addp" id="addp">הוסף שחקן</button>':'')
-   +`<p class="hint" style="color:#cfe0f3;text-align:center">${pl.length} מתוך 4 שחקנים. כל השחקנים על אותו מכשיר.</p>`;
+   +(pl.length<6?'<button class="addp" id="addp">הוסף שחקן</button>':'')
+   +`<p class="hint" style="color:#cfe0f3;text-align:center">${pl.length} מתוך 6 שחקנים. כל השחקנים על אותו מכשיר.</p>`;
   $('#startGame').disabled=pl.length<1;
 }
 $('#lobby').addEventListener('input',e=>{if(e.target.dataset.n!==undefined)S.players[+e.target.dataset.n].name=e.target.value;});
@@ -1488,7 +1530,7 @@ const TR={open:false,mode:'players',give:zero(),want:zero(),sent:false};
 function trReset(){TR.open=false;TR.mode='players';TR.give=zero();TR.want=zero();TR.sent=false;}
 function openTradePanel(){
   if(!G||G.phase!=='main'||!mine())return;
-  trReset();TR.open=true;$('#sheet').hidden=true;G.mode=null;sel=null;render();
+  trReset();if(G.sub)TR.mode='bank';TR.open=true;$('#sheet').hidden=true;G.mode=null;sel=null;render();
 }
 function closeTradePanel(){G.offer=null;trReset();render();}
 const trCurP=()=>G.players[G.turn];
@@ -1559,7 +1601,7 @@ function drawTradeArea(){
   }
   const ok=trValid();
   t.innerHTML=`<div class="tpanel rtl">
-    <div class="ttabs"><button class="ttab ${TR.mode==='players'?'on':''}" data-tm="players" ${TR.sent?'disabled':''}>שחקנים</button><button class="ttab ${TR.mode==='bank'?'on':''}" data-tm="bank" ${TR.sent?'disabled':''}>בנק</button></div>
+    <div class="ttabs"><button class="ttab ${TR.mode==='players'?'on':''}" data-tm="players" ${TR.sent||G.sub?'disabled':''}>שחקנים</button><button class="ttab ${TR.mode==='bank'?'on':''}" data-tm="bank" ${TR.sent?'disabled':''}>בנק</button></div>
     <div class="trow"><i class="arr up"></i><div class="tcards">${cards(TR.give,'data-giveoff')}</div></div>
     <div class="trow"><i class="arr dn"></i><div class="tcards">${cards(TR.want,'data-wantoff')}</div></div>
     ${TR.sent?'':`<div class="trow"><span class="tlbl">${TR.mode==='bank'?'קבל מהבנק:':'אני רוצה:'}</span><div class="tcards">${picker}</div></div>`}
@@ -1617,7 +1659,7 @@ function knReach(k){
   while(st.length){
     const v=st.pop();
     for(const e of adjE(v)){
-      if(e.owner!==k.o||e.ship)continue;
+      if(e.owner!==k.o)continue;
       const w=e.a===v?e.b:e.a;
       if(seen.has(w))continue;seen.add(w);
       const kw=kAt(w),bw=G.verts[w].owner;
@@ -1630,7 +1672,7 @@ function knReach(k){
 }
 function recruitTargets(pi){
   const s=new Set();
-  G.verts.forEach((v,i)=>{if(v.owner<0&&!kAt(i)&&ownRoadAt(i,pi))s.add(i);});
+  G.verts.forEach((v,i)=>{if(v.owner<0&&!kAt(i)&&(ownRoadAt(i,pi)||(G.sf&&ownShipAt(i,pi))))s.add(i);});
   return s;
 }
 function ckTargets(t,mode,pi,p){
@@ -1664,7 +1706,7 @@ function barbAttack(){
   const ck=G.ck;ck.barb=0;
   const cities=G.verts.filter(v=>v.owner>=0&&v.city).length;
   const str=G.players.map((p,i)=>knStr(i)),tot=sum(str);
-  if(!ck.robOn){ck.robOn=true;G.robber=G.hexes.findIndex(h=>h.t==='desert');log('השודד נכנס למשחק');}
+  if(!ck.robOn){ck.robOn=true;G.robber=G.sf?G.robStart:G.hexes.findIndex(h=>h.t==='desert');if(G.sf&&G.pirStart>=0)G.pirate=G.pirStart;log(G.sf?'השודד ושודד הים נכנסים למשחק':'השודד נכנס למשחק');}
   log(`הברברים תקפו! עוצמת ברברים ${cities}, עוצמת מגינים ${tot}`);
   if(cities>tot){
     const lv=[...new Set(str)].sort((a,b)=>a-b);
@@ -1787,6 +1829,7 @@ const TRCOL={science:'#2e9e44',trade:'#e9b53a',politics:'#1b6ef3'};
 const CASTLE='<path d="M3 20V9l3 2V6l3 2 3-3 3 3 3-2v5l3-2v11z" fill="currentColor"/>';
 const trkAbility={science:'רמה 3: אם אין הפקה, קח משאב לבחירתך (אוטומטי)',trade:'רמה 3: סחורות 2:1 מול הבנק',politics:'רמה 3: אפשר לקדם אבירים לאדירים'};
 function drawPlayersCK(){
+  $('#players').classList.toggle('many',G.players.length>4);
   const c=cur();
   $('#players').innerHTML=G.players.map((p,i)=>{
     const pub=vp(i,false),kn=G.ck.kn.filter(k=>k.o===i),act=kn.filter(k=>k.a).length;
@@ -1797,7 +1840,7 @@ function drawPlayersCK(){
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${miniHTML('dev')}<b>${p.prog?p.prog.length:0}</b></div><div class="st" style="color:${act?'#ffd24a':'#fff'}">${I.sword}<b>${knStr(i)}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2 r2ck"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div><div class="st"><svg viewBox="0 0 24 24" width="15" height="15"><rect x="3" y="12" width="18" height="7" fill="#9aa3ad"/></svg><b>${wl}</b></div></div>
       <div class="r3 r3ck">${trk}</div>
-      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':'תור'}<b class="tm"></b></div>`:''}
+      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
     </div>`;
   }).join('');
   G.players.forEach((p,i)=>{
@@ -2001,15 +2044,15 @@ MH.guildOk=()=>{
 /* targets & confirms for progress modes */
 function ckTargets2(t,mode,pi,p){
   if(mode==='inv'){G.hexes.forEach((h,i)=>{if(h.n&&![2,6,8,12].includes(h.n)&&G.ck.inv!==i)t.h.add(i);});}
-  else if(mode==='merch'){G.hexes.forEach((h,i)=>{if(h.t!=='desert'&&h.t!=='sea'&&h.v.some(v=>G.verts[v].owner===pi))t.h.add(i);});}
+  else if(mode==='merch'){G.hexes.forEach((h,i)=>{if(h.t!=='desert'&&h.t!=='sea'&&h.t!=='gold'&&h.v.some(v=>G.verts[v].owner===pi))t.h.add(i);});}
   else if(mode==='dipl'){
     G.edges.forEach((e,i)=>{
-      if(e.owner<0||e.ship)return;const o=e.owner;
-      const closed=v=>G.verts[v].owner===o||(G.ck&&kAt(v)&&kAt(v).o===o)||G.players[o].roads.some(r=>r!==i&&(G.edges[r].a===v||G.edges[r].b===v));
+      if(e.owner<0)return;const o=e.owner;
+      const closed=v=>G.verts[v].owner===o||(G.ck&&kAt(v)&&kAt(v).o===o)||[...G.players[o].roads,...(G.players[o].ships||[])].some(r=>r!==i&&(G.edges[r].a===v||G.edges[r].b===v));
       if(!closed(e.a)||!closed(e.b))t.e.add(i);
     });
   }else if(mode==='intr'){
-    G.ck.kn.forEach(k=>{if(k.o!==pi&&ownRoadAt(k.v,pi))t.v.add(k.v);});
+    G.ck.kn.forEach(k=>{if(k.o!==pi&&(ownRoadAt(k.v,pi)||(G.sf&&ownShipAt(k.v,pi))))t.v.add(k.v);});
   }
 }
 function ckConfirm(mode,id,pi,p){
@@ -2019,7 +2062,7 @@ function ckConfirm(mode,id,pi,p){
   }
   if(mode==='merch'){G.ck.merch={o:pi,h:id};useProg('merchant');G.mode=null;sel=null;return 'done';}
   if(mode==='dipl'){
-    const e=G.edges[id],o=e.owner;e.owner=-1;G.players[o].roads=G.players[o].roads.filter(r=>r!==id);
+    const e=G.edges[id],o=e.owner;e.owner=-1;G.players[o].roads=G.players[o].roads.filter(r=>r!==id);G.players[o].ships=(G.players[o].ships||[]).filter(r=>r!==id);e.ship=false;
     useProg('diplomat');sel=null;G.mode=null;updateAwards();
     if(o===pi){G.freeRoads=1;G.mode='road';if(!hasTargets()){G.mode=null;G.freeRoads=0;}}
     return 'done';
@@ -2040,47 +2083,73 @@ BG.sea='#2c86b9';BG.gold='#e0b020';
 ART.gold='<circle cx="20" cy="22" r="14" fill="#f6d34a" stroke="#8a6a00" stroke-width="2.5"/><circle cx="20" cy="22" r="8.5" fill="none" stroke="#b88a00" stroke-width="2"/><path d="M16 22h8M20 18v8" stroke="#b88a00" stroke-width="2"/>';
 RES.gold='זהב';RES.sea='ים';
 COST.ship={forest:1,pasture:1};
+const NUMV=[2,3,4,5,6,8,9,10,11,12];
+const mkNums=c=>c.flatMap((k,i)=>Array(k).fill(NUMV[i]));
 const SF={
-  new:{name:'אל חופים חדשים',win:14,ib:2,home:['a'],pool:{forest:5,hills:4,pasture:5,fields:5,mountains:4,gold:2},
-    rows:["~~~~~~~~~~~","~~~aaa~~b~~","~~aaaaa~~~~","~~aaaaaa~~~","~~~aaaa~~d~","~c~~aa~~~~~","~~c~~~~~e~~","~~~~~~~~~~~"]},
-  four:{name:'ארבעה איים',win:13,ib:2,home:['a','b','c','d'],pool:{forest:5,hills:4,pasture:5,fields:5,mountains:4,gold:0},
-    rows:["~~~~~~~~~~","~aaa~~bbb~","~aa~~~~bb~","~~~~ee~~~~","~cc~~~~dd~","~ccc~~ddd~","~~~~~f~~~~","~~~~~~~~~~"]},
-  desert:{name:'דרך המדבר',win:14,ib:2,home:['a'],pool:{forest:4,hills:4,pasture:4,fields:4,mountains:4,gold:2},
-    rows:["~~~~~~~~~~","~~bbbb~c~~","~bbbbb~c~~","~DDDDD~~~~","~aaaaaa~~~","~aaaaa~~~~","~~~~~~~~~~"]}
+  new:{name:'אל חופים חדשים',win:14,ib:2,home:['a'],spec:5,any:3,nums:[1,2,3,3,2,3,2,3,2,1],rob:'12',
+    groups:[{ch:'abcdefg',pool:{forest:3,hills:4,pasture:5,fields:4,mountains:4,gold:2}}],
+    rows:["~~~~~~~~~~~","~~~aaa~~b~~","~~aaaaa~~~~","~~~aaaaa~~~","~~~aaaa~~d~","~c~~~~~~~~~","~~c~~~~~e~~","~~~~~~~~~~~"]},
+  four:{name:'ארבעה איים',win:13,ib:2,home:['a','b','c','d'],spec:5,any:4,nums:[1,2,2,3,2,2,3,2,2,1],fp:true,rob:'12',
+    groups:[{ch:'abcd',pool:{forest:4,hills:4,pasture:4,fields:4,mountains:4}}],
+    rows:["~~~~~~~~~~","~aaa~~bbb~","~aa~~~~bb~","~~~~~~~~~~","~cc~~~~dd~","~ccc~~ddd~","~~~~~~~~~~"]},
+  desert:{name:'דרך המדבר',win:14,ib:2,home:['a'],spec:5,any:3,nums:[1,2,3,3,3,3,3,2,1,1],gr:true,rob:'desert',
+    groups:[{ch:'abcdef',pool:{forest:5,hills:3,pasture:4,fields:4,mountains:4,gold:2}}],
+    rows:["~~~~~~~~~~~~","~~~bbb~~~c~~","~~~DDD~~~cc~","~~aaaaa~~~c~","~~aaaaa~~~~~","~~~aa~~~dd~~","~~~~~~~~~~~~","~~~~~~~~~e~~","~~~~~~~~~~~~"]},
+  new5:{name:'אל חופים חדשים (5–6)',win:14,ib:2,home:['a'],spec:6,any:5,nums:[3,4,4,4,4,4,4,4,4,3],rob:'desert',
+    groups:[{ch:'a',pool:{forest:6,pasture:6,fields:6,hills:5,mountains:5,desert:2}},{ch:'bcdefg',pool:{forest:1,pasture:1,fields:1,hills:2,mountains:2,gold:3}}],
+    rows:["~~~~~~~~~~~~~~","~~~~~~~~~bb~~~","~~~~~aaa~~~~c~","~~~~aaaa~~~~~~","~dd~aaaaa~~~~~","~~~aaaaaa~~~~~","~~~~aaaaa~~~g~","~~~~aaaa~~~~~~","~~~~~aaa~~~~~~","~~ee~~~~~~ff~~","~~~~~~~~~~~~~~"]},
+  four5:{name:'ששת האיים',win:13,ib:2,home:['a','b','c','d','e','f'],spec:6,any:5,nums:[2,3,4,4,4,3,4,4,2,2],rob:'12p',
+    groups:[{ch:'abcdef',pool:{forest:7,hills:6,pasture:7,fields:6,mountains:6}}],
+    rows:["~~~~~~~~~~~~~~~","~aaa~~bbb~~ccc~","~aaa~~bbb~~~c~~","~~~~~~~~~~~~~~~","~ddd~~eee~~fff~","~ddd~~ee~~~ff~~","~~~~~~~~~~~~~~~"]},
+  desert5:{name:'דרך המדבר (5–6)',win:14,ib:2,home:['a'],spec:6,any:5,nums:[3,4,4,4,4,4,4,4,4,3],gr:true,rob:'desert',
+    groups:[{ch:'abcdef',pool:{forest:7,hills:7,pasture:7,fields:7,mountains:7,gold:3}}],
+    rows:["~~~~~~~~~~~~~~","~~bbbbbb~~~cc~","~~~DDDDD~~~cc~","~~aaaaaa~~~~~~","~~aaaaaa~~dd~~","~~aaaaa~~~d~~~","~~~aaa~~~~~~~~","~~~~~~~~~ee~~~","~ff~~~~~~e~~~~","~~~~~~~~~~~~~~"]}
 };
-function buildSf(id){
-  const def=SF[id],rows=def.rows;
+function buildSf(key){
+  const def=SF[key],rows=def.rows;
   const cells=[];
   rows.forEach((row,r)=>{for(let c=0;c<row.length;c++){
     const ch=row[c],q=c-(r-(r&1))/2;
     cells.push({q,r,ch,t:ch==='~'?'sea':ch==='D'?'desert':'land',isl:(ch==='~'||ch==='D')?-1:ch.charCodeAt(0)-97,n:null});
   }});
-  const land=cells.filter(h=>h.t==='land');
-  const types=[];
-  for(const k in def.pool)for(let i=0;i<def.pool[k];i++)types.push(k);
-  const nums=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12,5,9,4,10,3,11,5,9];
   const find=(q,r)=>cells.find(h=>h.q===q&&h.r===r);
-  for(let tries=0;tries<2000;tries++){
-    shuffle(types);
-    const nn=shuffle(nums.slice(0,land.length));
-    land.forEach((h,i)=>{h.t=types[i]||'forest';h.n=nn[i];});
-    const bad=land.some(h=>(h.n===6||h.n===8)&&DIRS.some(d=>{const o=find(h.q+d[0],h.r+d[1]);return o&&o.n&&(o.n===6||o.n===8);}));
-    if(!bad)break;
+  const nbs=h=>DIRS.map(d=>find(h.q+d[0],h.r+d[1])).filter(Boolean);
+  const nums=mkNums(def.nums);
+  let ok=false;
+  for(let tries=0;tries<6000&&!ok;tries++){
+    for(const g of def.groups){
+      const gc=cells.filter(h=>h.t!=='sea'&&h.ch!=='D'&&g.ch.includes(h.ch));
+      const ty=[];for(const k in g.pool)for(let i=0;i<g.pool[k];i++)ty.push(k);
+      shuffle(ty);gc.forEach((h,i)=>{h.t=ty[i];});
+    }
+    cells.forEach(h=>{h.n=null;});
+    const nl=cells.filter(h=>h.t!=='sea'&&h.t!=='desert');
+    const nn=shuffle(nums.slice());
+    nl.forEach((h,i)=>{h.n=nn[i];});
+    ok=!(def.rob==='12p'&&!nl.some(h=>h.n===12&&h.t==='pasture'))&&!nl.some(h=>{
+      if((h.n===6||h.n===8)&&nbs(h).some(o=>o.n===6||o.n===8))return true;
+      if(def.gr&&h.t==='gold'&&(h.n===6||h.n===8))return true;
+      if(def.fp&&(h.t==='forest'||h.t==='pasture')&&[2,3,11,12].includes(h.n))return true;
+      return false;
+    });
   }
   const homeIds=def.home.map(ch=>ch.charCodeAt(0)-97);
-  const near=h=>DIRS.map(d=>find(h.q+d[0],h.r+d[1])).filter(Boolean);
-  const cand=cells.filter(h=>h.t==='sea'&&near(h).some(o=>o.t!=='sea')&&!near(h).some(o=>o.isl>=0&&homeIds.includes(o.isl)));
+  let rs=-1;
+  if(def.rob==='desert')rs=cells.findIndex(h=>h.t==='desert');
+  else{rs=cells.findIndex(h=>h.n===12&&(def.rob!=='12p'||h.t==='pasture'));if(rs<0)rs=cells.findIndex(h=>h.n===12);}
+  const cand=cells.filter(h=>h.t==='sea'&&nbs(h).some(o=>o.t!=='sea')&&!nbs(h).some(o=>o.isl>=0&&homeIds.includes(o.isl)));
   const pool=cand.length?cand:cells.filter(h=>h.t==='sea');
   const pc=pool[Math.floor(Math.random()*pool.length)];
   const hexes=cells.map(({q,r,t,n,isl})=>({q,r,t,n,isl}));
-  const pirate=cells.indexOf(pc);
-  return {hexes,pirate,home:homeIds};
+  return {hexes,pirate:cells.indexOf(pc),home:homeIds,robStart:rs};
 }
-function buildPortsSf(edges){
+function buildPortsSf(edges,key){
+  const def=SF[key];
   const cand=[];
-  edges.forEach((e,i)=>{if(e.hx.length===2){const l=e.hx.filter(h=>h.t!=='sea'&&h.t!=='desert').length,s=e.hx.filter(h=>h.t==='sea').length;if(l===1&&s===1)cand.push(i);}});
+  edges.forEach((e,i)=>{if(e.hx.length===2){const l=e.hx.filter(h=>h.t!=='sea').length,s=e.hx.filter(h=>h.t==='sea').length;if(l===1&&s===1)cand.push(i);}});
   shuffle(cand);
-  const types=shuffle(['any','any','any','any',...RK]);
+  const spec=shuffle(RK.slice());while(spec.length<def.spec)spec.push(RK[Math.floor(Math.random()*5)]);
+  const types=shuffle([...spec,...Array(def.any).fill('any')]);
   const ports=[],used=new Set();
   for(const i of cand){
     if(ports.length>=types.length)break;
@@ -2101,22 +2170,31 @@ function sfIslands(vi){return [...new Set(G.verts[vi].hex.filter(h=>h.t!=='sea'&
 function sfHomeAdd(pi,vi){const p=G.players[pi];sfIslands(vi).forEach(k=>{if(!p.isl.includes(k))p.isl.push(k);});}
 function sfBonus(pi,vi){
   const p=G.players[pi];
-  sfIslands(vi).forEach(k=>{if(!p.isl.includes(k)){p.isl.push(k);p.ib+=SF[G.sf].ib;log(`${p.name} התיישב על אי חדש: +${SF[G.sf].ib} נקודות`);}});
+  sfIslands(vi).forEach(k=>{if(!p.isl.includes(k)){p.isl.push(k);p.ib+=SF[G.sfk].ib;log(`${p.name} התיישב על אי חדש: +${SF[G.sfk].ib} נקודות`);}});
 }
 function shipOpenEnd(i,pi){
   const e=G.edges[i],ships=G.players[pi].ships;
   return [e.a,e.b].some(u=>G.verts[u].owner!==pi&&!ships.some(j=>j!==i&&(G.edges[j].a===u||G.edges[j].b===u)));
 }
+function shipSafe(i,pi){
+  if(!G.ck)return true;
+  const e=G.edges[i];
+  return [e.a,e.b].every(u=>{
+    const k=kAt(u);if(!k||k.o!==pi)return true;
+    if(G.verts[u].owner===pi)return true;
+    return ownRoadAt(u,pi)||G.players[pi].ships.some(j=>j!==i&&(G.edges[j].a===u||G.edges[j].b===u));
+  });
+}
 function sfMovable(pi){
   if(G.shm)return false;
-  return G.players[pi].ships.some(i=>!(G.nsh||[]).includes(i)&&shipOpenEnd(i,pi)&&!pirateEdge(G.edges[i]));
+  return G.players[pi].ships.some(i=>!(G.nsh||[]).includes(i)&&shipOpenEnd(i,pi)&&!pirateEdge(G.edges[i])&&shipSafe(i,pi));
 }
 function sfTargets(t,mode,pi,p){
   const ships=p.ships||[];
   const add=skip=>G.edges.forEach((e,i)=>{if(i!==skip&&e.owner<0&&shipEdge(e)&&!pirateEdge(e)&&shipConnected(i,pi))t.e.add(i);});
   if(mode==='ship'){if(ships.length<15)add(-1);}
   else if(mode==='shipfrom'){
-    if(!G.shm)ships.forEach(i=>{if(!(G.nsh||[]).includes(i)&&shipOpenEnd(i,pi)&&!pirateEdge(G.edges[i]))t.e.add(i);});
+    if(!G.shm)ships.forEach(i=>{if(!(G.nsh||[]).includes(i)&&shipOpenEnd(i,pi)&&!pirateEdge(G.edges[i])&&shipSafe(i,pi))t.e.add(i);});
   }else if(mode==='shipto'&&G.mv!=null){
     const mv=G.mv,e0=G.edges[mv],keep=p.ships;
     e0.owner=-1;p.ships=keep.filter(x=>x!==mv);
@@ -2128,12 +2206,16 @@ function pirateVictims(hi){
   const hx=G.hexes[hi];
   return [...new Set(G.edges.filter(e=>e.ship&&e.owner>=0&&e.owner!==G.turn&&e.hx.includes(hx)&&total(G.players[e.owner])>0).map(e=>e.owner))];
 }
+let BCEN=[0,0];
 function fitBoard(){
-  let nb=[524,496,0,0];
-  if(G&&G.sf){
-    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  let nb=[524,496,0,0];BCEN=[0,0];
+  if(G&&(G.sf||G.big)){
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,sx=0,sy=0;
     G.verts.forEach(v=>{x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);});
-    nb=[x1-x0+24,y1-y0+24,(x0+x1)/2,(y0+y1)/2];
+    G.hexes.forEach(h=>{sx+=h.cx;sy+=h.cy;});
+    const m=G.sf?12:46;
+    nb=[x1-x0+2*m,y1-y0+2*m,(x0+x1)/2,(y0+y1)/2];
+    BCEN=[sx/G.hexes.length,sy/G.hexes.length];
   }
   if(nb[0]!==BW||nb[1]!==BH||nb[2]!==BCX||nb[3]!==BCY){BW=nb[0];BH=nb[1];BCX=nb[2];BCY=nb[3];applyView();}
 }
@@ -2190,7 +2272,7 @@ function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n,h.isl==null?-1:h.isl]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
     players:G.players,bank:G.bank,deck:G.deck,robber:G.robber,seq:G.seq,step:G.step,stage:G.stage,last:G.last,phase:G.phase,turn:G.turn,turnNo:G.turnNo,
     dice:G.dice,mode:G.mode,afterRobber:G.afterRobber,discardQ:G.discardQ,devPlayed:G.devPlayed,bag:G.bag,lastSum:G.lastSum,freeRoads:G.freeRoads,
-    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm});
+    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart});
 }
 function loadState(str){
   const o=JSON.parse(str);
@@ -2202,7 +2284,7 @@ function loadState(str){
   const portAt={};o.ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   G={hexes,verts,edges,ports:o.ports,portAt,deck:o.deck,robber:o.robber,seq:o.seq,step:o.step,stage:o.stage,last:o.last,players:o.players,bank:o.bank,
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
-    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm};
+    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart};
 }
 function diffFX(o,n){
   if(!o||o.players.length!==n.players.length)return;
@@ -2338,7 +2420,7 @@ function drawMpLobby(){
   const sd=MP.seats;
   $('#mpCode').textContent=MP.code;
   $('#mpSeats').innerHTML=sd.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]||'#888'};border:3px solid #fff"></span>${p.uid===MP.uid?`<input id="myName" value="${esc(p.name)}" maxlength="14" aria-label="השם שלי">`:`<b style="flex:1">${esc(p.name)}</b>`}<span class="ready">${p.uid===MP.room?.host?'מארח':'מוכן'}</span></div>`).join('');
-  const ok=MP.host&&sd.length>=1&&sd.length<=4;
+  const ok=MP.host&&sd.length>=1&&sd.length<=6;
   $('#mpStart').hidden=!MP.host;
   $('#mpStart').disabled=!ok;
   $('#mpHint').textContent=MP.host?(sd.length<1?'ממתין לשחקנים':'אפשר להתחיל'):'ממתין שהמארח יתחיל את המשחק';
@@ -2347,7 +2429,7 @@ $('#mplobby').addEventListener('change',async e=>{
   if(e.target.id==='myName'){try{await MP.db.doc(`rooms/${MP.code}/seats/${MP.uid}`).update({name:e.target.value.trim()||'שחקן'});}catch(x){}}
 });
 $('#mpStart').onclick=async()=>{
-  const sd=MP.seats.slice(0,4);
+  const sd=MP.seats.slice(0,6);
   names=sd.map(p=>p.name);nPlayers=names.length;
   MP.order=sd.map(p=>p.uid);MP.seat=MP.order.indexOf(MP.uid);
   applySettings(MP.room.settings);
