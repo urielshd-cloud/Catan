@@ -361,7 +361,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
     <div id="selbar" class="selbar" hidden><span id="selhint"></span><button class="rb" id="selNo" aria-label="בטל">✕</button><button class="rb ok" id="selOk" aria-label="אשר">✓</button></div>
     <div id="tpanel"></div>
     <div id="sheet" hidden></div>
-    <div class="floaters"><button class="fl" id="logBtn" aria-label="יומן">☰</button><button class="fl" id="vcBtn" aria-label="שיחה קולית" hidden>🎙</button></div>
+    <div class="floaters"><button class="fl" id="logBtn" aria-label="יומן">☰</button><button class="fl" id="vcBtn" aria-label="שיחה קולית" hidden>🎙</button><button class="fl" id="sndBtn" aria-label="צלילים">🔔</button></div>
   </div>
   <div class="lower" id="lower"><div class="handwrap" id="hand"></div><div class="acts" id="acts"></div></div>
 </div>
@@ -490,6 +490,7 @@ function buildPorts56(verts,edges){
 
 /* ================= State ================= */
 function newGame(){
+  if(typeof sndReset==='function')sndReset();
   const big=nPlayers>=5, skey=CFG.sf?CFG.sf+(big?'5':''):'';
   const SFX=CFG.sf?buildSf(skey):null;
   const hexes=SFX?SFX.hexes:(big?buildHexes56():buildHexes());
@@ -1392,6 +1393,67 @@ function drawSel(){
 }
 function drawNote(){const n=$('#noteEl');n.hidden=!note;n.textContent=note;}
 let lastAct=-1;
+/* ---- Sounds (synthesized, no files) ---- */
+const SND={ctx:null,on:(()=>{try{return localStorage.getItem('catanSnd')!=='0';}catch(e){return true;}})(),had:undefined,tk:undefined,tn:0,skip:false};
+function sndCtx(){
+  try{
+    if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();}
+    if(SND.ctx.state==='suspended')SND.ctx.resume();
+    return SND.ctx;
+  }catch(e){return null;}
+}
+['pointerdown','touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{if(SND.on)sndCtx();},{passive:true}));
+function sndBell(){
+  if(!SND.on)return;const c=sndCtx();if(!c)return;
+  const t0=c.currentTime+0.02;
+  const out=c.createGain();out.gain.value=0.5;out.connect(c.destination);
+  [[987.77,0],[1318.51,0.28]].forEach(([f,dt])=>{
+    const t=t0+dt;
+    [[1,0.55,1.3],[2.76,0.22,0.7],[5.4,0.1,0.35],[0.5,0.18,1.1]].forEach(([m,a,d])=>{
+      const o=c.createOscillator(),g=c.createGain();
+      o.type='sine';o.frequency.value=f*m;
+      g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(a,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+      o.connect(g);g.connect(out);o.start(t);o.stop(t+d+0.05);
+    });
+  });
+}
+function sndDice(){
+  if(!SND.on)return;const c=sndCtx();if(!c)return;
+  const t0=c.currentTime+0.02,sr=c.sampleRate;
+  const buf=c.createBuffer(1,Math.floor(sr*0.05),sr),ch=buf.getChannelData(0);
+  for(let i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,3);
+  let t=t0,gap=0.045;
+  const hits=[];
+  while(t<t0+0.85){hits.push(t);t+=gap*(0.7+Math.random()*0.7);gap*=1.09;}
+  hits.forEach((tt,i)=>{
+    const src=c.createBufferSource();src.buffer=buf;
+    const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1400+Math.random()*2600;bp.Q.value=1.2;
+    const g=c.createGain();const v=(0.35+Math.random()*0.5)*(1-0.4*i/hits.length);
+    g.gain.value=v;src.connect(bp);bp.connect(g);g.connect(c.destination);src.start(tt);
+    if(Math.random()<0.5||i>hits.length-3){
+      const o=c.createOscillator(),og=c.createGain();
+      o.frequency.setValueAtTime(190+Math.random()*60,tt);o.frequency.exponentialRampToValueAtTime(70,tt+0.05);
+      og.gain.setValueAtTime(0.28,tt);og.gain.exponentialRampToValueAtTime(0.0001,tt+0.06);
+      o.connect(og);og.connect(c.destination);o.start(tt);o.stop(tt+0.08);
+    }
+  });
+}
+function sndWatch(){
+  if(!G)return;
+  const had=!!G.dice,tk=G.turn+':'+G.turnNo;
+  if(SND.tn>G.turnNo)SND.had=SND.tk=undefined;
+  SND.tn=G.turnNo;
+  if(SND.had!==undefined&&had&&!SND.had){if(SND.skip)SND.skip=false;else sndDice();}
+  SND.had=had;
+  const mineT=MP.on&&MP.seat>=0&&G.turn===MP.seat&&G.phase!=='over';
+  if(mineT&&tk!==SND.tk)sndBell();
+  SND.tk=mineT?tk:'x'+tk;
+}
+function sndReset(){SND.had=SND.tk=undefined;SND.tn=0;}
+function sndBtnDraw(){const b=$('#sndBtn');if(b)b.textContent=SND.on?'🔔':'🔕';}
+$('#sndBtn').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('catanSnd',SND.on?'1':'0');}catch(e){}sndBtnDraw();if(SND.on){sndCtx();sndBell();}};
+sndBtnDraw();
+
 function render(){
   if(!G)return;
   drawBank();drawPlayers();drawDice();drawBoard();drawBarbHud();drawHand();drawActs();drawSel();drawNote();
@@ -1399,7 +1461,7 @@ function render(){
   const key=G.turnNo+':'+G.phase+':'+(G.phase==='setup'?G.step:'');
   if(G.phase==='roll'||G.phase==='setup'){if(key!==lastKey){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}}
   else if(lastKey.split(':')[0]!==String(G.turnNo)){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}
-  tick();drawTradeArea();mpAfterRender();
+  sndWatch();tick();drawTradeArea();mpAfterRender();
 }
 function tick(){
   if(!G||G.phase==='over')return;
@@ -1452,13 +1514,13 @@ FX.dev=pi=>fly('dev',ctr(bankRect()),ctr(pcRect(pi)),0);
 /* dice roll with tumble */
 function doRoll(){
   if(!G||G.phase!=='roll'||rolling)return;
-  rolling=true;drawActs();
+  rolling=true;drawActs();sndDice();SND.skip=true;
   const d=$('#dice');
   let n=0;
   const t=setInterval(()=>{
     d.innerHTML=dieHTML(1+Math.floor(Math.random()*6))+dieHTML(1+Math.floor(Math.random()*6));
     d.classList.add('dieroll');
-    if(++n>=7){clearInterval(t);d.classList.remove('dieroll');rolling=false;rollDice();}
+    if(++n>=7){clearInterval(t);d.classList.remove('dieroll');rolling=false;rollDice();SND.skip=false;}
   },90);
 }
 
@@ -2453,6 +2515,7 @@ function diffFX(o,n){
 }
 function applyRemote(d){
   const old=G;
+  if(!old)sndReset();
   applying=true;
   try{
     loadState(d.state);
