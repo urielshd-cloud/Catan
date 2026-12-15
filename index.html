@@ -1475,7 +1475,7 @@ function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${l
 function drawRoom(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
   const b=$('#roomBody');
-  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('בסיס 5-6 שחקנים',false,true,'')}</div>`;
+  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}</div><p style="margin:10px 4px 0;opacity:.8;font-size:13px;line-height:1.4">עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</p>`;
   else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('בסיס אקראי',true,false,'data-m="r"')}${opt('בריכה',false,true,'')}${opt('בסיס קבוע',false,true,'')}${opt('יהלום',false,true,'')}</div>`;
   else{
     const rl=(k,l,on)=>`<button class="rule ${on?'on':''}" data-r="${k}">${l}</button>`;
