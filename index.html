@@ -422,7 +422,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
     window.claude={use:async n=>{
       let ok=await ready;if(!ok){ready=signIn();ok=await ready;}if(!ok)return null;
       if(n==='db')return {doc:p=>fdb.doc(p),collection:p=>fdb.collection(p),tx:f=>fdb.runTransaction(f)};
-      if(n==='user')return {id:async()=>fauth.currentUser&&fauth.currentUser.uid,me:async()=>({name:''})};
+      if(n==='user')return {id:async()=>fauth.currentUser&&fauth.currentUser.uid,me:async()=>({name:''}),token:async()=>fauth.currentUser&&fauth.currentUser.getIdToken()};
       return null;
     }};
   }catch(e){window.fbErr=String(e);}
@@ -495,7 +495,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='1.1';
+const APP_VERSION='1.2';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -3163,7 +3163,7 @@ async function mpInit(){
   }catch(e){MP.ready=false;}
   try{if(new URLSearchParams(location.search).get('closed')){homeErr('החדר נסגר');history.replaceState(null,'',location.pathname);}}catch(e){}
   try{$('#myNameIn').value=localStorage.getItem('catanName')||'';}catch(e){}
-  if(MP.ready){startOpenWatch();try{const j=new URLSearchParams(location.search).get('join');if(j&&!MP.on){
+  if(MP.ready){startOpenWatch();pushRefresh();try{const j=new URLSearchParams(location.search).get('join');if(j&&!MP.on){
     $('#joinCode').value=String(j).toUpperCase().slice(0,6);
     if($('#myNameIn').value.trim())setTimeout(()=>enterRoom(j),300);
     else{homeErr('הוזמנת לחדר '+$('#joinCode').value+'. כתוב את השם שלך ולחץ הצטרף');setTimeout(()=>{try{$('#myNameIn').focus();}catch(e){}},300);}
@@ -3184,6 +3184,7 @@ async function createMpRoom(){
     const hn=($('#myNameIn').value.trim()||MP.name||'שחקן').slice(0,14);
     await MP.db.doc('rooms/'+code).set({host:MP.uid,hostName:hn,players:[hn],status:'lobby',settings,created:Date.now()});
   }catch(e){homeErr('לא הצלחתי ליצור חדר. ודא שיש לך הרשאת עריכה בדף.');show('home');return;}
+  if(!settings.priv)pushAnnounce(code);
   await enterRoom(code);
 }
 function mpUnsub(){(MP.unsubs||[]).forEach(u=>{try{u();}catch(e){}});MP.unsubs=[];clearTimeout(MP.subT);}
@@ -3353,12 +3354,69 @@ function notifyOpen(r){
     else new Notification(t,o);
   }catch(e){}
 }
-const NTFY_TOPIC='kliffcatan-friends-4821';
-function pushNtfy(code,settings){
+/* ===== Push notifications: "a friend opened a game", also when the game is closed =====
+   The phone gets the message from our small free server on Cloudflare (push-worker/worker.js in the repo).
+   PUSH.url is that server's address, e.g. 'https://kliffcatan-push.NAME.workers.dev'. While it is empty, push is off
+   and only the alerts inside the open game work, as before. */
+const PUSH={url:'',key:'',err:false};
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>{try{return !!navigator.standalone||matchMedia('(display-mode: standalone)').matches;}catch(e){return false;}};
+const pushBase=()=>PUSH.url.replace(/\/+$/,'');
+function pushCan(){return !!(PUSH.url&&'serviceWorker' in navigator&&window.PushManager&&window.Notification);}
+function pushOn(){try{return pushCan()&&localStorage.getItem('catanPush')==='1'&&Notification.permission==='granted';}catch(e){return false;}}
+async function pushApi(path,body){
+  const api=window.claude&&await window.claude.use('user');const tok=api&&api.token&&await api.token();
+  if(!tok)throw new Error('sign-in');
+  const r=await fetch(pushBase()+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body||{})});
+  if(!r.ok)throw new Error('push '+r.status);
+  return r.json();
+}
+async function pushKey(){
+  if(!PUSH.key){const r=await fetch(pushBase()+'/vapid');PUSH.key=(await r.json()).key;}
+  return PUSH.key;
+}
+const b64uBytes=s=>{s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
+async function pushSubscribe(){
+  const key=await pushKey();
+  const reg=await navigator.serviceWorker.register('sw.js');
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&localStorage.getItem('catanPushKey')!==key){try{await sub.unsubscribe();}catch(e){}sub=null;}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)});
+  await pushApi('/sub',{sub:sub.toJSON()});
+  localStorage.setItem('catanPushKey',key);localStorage.setItem('catanPushAt',String(Date.now()));localStorage.setItem('catanPush','1');
+  PUSH.err=false;
+}
+async function pushUnsubscribe(){
+  try{localStorage.setItem('catanPush','0');}catch(e){}
+  try{await pushApi('/unsub');}catch(e){}
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();}catch(e){}
+}
+/* On every start: if push is on, make sure the browser still has the subscription, and once a day tell the server this device is still here */
+async function pushRefresh(){
+  if(!pushCan())return;
+  try{await pushKey();}catch(e){}
+  if(!pushOn())return;
   try{
-    const hn=($('#myNameIn').value.trim()||MP.name||'חבר').slice(0,14);
-    fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'קליפקאטן',message:`${hn} פתח משחק (${modeLabel(settings)}). לחץ כדי להצטרף`,click:location.origin+location.pathname+'?join='+code,tags:['game_die']})}).catch(()=>{});
+    const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();
+    if(!sub||Date.now()-Number(localStorage.getItem('catanPushAt')||0)>20*3600e3)await pushSubscribe();
+  }catch(e){PUSH.err=true;}
+}
+/* Tell the server that I opened a room. It checks the room itself and then tells everyone else */
+function pushAnnounce(code){if(!PUSH.url)return;pushApi('/notify',{code}).catch(()=>{});}
+/* The one switch for "tell me when a friend opens a game": on = permission + push (when available); off = both off */
+async function notifToggle(){
+  try{
+    if(notifOn()||pushOn()){localStorage.setItem('catanNotif','0');if(localStorage.getItem('catanPush')==='1')await pushUnsubscribe();return;}
+    const p=await Notification.requestPermission();if(p!=='granted')return;
+    localStorage.setItem('catanNotif','1');
+    if(pushCan()){try{await pushSubscribe();}catch(e){PUSH.err=true;}}
   }catch(e){}
+}
+function openIosHelp(){
+  if(M)return;M={kind:'menu'};
+  openModal(`<h3>🔔 התראות באייפון</h3><p style="margin:0;line-height:1.5">באייפון, התראות מגיעות רק כשקליפקאטן מותקן במסך הבית (iOS 16.4 ומעלה). זה לוקח חצי דקה:</p>
+  <p style="margin:0;line-height:1.6"><b>1.</b> פותחים את האתר של המשחק בספארי.<br><b>2.</b> לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה).<br><b>3.</b> בוחרים "הוספה למסך הבית" ולוחצים "הוסף".<br><b>4.</b> פותחים את קליפקאטן מהאייקון החדש, נכנסים להגדרות ⚙ ומדליקים "התראה כשחבר פותח משחק".</p>
+  <button class="ghost2" data-do="mclose">סגור</button>`);
 }
 function startOpenWatch(){
   if(OG.unsub||!MP.ready)return;
@@ -3431,8 +3489,7 @@ async function enterSpectate(code){
 function drawOpen(){
   const el=$('#openGames');if(!el)return;
   const sup=window.Notification?(Notification.permission==='denied'?'denied':notifOn()?'on':'off'):'none';
-  const bell=sup==='none'?'':sup==='on'?'<button id="notifBtn" class="ghostbtn">🔔 התראות בתוך האפליקציה פעילות (לחץ לכיבוי)</button>':sup==='denied'?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.</p>':'<button id="notifBtn" class="ghostbtn">🔔 קבל התראה כשחבר פותח משחק</button>';
-  const ntfy='';
+  const bell=sup==='none'?'':sup==='on'?`<button id="notifBtn" class="ghostbtn">🔔 ${pushOn()?'התראות לטלפון פעילות':'התראות בתוך האפליקציה פעילות'} (לחץ לכיבוי)</button>`:sup==='denied'?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.</p>':'<button id="notifBtn" class="ghostbtn">🔔 קבל התראה כשחבר פותח משחק</button>';
   const row=(r,act,label,cls,close)=>`<div class="ogwrap"><button class="ogrow" ${act}><span><b>${esc(r.title)}</b><small>${esc(modeLabel(r.settings))}${r.sub?' · '+esc(r.sub):''}</small></span><em class="${cls||''}">${label}</em></button>${close?`<button class="ogx" data-close="${esc(r.code)}" aria-label="סגור חדר">✕</button>`:''}</div>`;
   const mine=OG.mine||[],others=OG.list,play=(OG.play||[]).filter(r=>!(r.order||[]).includes(MP.uid));
   const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?`לפני ${m} דק׳`:`לפני ${Math.round(m/60)} שע׳`;};
@@ -3441,19 +3498,10 @@ function drawOpen(){
   else h+=others.length?`<div class="oglist">${others.map(r=>row({...r,title:r.hostName||'חבר',sub:r.players&&r.players.length?(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''},`data-og="${esc(r.code)}"`,'הצטרף')).join('')}</div>`:'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">אין משחקים פתוחים כרגע.</p>';
   if(play.length)h+=`<b style="display:block;margin-top:12px">משחקים שמשוחקים עכשיו</b><div class="oglist">${play.map(r=>row({...r,title:(r.players||[]).join(', ')||r.hostName||'משחק'},`data-spec="${esc(r.code)}"`,'👁 צפה','sp',false)).join('')}</div>`;
   if(mine.length)h+=`<b style="display:block;margin-top:12px">החדרים שלי</b><div class="oglist">${mine.map(r=>row({...r,title:r.status==='playing'?(r.players||[]).join(', '):'חדר בהמתנה ('+r.code+')',sub:ago(r.at||r.created)},`data-og="${esc(r.code)}"`,'חזור','',r.host===MP.uid)).join('')}</div>${mine.some(r=>r.host===MP.uid)?'<button id="closeAllBtn" class="ghostbtn" style="margin-top:8px">🗑 סגור את כל החדרים שפתחתי</button>':''}`;
-  el.innerHTML=h+bell+ntfy;
+  el.innerHTML=h+bell+(isIOS()&&!isStandalone()?'<button id="iosHow" class="ghostbtn">🔔 התראות באייפון: איך מתקינים במסך הבית</button>':'');
 }
 async function closeRoom(code){
   try{await MP.db.doc('rooms/'+code).update({status:'closed',closedAt:Date.now()});return true;}catch(e){return false;}
-}
-function openNtfy(){
-  if(M)return;M={kind:'menu'};
-  const link='ntfy://ntfy.sh/'+NTFY_TOPIC;
-  openModal(`<h3>📲 התראות כשהאפליקציה סגורה</h3><p style="margin:0;line-height:1.5">דפדפן לא יכול להעיר אפליקציה סגורה בעצמו, אז משתמשים באפליקציה חינמית בשם <b>ntfy</b>. מתקינים פעם אחת, ומאז כל חדר חדש שנפתח שולח התראה לטלפון.</p>
-  <p style="margin:0"><b>1.</b> התקן את ntfy:</p><a class="primary" style="display:grid;place-items:center;text-decoration:none" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">פתח ב-Google Play</a>
-  <p style="margin:0"><b>2.</b> הירשם לערוץ של המשחק:</p><a class="primary" style="display:grid;place-items:center;text-decoration:none" href="${link}">הירשם לערוץ ב-ntfy</a>
-  <p class="hint" style="margin:0">אם הכפתור לא עובד: באפליקציית ntfy לוחצים + ומקלידים את שם הערוץ <b style="direction:ltr;display:inline-block">${NTFY_TOPIC}</b></p>
-  <button class="ghost2" data-do="mclose">סגור</button>`);
 }
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-og]');
@@ -3475,13 +3523,8 @@ document.addEventListener('click',async e=>{
     if(ls.some(r=>r.code===savedCode())){saveCode('');$('#rejoin').hidden=true;}
     return;
   }
-  if(e.target.id==='notifBtn'){
-    try{
-      if(notifOn()){localStorage.setItem('catanNotif','0');}
-      else{const p=await Notification.requestPermission();if(p==='granted')localStorage.setItem('catanNotif','1');}
-    }catch(x){}
-    drawOpen();
-  }
+  if(e.target.id==='notifBtn'){e.target.disabled=true;await notifToggle();drawOpen();return;}
+  if(e.target.id==='iosHow'){openIosHelp();return;}
 });
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.join&&MP.ready&&!MP.on)enterRoom(e.data.join);});
 
@@ -3688,7 +3731,8 @@ function drawSettings(){
   const sw=(on,attr,label,dis)=>`<button class="sw ${on?'on':''}" role="switch" aria-checked="${on?'true':'false'}" aria-label="${label}" ${attr} ${dis?'disabled':''}></button>`;
   const row=(label,sub,on,attr,dis)=>`<div class="srow"><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span>${sw(on,attr,label,dis)}</div>`;
   const nsup=window.Notification?(Notification.permission==='denied'?'denied':'ok'):'none';
-  const nsub=nsup==='none'?'הדפדפן הזה לא תומך בהתראות.':nsup==='denied'?'ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.':'הודעה כשחבר פותח משחק חדש, כשהאפליקציה פתוחה ברקע.';
+  const iosTab=isIOS()&&!isStandalone();
+  const nsub=iosTab?'באייפון ההתראות עובדות רק כשקליפקאטן מותקן במסך הבית.':nsup==='none'?'הדפדפן הזה לא תומך בהתראות.':nsup==='denied'?'ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.':pushCan()?'הודעה לטלפון כשחבר פותח משחק חדש, גם כשהמשחק סגור.'+(notifOn()&&!pushOn()?' ההרשמה לא הצליחה, אפשר לכבות ולהדליק כדי לנסות שוב.':''):'הודעה כשחבר פותח משחק חדש, כשהאפליקציה פתוחה ברקע.';
   const vibSub='רטט קצר כשמגיע התור שלך במשחק מרחוק.'+(navigator.vibrate?'':' לא נתמך במכשיר הזה (למשל באייפון).');
   const wakeSub='המסך לא נכבה בזמן משחק.'+(navigator.wakeLock?' צורך קצת יותר סוללה.':' לא נתמך בדפדפן הזה.');
   let name='';try{name=localStorage.getItem('catanName')||'';}catch(e){}
@@ -3701,7 +3745,7 @@ function drawSettings(){
     ${row('רטט בתור שלי',vibSub,PREF.vib,'data-pref="vib"',!navigator.vibrate)}
     ${row('השמעה אוטומטית של הודעות קוליות','הודעות קוליות מחברים בחדר מתנגנות מיד כשהן מגיעות.',!VM.mute,'data-s="vm"')}
   </div>
-  <div class="set sset"><h2>התראות</h2>${row('התראה כשחבר פותח משחק',nsub,notifOn(),'data-s="notif"',nsup!=='ok')}</div>
+  <div class="set sset"><h2>התראות</h2>${row('התראה כשחבר פותח משחק',nsub,notifOn(),'data-s="notif"',nsup!=='ok')}${iosTab?'<button class="ghostbtn" data-s="ioshow">איך מתקינים במסך הבית</button>':''}</div>
   <div class="set sset"><h2>משחק</h2>
     ${row('אישור לפני סיום תור','שואל "לסיים את התור?" לפני שהתור עובר, כדי שלא תסיים בטעות.',PREF.confirmEnd,'data-pref="confirmEnd"')}
     ${row('אנימציות','קלפים שעפים, קוביות מתגלגלות והבהובים על הלוח. כיבוי מזרז את המשחק בטלפונים איטיים.',PREF.anim,'data-pref="anim"')}
@@ -3729,10 +3773,8 @@ $('#setBody').addEventListener('click',async e=>{
   const s=b.dataset.s;
   if(s==='snd'){SND.on=!SND.on;try{localStorage.setItem('catanSnd',SND.on?'1':'0');}catch(x){}sndBtnDraw();if(SND.on){sndCtx();sndBell();}}
   else if(s==='vm'){VM.mute=!VM.mute;try{localStorage.setItem('catanVmMute',VM.mute?'1':'0');}catch(x){}if(VM.mute){VM.queue=[];if(VM.curFin)VM.curFin();}vmBtns();}
-  else if(s==='notif'){
-    try{if(notifOn())localStorage.setItem('catanNotif','0');else{const p=await Notification.requestPermission();if(p==='granted')localStorage.setItem('catanNotif','1');}}catch(x){}
-    drawOpen();
-  }
+  else if(s==='notif'){b.disabled=true;await notifToggle();drawOpen();}
+  else if(s==='ioshow'){openIosHelp();return;}
   else if(s==='help'){if(!M)openHelp();return;}
   else if(s==='reload'){location.reload();return;}
   else if(s==='clear'){
