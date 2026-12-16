@@ -1,0 +1,95 @@
+rules_version = '2';
+// חוקי אבטחה מוצעים לקליפקאטן (שלב 3: כמו שלב 2, ועוד צבע ו"מוכן" בלובי). מדביקים ב-Firebase Console > Firestore Database > Rules > Publish.
+// לפרסם רק אחרי שגרסת שלב 3 עלתה לאתר. הגרסה שבאתר היום (לפני שלב 1) לא שולחת מספר גרסה (rev), והחוקים יחסמו אותה.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function roomData(code) { return get(/databases/$(db)/documents/rooms/$(code)).data; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function isSeated(code) { return exists(/databases/$(db)/documents/rooms/$(code)/seats/$(request.auth.uid)); }
+
+    match /rooms/{code} {
+      // רשימת המשחקים הפתוחים, צפייה והצטרפות צריכות קריאה
+      allow read: if signedIn();
+
+      // רק המארח יוצר חדר, על שמו, בסטטוס לובי
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{4,6}$')
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.status == 'lobby';
+
+      allow update: if signedIn()
+        && request.resource.data.host == resource.data.host
+        && (
+          // המארח: התחלה, סגירה ומהלכים. כל שינוי במצב המשחק חייב להעלות את מספר הגרסה ב-1
+          (resource.data.host == request.auth.uid
+            && (!changed().hasAny(['state']) || request.resource.data.rev == resource.data.get('rev', 0) + 1))
+          // שחקן שיושב במשחק: רק מצב המשחק, על שמו, עם מספר גרסה עוקב
+          || (resource.data.status == 'playing'
+            && request.auth.uid in resource.data.get('order', [])
+            && changed().hasOnly(['state', 'by', 'at', 'rev'])
+            && request.resource.data.by == request.auth.uid
+            && request.resource.data.rev == resource.data.get('rev', 0) + 1
+            && request.resource.data.state.size() < 600000)
+          // מצטרף בלובי: רק הוספת השם לרשימת השחקנים
+          || (resource.data.status == 'lobby'
+            && changed().hasOnly(['players'])
+            && request.resource.data.players.size() <= 12)
+        );
+
+      allow delete: if false;
+
+      match /seats/{uid} {
+        allow read: if signedIn();
+        allow create: if request.auth.uid == uid
+          && roomData(code).status == 'lobby'
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 14;
+        // השחקן משנה רק את השם, הצבע (0 עד 5) וסימון "מוכן" של עצמו
+        allow update: if request.auth.uid == uid
+          && changed().hasOnly(['name', 'c', 'r'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 14
+          && (!('c' in request.resource.data) || (request.resource.data.c is int && request.resource.data.c >= 0 && request.resource.data.c <= 5))
+          && (!('r' in request.resource.data) || request.resource.data.r is bool);
+        allow delete: if false;
+      }
+
+      // תשובות להצעות מסחר: כל שחקן כותב רק את התשובה שלו
+      match /acc/{uid} {
+        allow read: if signedIn();
+        allow write: if request.auth.uid == uid && request.auth.uid in roomData(code).get('order', []);
+      }
+
+      // הודעות קוליות: רק מי שיושב בחדר שולח, ורק הוא מוחק את שלו
+      match /vmsg/{id} {
+        allow read: if signedIn();
+        allow create: if isSeated(code)
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.d is string
+          && request.resource.data.d.size() < 1000000;
+        allow delete: if resource.data.from == request.auth.uid;
+        allow update: if false;
+      }
+      // צ'אט: רק מי שיושב בחדר כותב, על שמו, עד 200 תווים. אי אפשר לערוך או למחוק
+      match /chat/{id} {
+        allow read: if signedIn();
+        allow create: if isSeated(code)
+          && request.resource.data.keys().hasOnly(['from', 'name', 't', 'at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.t is string
+          && request.resource.data.t.size() > 0
+          && request.resource.data.t.size() <= 200
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 14
+          && request.resource.data.at is number;
+        allow update, delete: if false;
+      }
+    }
+
+    // כל השאר סגור
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
