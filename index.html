@@ -3366,8 +3366,9 @@ function startOpenWatch(){
 async function ogPlayFetch(){
   if(!MP.ready||!MP.db)return;
   try{
-    const q=await MP.db.collection('rooms').where('status','==','playing').limit(25).get(),now=Date.now();
-    const all=q.docs.map(d=>{const x=d.data();return {code:d.id,host:x.host,status:'playing',hostName:x.hostName,settings:x.settings,players:x.players,order:x.order,created:x.created,at:x.at||x.created};});
+    // every room that had a move in the last 3 hours (one read every few minutes, no live listener)
+    const now=Date.now(),q=await MP.db.collection('rooms').where('at','>',now-3*3600*1000).get();
+    const all=q.docs.map(d=>{const x=d.data();return {code:d.id,host:x.host,status:x.status,hostName:x.hostName,settings:x.settings,players:x.players,order:x.order,created:x.created,at:x.at||x.created};}).filter(r=>r.status==='playing');
     OG.play=all.filter(r=>r.at&&now-r.at<3*3600*1000&&!(r.settings&&r.settings.priv)).sort((a,b)=>b.at-a.at);
     OG.playAt=now;drawOpen();
   }catch(e){}
