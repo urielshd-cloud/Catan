@@ -393,6 +393,21 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
  .hc svg{width:40px;height:40px}
  .acts{grid-template-columns:60px 60px}.abtn{width:60px;height:60px}
 }
+/* settings page (v1.1) */
+.sset{text-align:start;font-weight:400}
+.sset h2{margin:0 0 6px;font-size:16px;font-weight:800}
+.srow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.16)}
+.sset h2+.srow{border-top:0}
+.srow>span{flex:1;min-width:0}.srow b{display:block;font-weight:800}.srow small{display:block;opacity:.82;font-size:13px;line-height:1.35;margin-top:2px}
+.sw{width:56px;height:32px;border-radius:16px;border:0;background:rgba(0,0,0,.28);position:relative;flex:none;padding:0}
+.sw::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:inset-inline-start .15s}
+.sw.on{background:#21a43a}.sw.on::after{inset-inline-start:27px}
+.sw:disabled{opacity:.45}
+.sset input{width:100%;border:0;border-radius:8px;padding:12px;font:inherit;min-height:50px;text-align:center;margin-top:4px}
+.sset .ghostbtn{text-align:center}
+.sset table{width:100%;border-collapse:collapse;font-size:14px}.sset td{padding:5px 0;border-top:1px solid rgba(255,255,255,.14)}.sset td+td{text-align:end;font-weight:800}
+.ver{margin:10px 0 4px;text-align:center;font-size:12px;opacity:.65;direction:rtl}
+.noanim *:not(.spin),.noanim *:not(.spin)::after{animation:none!important;transition:none!important}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -416,13 +431,15 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 </head>
 
 <body>
-<div id="home" class="screen rtl"><div class="pagehead"><button class="refbtn" id="homeHelp" aria-label="איך משחקים">?</button><h1 style="margin-inline-end:0">קליפקאטן</h1><button class="refbtn" id="homeRefresh" aria-label="רענן">⟳</button></div>
+<div id="home" class="screen rtl"><div class="pagehead"><button class="refbtn" id="homeSet" aria-label="הגדרות">⚙</button><button class="refbtn" id="homeHelp" aria-label="איך משחקים">?</button><h1 style="margin-inline-end:0">קליפקאטן</h1><button class="refbtn" id="homeRefresh" aria-label="רענן">⟳</button></div>
   <div class="scroll"><p id="mpWait" style="color:#cfe0f3;text-align:center;font-weight:700;margin:6px 0 10px">מתחבר לשרת…</p><div id="mpBtns" style="display:grid;gap:10px" hidden><input id="myNameIn" maxlength="14" placeholder="השם שלך" aria-label="השם שלך" style="border:0;border-radius:8px;padding:12px;font:inherit;min-height:50px;text-align:center"><button class="bigbtn" id="homeCreate">צור חדר לשחקנים מרחוק</button>
   <div class="set" style="text-align:start">הצטרף לחדר<div class="rowbtns" style="margin:8px 0 0"><input id="joinCode" maxlength="6" placeholder="קוד החדר" style="border:0;border-radius:8px;padding:12px;font:inherit;text-transform:uppercase;direction:ltr;text-align:center;min-height:50px"><button id="homeJoin">הצטרף</button></div></div>
   <button id="rejoin" style="border:0;background:var(--sea2);border-radius:10px;min-height:50px;font-weight:800;width:100%" hidden></button><div class="set" id="openGames" style="text-align:start"><b>משחקים פתוחים</b><p class="hint" style="margin:6px 0 0;color:#cfe0f3">טוען…</p></div></div>
   <div id="mpOff" class="set" hidden><p style="margin:0 0 8px">משחק מרחוק לא זמין כרגע. בדוק חיבור לאינטרנט ונסה שוב.</p><button class="addp" id="mpRetry" style="width:60%;min-height:46px">⟳ רענן</button></div>
   <p id="homeErr" style="color:#ffd0cc;font-weight:800;text-align:center;min-height:22px"></p>
-  <button class="bigbtn" id="homeLocal" style="background:var(--sea2)">משחק על מכשיר אחד</button></div></div>
+  <button class="bigbtn" id="homeLocal" style="background:var(--sea2)">משחק על מכשיר אחד</button><p class="ver" id="homeVer"></p></div></div>
+<div id="settings" class="screen rtl" hidden><div class="pagehead"><button class="xbtn" id="setBack" aria-label="חזרה">‹</button><h1>הגדרות</h1></div>
+  <div class="scroll" id="setBody"></div></div>
 <div id="mplobby" class="screen rtl" hidden><div class="pagehead"><h1>הלובי</h1></div>
   <div class="scroll"><div class="set">קוד החדר<div style="font-size:40px;letter-spacing:6px;direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy" style="width:50%;min-height:44px;font-size:15px">העתק קוד</button><div class="sharerow"><button class="wa" id="mpShare">📤 הזמן חברים</button><button class="lk" id="mpLink">🔗 העתק לינק</button></div></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><div class="chatwrap"><b>צ'אט</b><div class="chatlist" id="lobbyChatList"></div><form class="chatform" data-chat="1"><input maxlength="200" placeholder="כתוב הודעה" aria-label="הודעה לצ'אט" autocomplete="off"><button>שלח</button></form></div><div class="pttrow"><button class="bigbtn pttb" style="background:var(--sea2)">🎤 החזק כדי להקליט הודעה</button><button class="bigbtn pttm" style="background:var(--sea2);flex:0 0 64px"></button></div></div>
   <button class="bigbtn" id="mpStart" hidden>התחל משחק</button></div>
@@ -476,6 +493,15 @@ const COST={
 const DEVNAME={knight:'אביר',vp:'נקודת ניצחון',roadb:'בניית כבישים',invent:'המצאה',mono:'מונופול'};
 let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
+/* App version, shown on the settings page and small on the home screen.
+   1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
+const APP_VERSION='1.1';
+/* This player's own preferences. Kept only on this device (localStorage), never on the server. */
+const PREF_KEY='catanPrefs';
+const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
+const PREF=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(PREF_KEY)||'{}')||{};}catch(e){}const r={...PREF_DEF};for(const k in PREF_DEF)if(typeof o[k]==='boolean')r[k]=o[k];return r;})();
+function prefSave(){try{localStorage.setItem(PREF_KEY,JSON.stringify(PREF));}catch(e){}}
+function buzz(p){if(!PREF.vib)return;try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}}
 const FX={produce(){},move(){},toBank(){},fromBank(){},dev(){}};
 const SIZE=52, SQ3=Math.sqrt(3);
 const NS='http://www.w3.org/2000/svg';
@@ -1676,7 +1702,7 @@ function sndWatch(){
   if(SND.had!==undefined&&had&&!SND.had){if(SND.skip)SND.skip=false;else sndDice();}
   SND.had=had;
   const mineT=MP.on&&MP.seat>=0&&G.turn===MP.seat&&G.phase!=='over';
-  if(mineT&&tk!==SND.tk)sndBell();
+  if(mineT&&tk!==SND.tk){sndBell();buzz([180,90,180]);}
   SND.tk=mineT?tk:'x'+tk;
 }
 function sndReset(){SND.had=SND.tk=undefined;SND.tn=0;}
@@ -1768,7 +1794,7 @@ const pcRect=pi=>{const e=document.querySelector(`.pc[data-pi="${pi}"]`);return 
 const bankRect=()=>$('#bank').getBoundingClientRect();
 const ctr=r=>r?[r.left+r.width/2,r.top+r.height/2]:null;
 function flyCard(k,from,to,delay){
-  if(!from||!to||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  if(!from||!to||!PREF.anim||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const d=document.createElement('div');
   d.className='fly';
   d.innerHTML=cardHTML(k,'xs','').replace('position:absolute','');
@@ -1803,6 +1829,7 @@ function gainPop(pi,r,n){
     d.innerHTML='+'+Object.keys(o).map(k=>(o[k]>1?o[k]:'')+miniHTML(k)).join(' ');
     d.style.left=(rc.left+rc.width/2)+'px';d.style.top=(rc.top+rc.height*0.55)+'px';
     document.body.appendChild(d);
+    if(!PREF.anim){d.style.transform='translate(-50%,-70%)';setTimeout(()=>d.remove(),1800);return;}
     const an=d.animate([{opacity:0,transform:'translate(-50%,-30%) scale(.7)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.1)',offset:.15},{opacity:1,transform:'translate(-50%,-70%) scale(1)',offset:.75},{opacity:0,transform:'translate(-50%,-110%) scale(1)'}],{duration:2200,easing:'ease-out',fill:'both'});
     an.onfinish=()=>d.remove();
   },650);
@@ -1815,6 +1842,7 @@ FX.dev=pi=>fly('dev',ctr(bankRect()),ctr(pcRect(pi)),0);
 /* dice roll with tumble */
 function doRoll(){
   if(!G||G.phase!=='roll'||rolling)return;
+  if(!PREF.anim){rollDice();return;}
   rolling=true;drawActs();sndDice();SND.skip=true;
   const d=$('#dice');
   let n=0;
@@ -1888,7 +1916,7 @@ $('#acts').addEventListener('click',e=>{
   if(!b||b.disabled||M||!mine())return;
   const a=b.dataset.act;
   if(a==='roll')doRoll();
-  else if(a==='end')endTurn();
+  else if(a==='end'){if(PREF.confirmEnd)endAsk();else endTurn();}
   else if(a==='buydev')buyDev();
   else if(a==='improve')openImprove();
   else if(a==='trade'){if(TR.open)closeTradePanel();else openTradePanel();
@@ -1926,7 +1954,7 @@ $('#logBtn').onclick=()=>{
 };
 $('#gear').onclick=()=>{
   if(M)return;M={kind:'menu'};
-  openModal('<h3>הגדרות</h3><button class="ghost2" data-do="mclose">חזרה למשחק</button><button class="ghost2" data-do="help">חוקי המשחק</button><button class="ghost2" data-do="toRoom">יציאה למסך הבית</button>'+(MP.on&&MP.host?'<button class="ghost2" style="color:#c4161c" data-do="closeRoomAsk">סגור את החדר לכולם</button>':''));
+  openModal('<h3>תפריט</h3><button class="ghost2" data-do="mclose">חזרה למשחק</button><button class="ghost2" data-do="openSet">⚙ הגדרות</button><button class="ghost2" data-do="help">חוקי המשחק</button><button class="ghost2" data-do="toRoom">יציאה למסך הבית</button>'+(MP.on&&MP.host?'<button class="ghost2" style="color:#c4161c" data-do="closeRoomAsk">סגור את החדר לכולם</button>':''));
 };
 $('#legend').onclick=()=>{
   if(M)return;M={kind:'menu'};
@@ -1941,7 +1969,7 @@ $('#newGame').onclick=()=>location.reload();
 /* ================= UI: room & lobby ================= */
 const S={sf:'',ck:false,tab:'mode',hide:false,friendly:false,balanced:true,timer:0,win:10,limit:7,map:'r',pass:true,priv:false,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
 function vcShow(){if(typeof vmShow==='function')vmShow();}
-function show(id){vcShow();if(id!=='home'){const t=document.querySelector('.toast');if(t)t.remove();}['home','room','lobby','mplobby','game'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();}
+function show(id){vcShow();if(id!=='home'){const t=document.querySelector('.toast');if(t)t.remove();}['home','room','lobby','mplobby','game','settings'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();if(id==='settings')drawSettings();wakeSync();}
 const lockMark='<span class="lk">🔒</span>';
 function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${locked?'lock':''}" ${data} ${locked?'aria-disabled="true"':''}>${locked?lockMark:''}<span>${label}${locked?'<br><small>בקרוב</small>':''}</span></button>`;}
 function drawRoom(){
@@ -3623,6 +3651,105 @@ document.addEventListener('submit',async e=>{
 });
 $('#fitBtn').onclick=()=>{if(V.k>1.01){V.k=1;V.x=0;V.y=0;applyView();}else focusLand();};
 $('#homeHelp').onclick=()=>{if(!M)openHelp();};
+
+
+/* ===== Settings page (v1.1) ===== */
+const SET={back:'home'};
+function openSettings(from){SET.back=from==='game'&&G?'game':'home';show('settings');}
+function setBackNow(){show(SET.back);if(SET.back==='game'&&G)render();}
+MH.openSet=()=>{closeModal();openSettings('game');};
+function endAsk(){
+  M={kind:'endask'};
+  openModal('<h3>לסיים את התור?</h3><p style="margin:0">אפשר לכבות את השאלה הזאת בהגדרות.</p><div class="brow"><button class="ghost2" data-do="mclose">ביטול</button><button class="primary" data-do="endYes">סיים תור</button></div>');
+}
+MH.endYes=()=>{closeModal();if(G&&mine()&&G.phase==='main')endTurn();else if(G)render();};
+const WAKE={s:null,busy:false};
+async function wakeSync(){
+  if(WAKE.busy)return;
+  const inGame=!!G&&(!$('#game').hidden||(!$('#settings').hidden&&SET.back==='game'));
+  const want=PREF.wake&&inGame&&document.visibilityState==='visible';
+  WAKE.busy=true;
+  try{
+    if(want&&!WAKE.s&&navigator.wakeLock){const s=await navigator.wakeLock.request('screen');WAKE.s=s;s.addEventListener('release',()=>{if(WAKE.s===s)WAKE.s=null;});}
+    else if(!want&&WAKE.s){const s=WAKE.s;WAKE.s=null;await s.release();}
+  }catch(e){WAKE.s=null;}
+  WAKE.busy=false;
+}
+document.addEventListener('visibilitychange',()=>{wakeSync();});
+function applyPrefs(){document.body.classList.toggle('noanim',!PREF.anim);}
+function roomRulesHTML(){
+  if(!G)return '';
+  const yn=b=>b?'כן':'לא';
+  const rows=[['סוג משחק',modeLabel({sf:CFG.sf,ck:CFG.ck})],['נקודות לניצחון',WIN_VP],['מגבלת קלפים ב־7',HAND_LIMIT],['טיימר תור',CFG.timer?CFG.timer+' שנ׳':'כבוי'],['שודד ידידותי',yn(CFG.friendly)],['קוביות מאוזנות',yn(CFG.balanced)]];
+  return `<div class="set sset"><h2>החוקים של המשחק הזה</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(String(r[1]))}</td></tr>`).join('')}</table><small style="display:block;opacity:.8;margin-top:6px">את החוקים קובעים כשפותחים חדר, ואי אפשר לשנות אותם באמצע משחק.</small></div>`;
+}
+function drawSettings(){
+  const b=$('#setBody');if(!b)return;
+  const sw=(on,attr,label,dis)=>`<button class="sw ${on?'on':''}" role="switch" aria-checked="${on?'true':'false'}" aria-label="${label}" ${attr} ${dis?'disabled':''}></button>`;
+  const row=(label,sub,on,attr,dis)=>`<div class="srow"><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span>${sw(on,attr,label,dis)}</div>`;
+  const nsup=window.Notification?(Notification.permission==='denied'?'denied':'ok'):'none';
+  const nsub=nsup==='none'?'הדפדפן הזה לא תומך בהתראות.':nsup==='denied'?'ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.':'הודעה כשחבר פותח משחק חדש, כשהאפליקציה פתוחה ברקע.';
+  const vibSub='רטט קצר כשמגיע התור שלך במשחק מרחוק.'+(navigator.vibrate?'':' לא נתמך במכשיר הזה (למשל באייפון).');
+  const wakeSub='המסך לא נכבה בזמן משחק.'+(navigator.wakeLock?' צורך קצת יותר סוללה.':' לא נתמך בדפדפן הזה.');
+  let name='';try{name=localStorage.getItem('catanName')||'';}catch(e){}
+  if(!name)name=$('#myNameIn')?$('#myNameIn').value:'';
+  const inGame=SET.back==='game'&&G;
+  b.innerHTML=`
+  <div class="set sset"><h2>השם שלי</h2><input id="setName" maxlength="14" placeholder="השם שלך" aria-label="השם שלי" value="${esc(name)}"><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">${MP.on?'השם החדש ישמש בחדר הבא. בחדר הנוכחי אפשר לשנות אותו בלובי.':'השם שיופיע לחברים כשתפתח חדר או תצטרף לחדר.'}</small></div>
+  <div class="set sset"><h2>צלילים ורטט</h2>
+    ${row('צלילים','קוביות, פעמון כשמגיע התור שלך והתראות במסך.',SND.on,'data-s="snd"')}
+    ${row('רטט בתור שלי',vibSub,PREF.vib,'data-pref="vib"',!navigator.vibrate)}
+    ${row('השמעה אוטומטית של הודעות קוליות','הודעות קוליות מחברים בחדר מתנגנות מיד כשהן מגיעות.',!VM.mute,'data-s="vm"')}
+  </div>
+  <div class="set sset"><h2>התראות</h2>${row('התראה כשחבר פותח משחק',nsub,notifOn(),'data-s="notif"',nsup!=='ok')}</div>
+  <div class="set sset"><h2>משחק</h2>
+    ${row('אישור לפני סיום תור','שואל "לסיים את התור?" לפני שהתור עובר, כדי שלא תסיים בטעות.',PREF.confirmEnd,'data-pref="confirmEnd"')}
+    ${row('אנימציות','קלפים שעפים, קוביות מתגלגלות והבהובים על הלוח. כיבוי מזרז את המשחק בטלפונים איטיים.',PREF.anim,'data-pref="anim"')}
+    ${row('להשאיר את המסך דולק',wakeSub,PREF.wake,'data-pref="wake"',!navigator.wakeLock)}
+  </div>
+  ${inGame?roomRulesHTML():''}
+  <div class="set sset"><h2>עזרה ונתונים</h2>
+    <button class="ghostbtn" data-s="help">? איך משחקים</button>
+    ${inGame?'':'<button class="ghostbtn" data-s="reload">⟳ טען מחדש וקבל את הגרסה האחרונה</button>'}
+    <button class="ghostbtn" data-s="clear">🗑 מחק את הנתונים מהמכשיר הזה</button>
+  </div>
+  <p class="ver" id="setVer">קליפקאטן · גרסה ${APP_VERSION}</p>`;
+}
+function setName(v){
+  v=String(v||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,14);
+  try{if(v)localStorage.setItem('catanName',v);else localStorage.removeItem('catanName');}catch(e){}
+  const h=$('#myNameIn');if(h)h.value=v;
+  if(!MP.on&&v)MP.name=v;
+}
+$('#setBody').addEventListener('input',e=>{if(e.target.id==='setName')setName(e.target.value);});
+$('#setBody').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-pref],[data-s]');if(!b||b.disabled)return;
+  const k=b.dataset.pref;
+  if(k){PREF[k]=!PREF[k];prefSave();if(k==='anim')applyPrefs();if(k==='wake')wakeSync();if(k==='vib'&&PREF.vib)buzz(60);drawSettings();return;}
+  const s=b.dataset.s;
+  if(s==='snd'){SND.on=!SND.on;try{localStorage.setItem('catanSnd',SND.on?'1':'0');}catch(x){}sndBtnDraw();if(SND.on){sndCtx();sndBell();}}
+  else if(s==='vm'){VM.mute=!VM.mute;try{localStorage.setItem('catanVmMute',VM.mute?'1':'0');}catch(x){}if(VM.mute){VM.queue=[];if(VM.curFin)VM.curFin();}vmBtns();}
+  else if(s==='notif'){
+    try{if(notifOn())localStorage.setItem('catanNotif','0');else{const p=await Notification.requestPermission();if(p==='granted')localStorage.setItem('catanNotif','1');}}catch(x){}
+    drawOpen();
+  }
+  else if(s==='help'){if(!M)openHelp();return;}
+  else if(s==='reload'){location.reload();return;}
+  else if(s==='clear'){
+    if(M)return;M={kind:'menu'};
+    openModal(`<h3>למחוק את הנתונים מהמכשיר?</h3><p style="margin:0;line-height:1.5">יימחקו מהמכשיר הזה השם, ההעדפות שבעמוד הזה, קוד החדר האחרון והגדרת ההתראות. משחקים וחדרים בשרת לא נמחקים.</p><p style="margin:0;line-height:1.5">${G&&!MP.on&&G.phase!=='over'?'<b>המשחק על המכשיר הזה ייסגר.</b> ':''}האפליקציה תיטען מחדש ותחזור למסך הבית.</p><div class="brow"><button class="ghost2" data-do="mclose">ביטול</button><button class="primary" style="background:#c4161c" data-do="clearLocal">מחק</button></div>`);
+    return;
+  }
+  drawSettings();
+});
+MH.clearLocal=()=>{
+  try{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('catan'))ks.push(k);}ks.forEach(k=>localStorage.removeItem(k));}catch(e){}
+  closeModal();location.href=location.pathname;
+};
+$('#setBack').onclick=setBackNow;
+$('#homeSet').onclick=()=>{if(!M)openSettings('home');};
+$('#homeVer').textContent='גרסה '+APP_VERSION;
+applyPrefs();
 
 $('#homeJoin').onclick=()=>{const c=$('#joinCode').value;if(c.trim().length>=4)enterRoom(c);};
 $('#rejoin').onclick=()=>enterRoom(savedCode());

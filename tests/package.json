@@ -1,0 +1,6 @@
+{
+  "name": "kliffcatan-tests",
+  "private": true,
+  "description": "Automated tests for index.html (run: node tests/run.js index.html tests/t_*.js)",
+  "devDependencies": { "jsdom": "^24.1.3" }
+}
