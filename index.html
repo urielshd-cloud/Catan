@@ -330,6 +330,8 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .vmb .wave{display:inline-flex;gap:2px;align-items:center;height:16px}.vmb .wave i{width:3px;background:#21c04a;border-radius:2px;animation:vmw .7s ease-in-out infinite}
 .vmb .wave i:nth-child(2){animation-delay:.15s}.vmb .wave i:nth-child(3){animation-delay:.3s}.vmb .wave i:nth-child(4){animation-delay:.45s}
 @keyframes vmw{0%,100%{height:4px}50%{height:16px}}
+.oglist{display:grid;gap:8px;margin-top:8px}.ogwrap{display:flex;gap:6px;align-items:stretch}.ogwrap .ogrow{flex:1;min-width:0}
+.ogx{flex:0 0 auto;min-width:48px;border:0;border-radius:12px;background:#9b2a2a;color:#fff;font:inherit;font-weight:800;padding:0 8px}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -612,6 +614,7 @@ function targets(){
   const t={v:new Set(),e:new Set(),h:new Set()};
   if(G.phase==='over')return t;
   const pi=cur(), p=G.players[pi];
+  if(G.phase==='ask'){const a=G.askq[0];if(a&&a.k==='kdisp')a.opts.forEach(v=>t.v.add(v));if(a&&a.k==='ktr')G.ck.kn.forEach(k=>{if(k.o===a.pi)t.v.add(k.v);});return t;}
   if(G.phase==='setup'){
     if(G.stage==='settle')G.verts.forEach((v,i)=>{if(legalSettleDist(i)&&sfHome(i))t.v.add(i);});
     else G.edges.forEach((e,i)=>{if(e.owner<0&&(e.a===G.last||e.b===G.last))t.e.add(i);});
@@ -731,6 +734,7 @@ function confirmMove(){
   const ok=(sel.kind==='v'&&t.v.has(sel.id))||(sel.kind==='e'&&t.e.has(sel.id))||(sel.kind==='h'&&t.h.has(sel.id));
   if(!ok){sel=null;render();return;}
   if(G.phase==='setup')return confirmSetup();
+  if(G.phase==='ask'){askBoard(sel.id);return;}
   const pi=G.turn,p=G.players[pi];
   if(G.mode==='road'){
     if(G.freeRoads>0)G.freeRoads--;
@@ -918,6 +922,7 @@ function finishRobber(){G.phase=G.afterRobber;G.mode=null;sel=null;render();}
 /* ---- Turn end ---- */
 function endTurn(){
   if(G.phase!=='main')return;
+  if(G.ck&&G.players[G.turn].prog.length>4&&!G.mode){(G.askq=G.askq||[]).push({pi:G.turn,k:'ptrim',end:1});render();return;}
   const n=G.players.length;
   if(G.pair&&!G.sub){
     G.sub=true;G.turn=((G.root==null?G.turn:G.root)+3)%n;
@@ -1426,8 +1431,13 @@ function drawSel(){
   else if(G.mode==='merch')hint='בחר משושה ליד מבנה שלך לסוחר';
   else if(G.mode==='dipl')hint='בחר כביש פתוח להסרה';
   else if(G.mode==='intr')hint='בחר אביר יריב לדחיפה';
-  if(!mine())hint='';
+  else if(G.phase==='ask'&&G.mode==='kdisp')hint=mine()?'האביר שלך נדחף: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
+  else if(G.phase==='ask'&&G.mode==='ktr')hint=mine()?'בגידה: בחר אביר שלך שיוסר מהלוח':`${G.players[actor()].name} בוחר אביר להסרה`;
+  else if(G.phase==='ask')hint=`ממתינים ל${G.players[actor()].name}…`;
+  const wait=G.phase==='ask'&&!mine();
+  if(!mine()&&!wait)hint='';
   sb.hidden=!hint;$('#selhint').textContent=hint;
+  $('#selOk').style.visibility=$('#selNo').style.visibility=wait?'hidden':'';
   $('#selOk').disabled=!sel;$('#selOk').hidden=!!(sel&&sel.opts&&sel.opts.length);
   $('#selNo').disabled=(G.phase==='setup'||G.mode==='robber'||G.freeRoads>0)&&!sel;
   $('#lower').hidden=!!hint&&G.phase!=='main'&&false;
@@ -1524,12 +1534,14 @@ sndBtnDraw();
 
 function render(){
   if(!G)return;
+  askSync();
   drawBank();drawPlayers();drawDice();drawBoard();drawBarbHud();drawHand();drawActs();drawSel();drawNote();
   if(G.players.length>4&&cur()!==lastAct){lastAct=cur();const ac=document.querySelector('.pc.active');if(ac&&ac.scrollIntoView)ac.scrollIntoView({inline:'center',block:'nearest'});}
   const key=G.turnNo+':'+G.phase+':'+(G.phase==='setup'?G.step:'');
   if(G.phase==='roll'||G.phase==='setup'){if(key!==lastKey){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}}
   else if(lastKey.split(':')[0]!==String(G.turnNo)){lastKey=key;G.deadline=CFG.timer?Date.now()+CFG.timer*1000:0;}
   sndWatch();tick();drawTradeArea();mpAfterRender();
+  if(G.phase==='ask'&&mine()&&!M)setTimeout(askOpen,30);
 }
 function tick(){
   if(!G||G.phase==='over')return;
@@ -1660,7 +1672,7 @@ $('#svg').addEventListener('click',e=>{
 $('#selOk').onclick=()=>{if(sel&&mine())confirmMove();};
 $('#selNo').onclick=()=>{
   sel=null;
-  if(G.phase==='main'){G.mode=null;G.freeRoads=0;if(G.ck){G.ck.pend=null;G.ck.inv=null;}}
+  if(G.phase==='main'){G.mode=null;G.freeRoads=0;if(G.ck){G.ck.pend=null;G.ck.inv=null;G.ck.tl=null;}}
   render();
 };
 $('#acts').addEventListener('click',e=>{
@@ -1706,14 +1718,16 @@ $('#logBtn').onclick=()=>{
 };
 $('#gear').onclick=()=>{
   if(M)return;M={kind:'menu'};
-  openModal('<h3>הגדרות</h3><button class="ghost2" data-do="mclose">חזרה למשחק</button><button class="ghost2" data-do="toRoom">חדר חדש</button>');
+  openModal('<h3>הגדרות</h3><button class="ghost2" data-do="mclose">חזרה למשחק</button><button class="ghost2" data-do="toRoom">יציאה למסך הבית</button>'+(MP.on&&MP.host?'<button class="ghost2" style="color:#c4161c" data-do="closeRoomAsk">סגור את החדר לכולם</button>':''));
 };
 $('#legend').onclick=()=>{
   if(M)return;M={kind:'menu'};
   const row=(l,c)=>`<div class="crow"><span class="chip">${l}</span><span>${Object.keys(c).map(r=>miniHTML(r)+'×'+c[r]).join(' ')}</span></div>`;
   openModal(`<h3>עלויות בנייה</h3>${row(I.road+' כביש',COST.road)}${row(I.house+' יישוב',COST.settle)}${row(I.city+' עיר',COST.city)}${row('קלף פיתוח',COST.dev)}<button class="ghost2" data-do="mclose">סגור</button>`);
 };
-MH.toRoom=()=>{closeModal();location.reload();};
+MH.toRoom=()=>{closeModal();location.href=location.pathname;};
+MH.closeRoomAsk=()=>{closeModal();M={kind:'menu'};openModal('<h3>לסגור את החדר?</h3><p style="margin:0">המשחק ייסגר אצל כל השחקנים ולא יהיה אפשר לחזור אליו.</p><div class="brow"><button class="ghost2" data-do="mclose">ביטול</button><button class="primary" style="background:#c4161c" data-do="closeRoomNow">סגור חדר</button></div>');};
+MH.closeRoomNow=async()=>{closeModal();const ok=await closeRoom(MP.code);if(!ok)setNote('לא הצלחתי לסגור את החדר');};
 $('#newGame').onclick=()=>location.reload();
 
 /* ================= UI: room & lobby ================= */
@@ -1930,7 +1944,7 @@ function ckTargets(t,mode,pi,p){
     if(G.ck.walls.length&&G.ck.walls.filter(v=>G.verts[v].owner===pi).length>=3)return;
     p.settle.forEach(i=>{if(G.verts[i].city&&!G.ck.walls.includes(i))t.v.add(i);});
   }else if(mode==='recruit'){
-    if(G.ck.kn.filter(k=>k.o===pi&&k.l===1).length<2)recruitTargets(pi).forEach(i=>t.v.add(i));
+    if(G.ck.tl||G.ck.kn.filter(k=>k.o===pi&&k.l===1).length<2)recruitTargets(pi).forEach(i=>t.v.add(i));
   }else if(mode==='kmove'){
     const k=kAt(G.ck.ks);if(k&&k.o===pi){const r=knReach(k);r.empty.forEach(i=>t.v.add(i));r.disp.forEach(i=>t.v.add(i));}
   }
@@ -1967,7 +1981,7 @@ function barbAttack(){
   }else{
     const mx=Math.max(...str),w=str.map((s,i)=>i).filter(i=>str[i]===mx);
     if(mx>0&&w.length===1){G.players[w[0]].vpt=(G.players[w[0]].vpt||0)+1;log(`${G.players[w[0]].name} קיבל נקודת ניצחון על ההגנה`);}
-    else log('ההגנה הצליחה, אין מנצח יחיד');
+    else{log('ההגנה הצליחה, תיקו: כל השחקנים בתיקו שולפים קלף התקדמות');if(mx>0){const n=G.players.length;G.askq=G.askq||[];for(let k=0;k<n;k++){const i=(G.turn+k)%n;if(str[i]===mx)G.askq.push({pi:i,k:'tie'});}}}
   }
   setKnightsInactive();
 }
@@ -2038,13 +2052,8 @@ function knAction(a){
 function knMoveTo(w){
   const k=kAt(G.ck.ks),o=G.ck.kn.find(x=>x.v===w);
   if(!k)return;
-  if(o){
-    k.v=w;
-    const r=knReach({...o,v:w});
-    const dest=[...r.empty][0];
-    if(dest===undefined){G.ck.kn=G.ck.kn.filter(x=>x!==o);log('אביר נדחף והוסר מהלוח');}
-    else{o.v=dest;log('אביר נדחף ממקומו');}
-  }else k.v=w;
+  if(o){k.v=w;displaceKnight(o,w);}
+  else k.v=w;
   k.a=false;
   log(`${G.players[k.o].name} הזיז אביר`);
 }
@@ -2196,7 +2205,7 @@ function ckDraw(){
     if(!id)continue;
     if(PVP.includes(id)){p.vpc=(p.vpc||0)+1;log(`${p.name} שלף קלף נקודה: ${PC[id][1]}`);}
     else{p.prog.push(id);log(`${p.name} שלף קלף התקדמות`);}
-    if(pi!==G.turn)ckTrimProg(p);
+    if(pi!==G.turn&&p.prog.length>4&&!(G.askq=G.askq||[]).some(a=>a.pi===pi&&a.k==='ptrim'))G.askq.push({pi,k:'ptrim'});
   }
 }
 function ckTrimProg(p){
@@ -2218,6 +2227,12 @@ function pickList(title,items,cb){
   openModal(`<h3>${title}</h3><div class="opts">${items.map(([v,l])=>`<button class="opt" data-do="pk" data-v="${v}">${l}</button>`).join('')}</div><button class="ghost2" data-do="mclose">ביטול</button>`);
 }
 MH.pk=d=>{const cb=M.cb;closeModal();cb(d.v);};
+MH.spyTake=d=>{
+  const p=G.players[G.turn],q=G.players[+d.v],j=+d.j;closeModal();
+  useProg('espionage');
+  if(j>=0&&q.prog[j]){const cd=q.prog.splice(j,1)[0];p.prog.push(cd);log(`${p.name} לקח קלף התקדמות מ${q.name} (ריגול)`);}
+  render();
+};
 const RESL=r=>RK.map(x=>[x,RES[x]]),COML=()=>CK3.map(x=>[x,RES[x]]);
 function openProg(id){
   if(M)return;
@@ -2269,14 +2284,24 @@ function playProg(id){
       if(n){FX.fromBank(pi,{[t]:n});p.res[t]+=n;G.bank[t]-=n;}
       done();break;}
     case 'fleet':pickList('איזה משאב או סחורה ב-2:1?',[...RESL(),...COML()],r=>{p.fleet=r;done();});break;
-    case 'rmono':pickList('איזה משאב?',RESL(),r=>{others().forEach(i=>takeRandom(i,pi,0)||0);others().forEach(i=>{const q=G.players[i],k=Math.min(2,q.res[r]);if(k){FX.move(i,pi,r,k);q.res[r]-=k;p.res[r]+=k;}});done();});break;
+    case 'rmono':pickList('איזה משאב?',RESL(),r=>{others().forEach(i=>{const q=G.players[i],k=Math.min(2,q.res[r]);if(k){FX.move(i,pi,r,k);q.res[r]-=k;p.res[r]+=k;}});done();});break;
     case 'tmono':pickList('איזו סחורה?',COML(),r=>{others().forEach(i=>{const q=G.players[i];if(q.res[r]>0){FX.move(i,pi,r,1);q.res[r]--;p.res[r]++;}});done();});break;
-    case 'harbor':pickList('איזה משאב להציע?',RESL().filter(x=>p.res[x[0]]>0),r=>{
-      others().forEach(i=>{
-        const q=G.players[i];if(p.res[r]<1)return;
-        const c=CK3.slice().sort((a,b)=>q.res[b]-q.res[a])[0];
-        if(q.res[c]>0){FX.move(pi,i,r,1);FX.move(i,pi,c,1);p.res[r]--;q.res[r]++;q.res[c]--;p.res[c]++;}
-      });done();});break;
+    case 'harbor':{
+      const tg=others().filter(i=>CK3.some(c=>G.players[i].res[c]>0)),offers=[],left={...p.res};
+      const step=k=>{
+        if(k>=tg.length||!RK.some(r=>left[r]>0)){
+          useProg(id);
+          (G.askq=G.askq||[]);offers.forEach(([i,r])=>G.askq.push({pi:i,k:'harb',by:pi,r}));
+          if(!offers.length)setNote('לא הוצעו החלפות');
+          render();return;
+        }
+        const i=tg[k];
+        M={kind:'menu'};
+        openModal(`<h3>נמל מסחרי: מה להציע ל${esc(G.players[i].name)}?</h3><p style="margin:0">תן משאב אחד, והוא יבחר סחורה אחת לתת לך</p><div class="opts">${RK.filter(r=>left[r]>0).map(r=>`<button class="opt" data-do="harbPick" data-r="${r}">${miniHTML(r)} ${RES[r]}</button>`).join('')}</div><button class="ghost2" data-do="harbPick" data-r="">דלג על ${esc(G.players[i].name)}</button>`);
+        MH.harbPick=d=>{closeModal();if(d.r){left[d.r]--;offers.push([i,d.r]);}step(k+1);};
+      };
+      if(!tg.length){setNote('לאף יריב אין סחורות');return;}
+      step(0);break;}
     case 'guild':{
       const my=vp(pi,false),c=others().filter(i=>vp(i,false)>my&&total(G.players[i])>0);
       if(!c.length){setNote('אין שחקן עם יותר נקודות ועם קלפים');return;}
@@ -2293,9 +2318,9 @@ function playProg(id){
       const c=others().filter(i=>G.players[i].prog.length>0);
       if(!c.length){setNote('לאף אחד אין קלפי התקדמות');return;}
       pickList('ממי לגנוב?',c.map(i=>[i,esc(G.players[i].name)]),v=>{
-        const q=G.players[+v],j=Math.floor(Math.random()*q.prog.length),cd=q.prog.splice(j,1)[0];p.prog.push(cd);
-        log(`${p.name} גנב קלף התקדמות מ${q.name}`);
-        useProg(id);render();
+        const q=G.players[+v];
+        M={kind:'menu'};
+        openModal(`<h3>ריגול: הקלפים של ${esc(q.name)}</h3><p style="margin:0">בחר קלף אחד לקחת (או אל תיקח)</p><div class="opts">${q.prog.map((cd,j)=>`<button class="opt" data-do="spyTake" data-v="${+v}" data-j="${j}" style="background:${TRCOL[PC[cd][0]]};color:#fff">${PC[cd][1]}</button>`).join('')}</div><button class="ghost2" data-do="spyTake" data-v="${+v}" data-j="-1">לא לקחת כלום</button>`);
       });break;}
     case 'encourage':G.ck.kn.forEach(k=>{if(k.o===pi){k.a=true;k.n=true;}});done();break;
     case 'taxation':
@@ -2305,11 +2330,8 @@ function playProg(id){
       const c=others().filter(i=>G.ck.kn.some(k=>k.o===i));
       if(!c.length){setNote('אין אבירים ליריבים');return;}
       pickList('את מי לבגוד?',c.map(i=>[i,esc(G.players[i].name)]),v=>{
-        const ks=G.ck.kn.filter(k=>k.o===+v).sort((a,b)=>a.l-b.l),k=ks[0];
-        G.ck.kn=G.ck.kn.filter(x=>x!==k);
-        let l=k.l;while(l>0&&G.ck.kn.filter(x=>x.o===pi&&x.l===l).length>=2)l--;
         useProg(id);
-        if(l>0&&recruitTargets(pi).size){G.ck.tl=l;G.ck.ta=k.a;G.mode='recruit';sel=null;log(`${G.players[+v].name} איבד אביר לבגידה`);}
+        (G.askq=G.askq||[]).push({pi:+v,k:'ktr',by:pi});
         render();
       });break;}
     case 'wedding':case 'sabotage':{
@@ -2330,6 +2352,85 @@ MH.guildOk=()=>{
   log(`${p.name} לקח ${M.cap} קלפים מ${q.name} (דמי גילדה)`);
   closeModal();useProg('guild');render();
 };
+/* ===== pending choices of other players (ask queue) ===== */
+function displaceKnight(o,w){
+  const r=knReach({...o,v:w}),opts=[...r.empty];
+  if(!opts.length){G.ck.kn=G.ck.kn.filter(x=>x!==o);log(`האביר של ${G.players[o.o].name} נדחף ולא היה לו לאן לזוז, הוא הוסר מהלוח`);return;}
+  if(opts.length===1){o.v=opts[0];log(`האביר של ${G.players[o.o].name} נדחף ממקומו`);return;}
+  G.ck.kn=G.ck.kn.filter(x=>x!==o);
+  (G.askq=G.askq||[]).push({pi:o.o,k:'kdisp',kn:o,opts});
+  log(`האביר של ${G.players[o.o].name} נדחף, הוא בוחר לאן להזיז אותו`);
+}
+function askSync(){
+  if(!G||!G.askq)return;
+  if(G.phase==='main'&&G.askq.length){G.phase='ask';}
+  if(G.phase==='ask'){
+    if(!G.askq.length){G.phase='main';G.mode=null;sel=null;}
+    else{const a=G.askq[0],want=a.k==='kdisp'?'kdisp':a.k==='ktr'?'ktr':null;if(G.mode!==want){G.mode=want;sel=null;}}
+  }
+  if(G.phase==='main'&&G.ck&&G.ck.tl&&!G.mode){if(recruitTargets(G.turn).size){G.mode='recruit';sel=null;}else{G.ck.tl=null;setNote('אין מקום להציב אביר');}}
+}
+function askDone(){const a=G.askq.shift();closeModal();sel=null;G.mode=null;if(a&&a.end){askSync();if(G.phase==='main'){endTurn();return;}}if(checkWin())return;render();}
+function askBoard(v){
+  const a=G.askq[0];if(!a)return;
+  if(a.k==='kdisp'){if(!a.opts.includes(v))return;const o=a.kn;o.v=v;G.ck.kn.push(o);log(`${G.players[a.pi].name} הזיז את האביר שנדחף`);askDone();return;}
+  if(a.k==='ktr'){
+    const k=G.ck.kn.find(x=>x.v===v&&x.o===a.pi);if(!k)return;
+    G.ck.kn=G.ck.kn.filter(x=>x!==k);
+    const by=a.by;let l=k.l;while(l>0&&G.ck.kn.filter(x=>x.o===by&&x.l===l).length>=2)l--;
+    log(`${G.players[a.pi].name} הסיר אביר בגלל בגידה`);
+    if(l>0&&recruitTargets(by).size){G.ck.tl=l;G.ck.ta=k.a;}
+    askDone();return;
+  }
+}
+function askOpen(){
+  if(!G||G.phase!=='ask'||M||!mine())return;
+  const a=G.askq[0];if(!a)return;
+  const p=G.players[a.pi];
+  if(a.k==='ptrim'){
+    if(p.prog.length<=4){askDone();return;}
+    M={kind:'ask'};
+    openModal(`<h3>${esc(p.name)}: יש לך ${p.prog.length} קלפי התקדמות</h3><p style="margin:0">מותר להחזיק עד 4. בחר קלף לזרוק (נשארו ${p.prog.length-4}):</p><div class="opts">${p.prog.map((cd,j)=>`<button class="opt" data-do="askTrim" data-j="${j}" style="background:${TRCOL[PC[cd][0]]};color:#fff">${PC[cd][1]}</button>`).join('')}</div>`);
+  }else if(a.k==='tie'){
+    M={kind:'ask'};
+    openModal(`<h3>${esc(p.name)}: תיקו בהגנה על קטאן</h3><p style="margin:0">בחר מאיזו ערימה לשלוף קלף התקדמות:</p><div class="opts">${TRACKS.map(([k,l])=>`<button class="opt" data-do="askTie" data-t="${k}" style="background:${TRCOL[k]};color:#fff" ${G.ck.deck[k].length?'':'disabled'}>${l}</button>`).join('')}</div>${TRACKS.every(([k])=>!G.ck.deck[k].length)?'<button class="ghost2" data-do="askTie" data-t="">אין קלפים, המשך</button>':''}`);
+  }else if(a.k==='harb'){
+    const q=G.players[a.by],cs=CK3.filter(c=>p.res[c]>0);
+    if(!cs.length||q.res[a.r]<1){log(`${q.name} לקח בחזרה את ה${RES[a.r]}`);askDone();return;}
+    M={kind:'ask'};
+    openModal(`<h3>נמל מסחרי</h3><p style="margin:0">${esc(q.name)} נותן לך ${miniHTML(a.r)} ${RES[a.r]}. בחר סחורה אחת לתת לו:</p><div class="opts">${cs.map(c=>`<button class="opt" data-do="askHarb" data-c="${c}">${miniHTML(c)} ${RES[c]} (${p.res[c]})</button>`).join('')}</div>`);
+  }
+}
+MH.askTrim=d=>{
+  const a=G.askq[0];if(!a||a.k!=='ptrim'||!mine())return;
+  const p=G.players[a.pi],j=+d.j;if(!p.prog[j])return;
+  const id=p.prog.splice(j,1)[0];G.ck.deck[PC[id][0]].push(id);log(`${p.name} זרק קלף התקדמות`);
+  closeModal();
+  if(p.prog.length>4){render();return;}
+  askDone();
+};
+MH.askTie=d=>{
+  const a=G.askq[0];if(!a||a.k!=='tie'||!mine())return;
+  const p=G.players[a.pi];
+  if(d.t){const id=G.ck.deck[d.t].shift();if(id){if(PVP.includes(id)){p.vpc=(p.vpc||0)+1;log(`${p.name} שלף קלף נקודה: ${PC[id][1]}`);}else{p.prog.push(id);log(`${p.name} שלף קלף התקדמות (${TRACKS.find(x=>x[0]===d.t)[1]})`);if(a.pi!==G.turn&&p.prog.length>4)G.askq.push({pi:a.pi,k:'ptrim'});}}}
+  askDone();
+};
+MH.askHarb=d=>{
+  const a=G.askq[0];if(!a||a.k!=='harb'||!mine())return;
+  const p=G.players[a.pi],q=G.players[a.by];
+  if(p.res[d.c]>0&&q.res[a.r]>0){FX.move(a.by,a.pi,a.r,1);FX.move(a.pi,a.by,d.c,1);q.res[a.r]--;p.res[a.r]++;p.res[d.c]--;q.res[d.c]++;log(`${p.name} נתן [[r:${d.c}]] וקיבל [[r:${a.r}]] (נמל מסחרי)`);}
+  askDone();
+};
+/* auto-resolve the current choice (used by automated tests) */
+function askAuto(){
+  const a=G.askq&&G.askq[0];if(!a)return;
+  if(a.k==='kdisp')return askBoard(a.opts[Math.floor(Math.random()*a.opts.length)]);
+  if(a.k==='ktr'){const ks=G.ck.kn.filter(k=>k.o===a.pi);if(!ks.length){askDone();return;}return askBoard(ks[0].v);}
+  if(a.k==='ptrim'){const p=G.players[a.pi];while(p.prog.length>4){const id=p.prog.pop();G.ck.deck[PC[id][0]].push(id);}askDone();return;}
+  if(a.k==='tie')return MH.askTie({t:TRACKS.map(t=>t[0]).find(k=>G.ck.deck[k].length)||''});
+  if(a.k==='harb'){const c=CK3.find(c=>G.players[a.pi].res[c]>0);if(!c){askDone();return;}return MH.askHarb({c});}
+  askDone();
+}
 /* targets & confirms for progress modes */
 function ckTargets2(t,mode,pi,p){
   if(mode==='inv'){G.hexes.forEach((h,i)=>{if(h.n&&![2,6,8,12].includes(h.n)&&G.ck.inv!==i)t.h.add(i);});}
@@ -2357,9 +2458,7 @@ function ckConfirm(mode,id,pi,p){
     return 'done';
   }
   if(mode==='intr'){
-    const o=kAt(id);const r=knReach({...o});const d=[...r.empty][0];
-    if(d===undefined){G.ck.kn=G.ck.kn.filter(x=>x!==o);log('אביר הוסר בתככים');}else{o.v=d;log('אביר נדחף בתככים');}
-    useProg('intrigue');G.mode=null;sel=null;return 'done';
+    const o=kAt(id);useProg('intrigue');displaceKnight(o,id);G.mode=null;sel=null;return 'done';
   }
 }
 function handProgHTML(p){
@@ -2598,7 +2697,7 @@ MH.goldOk=()=>{
 /* ================= Multiplayer (shared database) ================= */
 const MP={on:false,code:null,uid:null,seat:-1,order:[],last:'',t:null,db:null,seats:[],acc:{},name:'',started:false,host:false,room:null,ready:false};
 let applying=false;
-const actor=()=>G.phase==='discard'?G.discardQ[0]:G.phase==='gold'?(G.gq[0]?G.gq[0].pi:cur()):cur();
+const actor=()=>G.phase==='discard'?G.discardQ[0]:G.phase==='gold'?(G.gq[0]?G.gq[0].pi:cur()):G.phase==='ask'?(G.askq&&G.askq[0]?G.askq[0].pi:cur()):cur();
 const mine=()=>!MP.on||!G||MP.seat===actor();
 const viewSeat=()=>{if(MP.on)return MP.seat>=0?MP.seat:cur();const a=actor();return a==null?cur():a;};
 const accOf=i=>{const a=MP.acc[MP.order[i]];return a&&G.offer&&a.offer===G.offer.id?a.ok:undefined;};
@@ -2606,7 +2705,7 @@ function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n,h.isl==null?-1:h.isl]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
     players:G.players,bank:G.bank,deck:G.deck,robber:G.robber,seq:G.seq,step:G.step,stage:G.stage,last:G.last,phase:G.phase,turn:G.turn,turnNo:G.turnNo,
     dice:G.dice,mode:G.mode,afterRobber:G.afterRobber,discardQ:G.discardQ,devPlayed:G.devPlayed,bag:G.bag,lastSum:G.lastSum,freeRoads:G.freeRoads,
-    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart});
+    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,askq:G.askq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart});
 }
 function loadState(str){
   const o=JSON.parse(str);
@@ -2618,7 +2717,7 @@ function loadState(str){
   const portAt={};o.ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   G={hexes,verts,edges,ports:o.ports,portAt,deck:o.deck,robber:o.robber,seq:o.seq,step:o.step,stage:o.stage,last:o.last,players:o.players,bank:o.bank,
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
-    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart};
+    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,askq:o.askq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart};
 }
 function diffFX(o,n){
   if(!o||o.players.length!==n.players.length)return;
@@ -2690,6 +2789,7 @@ async function mpInit(){
     if(!MP.uid)throw 0;
     MP.ready=true;
   }catch(e){MP.ready=false;}
+  try{if(new URLSearchParams(location.search).get('closed')){homeErr('החדר נסגר');history.replaceState(null,'',location.pathname);}}catch(e){}
   if(MP.ready){startOpenWatch();try{const j=new URLSearchParams(location.search).get('join');if(j)setTimeout(()=>enterRoom(j),300);}catch(e){}}
   try{$('#myNameIn').value=localStorage.getItem('catanName')||'';}catch(e){}
   drawHome();
@@ -2716,6 +2816,7 @@ async function enterRoom(code){
   const snapR=await MP.db.doc('rooms/'+code).get();
   if(!snapR.exists){homeErr('החדר לא נמצא');return;}
   const d=snapR.data();
+  if(d.status==='closed'){homeErr('החדר הזה נסגר');if(savedCode()===code){saveCode('');$('#rejoin').hidden=true;}return;}
   if(d.status==='playing'&&!(d.order||[]).includes(MP.uid)){homeErr('המשחק כבר התחיל');return;}
   MP.name=($('#myNameIn').value.trim()||MP.name||'שחקן').slice(0,14);
   try{localStorage.setItem('catanName',MP.name);}catch(e){}
@@ -2746,6 +2847,7 @@ function applySettings(s){
 function onRoom(s){
   if(!s.exists)return;
   const d=s.data();MP.room=d;
+  if(d.status==='closed'){if(savedCode()===MP.code)saveCode('');location.href=location.pathname+'?closed=1';return;}
   if(d.status==='playing'&&d.state){
     if(!MP.started){
       MP.started=true;MP.order=d.order||[];MP.seat=MP.order.indexOf(MP.uid);
@@ -2762,6 +2864,8 @@ function drawMpLobby(){
   $('#mpSeats').innerHTML=sd.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]||'#888'};border:3px solid #fff"></span>${p.uid===MP.uid?`<input id="myName" value="${esc(p.name)}" maxlength="14" aria-label="השם שלי">`:`<b style="flex:1">${esc(p.name)}</b>`}<span class="ready">${p.uid===MP.room?.host?'מארח':'מוכן'}</span></div>`).join('');
   const ok=MP.host&&sd.length>=1&&sd.length<=6;
   $('#mpStart').hidden=!MP.host;
+  let cb=$('#mpCloseRoom');if(!cb){cb=document.createElement('button');cb.id='mpCloseRoom';cb.className='ghostbtn';cb.textContent='סגור את החדר';cb.onclick=()=>{if(cb.dataset.sure!=='1'){cb.dataset.sure='1';cb.textContent='לחץ שוב כדי לסגור';return;}closeRoom(MP.code);};$('#mpStart').after(cb);}
+  cb.hidden=!MP.host;
   $('#mpStart').disabled=!ok;
   $('#mpHint').textContent=MP.host?(sd.length<1?'ממתין לשחקנים':'אפשר להתחיל'):'ממתין שהמארח יתחיל את המשחק';
 }
@@ -2825,12 +2929,21 @@ function startOpenWatch(){
         if(r.host!==MP.uid&&r.created&&now-r.created<3*60*1000)notifyOpen(r);
       });
       OG.first=false;OG.err=false;
-      OG.list=q.docs.map(d=>({code:d.id,...d.data()})).filter(r=>r.created&&now-r.created<2*3600*1000&&r.host!==MP.uid).sort((a,b)=>b.created-a.created);
+      const all=q.docs.map(d=>({code:d.id,...d.data()}));
+      OG.list=all.filter(r=>r.created&&now-r.created<2*3600*1000&&r.host!==MP.uid).sort((a,b)=>b.created-a.created);
+      OG.mineL=all.filter(r=>r.host===MP.uid&&r.code!==MP.code);
+      OG.mineL.filter(r=>now-(r.created||0)>6*3600*1000).forEach(r=>closeRoom(r.code));
+      OG.mineL=OG.mineL.filter(r=>now-(r.created||0)<=6*3600*1000);
+      OG.mine=[...(OG.mineL||[]),...(OG.mineP||[])].sort((a,b)=>(b.at||b.created)-(a.at||a.created));
       drawOpen();
     },e=>{OG.err=true;drawOpen();});
     OG.unsub2=MP.db.collection('rooms').where('status','==','playing').onSnapshot(q=>{
       const now=Date.now();
-      OG.play=q.docs.map(d=>{const x=d.data();return {code:d.id,hostName:x.hostName,settings:x.settings,players:x.players,order:x.order,at:x.at||x.created};}).filter(r=>r.at&&now-r.at<3*3600*1000).sort((a,b)=>b.at-a.at);
+      const all=q.docs.map(d=>{const x=d.data();return {code:d.id,host:x.host,status:'playing',hostName:x.hostName,settings:x.settings,players:x.players,order:x.order,created:x.created,at:x.at||x.created};});
+      OG.play=all.filter(r=>r.at&&now-r.at<3*3600*1000).sort((a,b)=>b.at-a.at);
+      all.filter(r=>r.host===MP.uid&&now-r.at>24*3600*1000).forEach(r=>closeRoom(r.code));
+      OG.mineP=all.filter(r=>(r.order||[]).includes(MP.uid)&&now-r.at<=24*3600*1000);
+      OG.mine=[...(OG.mineL||[]),...(OG.mineP||[])].sort((a,b)=>(b.at||b.created)-(a.at||a.created));
       drawOpen();
     },e=>{});
   }catch(e){OG.err=true;}
@@ -2847,9 +2960,29 @@ async function enterSpectate(code){
 function drawOpen(){
   const el=$('#openGames');if(!el)return;
   const sup=window.Notification?(Notification.permission==='denied'?'denied':notifOn()?'on':'off'):'none';
-  const bell=sup==='none'?'':sup==='on'?'<button id="notifBtn" class="ghostbtn">🔔 התראות פעילות (לחץ לכיבוי)</button>':sup==='denied'?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.</p>':'<button id="notifBtn" class="ghostbtn">🔔 קבל התראה כשחבר פותח משחק</button>';
-  el.innerHTML=`<b>משחקים פתוחים</b>`+(OG.err?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">לא הצלחתי לטעון רשימת משחקים.</p>':OG.list.length?`<div style="display:grid;gap:8px;margin-top:8px">${OG.list.map(r=>`<button class="ogrow" data-og="${esc(r.code)}"><span><b>${esc(r.hostName||'חבר')}</b><small>${esc(modeLabel(r.settings))}${r.players&&r.players.length?' · '+(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''}</small></span><em>הצטרף</em></button>`).join('')}</div>`:'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">אין משחקים פתוחים כרגע.</p>')
-    +(OG.play&&OG.play.length?`<b style="display:block;margin-top:12px">משחקים שמשוחקים עכשיו</b><div style="display:grid;gap:8px;margin-top:8px">${OG.play.map(r=>{const me=(r.order||[]).includes(MP.uid);return `<button class="ogrow" ${me?`data-og="${esc(r.code)}"`:`data-spec="${esc(r.code)}"`}><span><b>${esc((r.players||[]).join(', ')||r.hostName||'משחק')}</b><small>${esc(modeLabel(r.settings))}</small></span><em class="${me?'':'sp'}">${me?'חזור':'👁 צפה'}</em></button>`;}).join('')}</div>`:'')+bell;
+  const bell=sup==='none'?'':sup==='on'?'<button id="notifBtn" class="ghostbtn">🔔 התראות בתוך האפליקציה פעילות (לחץ לכיבוי)</button>':sup==='denied'?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.</p>':'<button id="notifBtn" class="ghostbtn">🔔 קבל התראה כשחבר פותח משחק</button>';
+  const ntfy='<button id="ntfyBtn" class="ghostbtn">📲 התראות גם כשהאפליקציה סגורה</button>';
+  const row=(r,act,label,cls,close)=>`<div class="ogwrap"><button class="ogrow" ${act}><span><b>${esc(r.title)}</b><small>${esc(modeLabel(r.settings))}${r.sub?' · '+esc(r.sub):''}</small></span><em class="${cls||''}">${label}</em></button>${close?`<button class="ogx" data-close="${esc(r.code)}" aria-label="סגור חדר">✕</button>`:''}</div>`;
+  const mine=OG.mine||[],others=OG.list,play=(OG.play||[]).filter(r=>!(r.order||[]).includes(MP.uid));
+  const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?`לפני ${m} דק׳`:`לפני ${Math.round(m/60)} שע׳`;};
+  let h=`<b>משחקים פתוחים</b>`;
+  if(OG.err)h+='<p class="hint" style="margin:6px 0 0;color:#cfe0f3">לא הצלחתי לטעון רשימת משחקים.</p>';
+  else h+=others.length?`<div class="oglist">${others.map(r=>row({...r,title:r.hostName||'חבר',sub:r.players&&r.players.length?(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''},`data-og="${esc(r.code)}"`,'הצטרף')).join('')}</div>`:'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">אין משחקים פתוחים כרגע.</p>';
+  if(play.length)h+=`<b style="display:block;margin-top:12px">משחקים שמשוחקים עכשיו</b><div class="oglist">${play.map(r=>row({...r,title:(r.players||[]).join(', ')||r.hostName||'משחק'},`data-spec="${esc(r.code)}"`,'👁 צפה','sp',false)).join('')}</div>`;
+  if(mine.length)h+=`<b style="display:block;margin-top:12px">החדרים שלי</b><div class="oglist">${mine.map(r=>row({...r,title:r.status==='playing'?(r.players||[]).join(', '):'חדר בהמתנה ('+r.code+')',sub:ago(r.at||r.created)},`data-og="${esc(r.code)}"`,'חזור','',r.host===MP.uid)).join('')}</div>${mine.some(r=>r.host===MP.uid)?'<button id="closeAllBtn" class="ghostbtn" style="margin-top:8px">🗑 סגור את כל החדרים שפתחתי</button>':''}`;
+  el.innerHTML=h+bell+ntfy;
+}
+async function closeRoom(code){
+  try{await MP.db.doc('rooms/'+code).update({status:'closed',closedAt:Date.now()});return true;}catch(e){return false;}
+}
+function openNtfy(){
+  if(M)return;M={kind:'menu'};
+  const link='ntfy://ntfy.sh/'+NTFY_TOPIC;
+  openModal(`<h3>📲 התראות כשהאפליקציה סגורה</h3><p style="margin:0;line-height:1.5">דפדפן לא יכול להעיר אפליקציה סגורה בעצמו, אז משתמשים באפליקציה חינמית בשם <b>ntfy</b>. מתקינים פעם אחת, ומאז כל חדר חדש שנפתח שולח התראה לטלפון.</p>
+  <p style="margin:0"><b>1.</b> התקן את ntfy:</p><a class="primary" style="display:grid;place-items:center;text-decoration:none" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">פתח ב-Google Play</a>
+  <p style="margin:0"><b>2.</b> הירשם לערוץ של המשחק:</p><a class="primary" style="display:grid;place-items:center;text-decoration:none" href="${link}">הירשם לערוץ ב-ntfy</a>
+  <p class="hint" style="margin:0">אם הכפתור לא עובד: באפליקציית ntfy לוחצים + ומקלידים את שם הערוץ <b style="direction:ltr;display:inline-block">${NTFY_TOPIC}</b></p>
+  <button class="ghost2" data-do="mclose">סגור</button>`);
 }
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-og]');
@@ -2857,6 +2990,21 @@ document.addEventListener('click',async e=>{
   const sp=e.target.closest('[data-spec]');
   if(sp){enterSpectate(sp.dataset.spec);return;}
   if(e.target.closest('[data-spexit]')){location.href=location.pathname;return;}
+  if(e.target.id==='ntfyBtn'){openNtfy();return;}
+  const cx=e.target.closest('[data-close]');
+  if(cx){
+    if(cx.dataset.sure!=='1'){cx.dataset.sure='1';cx.textContent='בטוח?';setTimeout(()=>{if(cx.isConnected){cx.dataset.sure='';cx.textContent='✕';}},3000);return;}
+    cx.disabled=true;const ok=await closeRoom(cx.dataset.close);if(!ok)homeErr('לא הצלחתי לסגור את החדר');
+    if(savedCode()===cx.dataset.close){saveCode('');$('#rejoin').hidden=true;}
+    return;
+  }
+  if(e.target.id==='closeAllBtn'){
+    const b=e.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='לחץ שוב כדי לסגור את כל החדרים שלך';return;}
+    b.disabled=true;const ls=(OG.mine||[]).filter(r=>r.host===MP.uid);
+    for(const r of ls)await closeRoom(r.code);
+    if(ls.some(r=>r.code===savedCode())){saveCode('');$('#rejoin').hidden=true;}
+    return;
+  }
   if(e.target.id==='notifBtn'){
     try{
       if(notifOn()){localStorage.setItem('catanNotif','0');}
@@ -2912,10 +3060,13 @@ function vmNext(){
   if(VM.mute){VM.queue=[];return;}
   const m=VM.queue.shift();VM.playing=true;
   const a=new Audio('data:'+(m.mime||'audio/webm')+';base64,'+m.d);
-  const fin=()=>{VM.playing=false;VM.cur=null;vmMark(m,false);const b=document.querySelector('.vmb');if(b)b.hidden=true;vmNext();};
-  a.onended=fin;a.onerror=fin;VM.cur=a;
+  let done=false;
+  const fin=()=>{if(done)return;done=true;VM.curFin=null;clearTimeout(wd);try{a.pause();}catch(e){}VM.playing=false;VM.cur=null;vmMark(m,false);const b=document.querySelector('.vmb');if(b)b.hidden=true;vmNext();};
+  const wd=setTimeout(fin,Math.min(VM_MAX,m.dur||VM_MAX)+3000);
+  VM.curFin=fin;a.onended=fin;a.onerror=fin;a.onstalled=()=>setTimeout(()=>{if(a.paused||a.readyState<2)fin();},2500);VM.cur=a;
   vmBubble(m.name);vmMark(m,true);
   a.play().catch(()=>{
+    if(done)return;done=true;clearTimeout(wd);
     VM.playing=false;VM.cur=null;vmMark(m,false);
     const t=toast(`<span>🎤 הודעה קולית מ${esc(m.name||'שחקן')}</span><button class="vmplay">▶ השמע</button><button class="tx">✕</button>`);
     t.querySelector('.vmplay').onclick=()=>{t.remove();VM.queue.unshift(m);vmNext();};
@@ -2938,7 +3089,7 @@ async function vmStart(){
   VM.rec.ondataavailable=e=>{if(e.data&&e.data.size)VM.chunks.push(e.data);};
   VM.rec.onstop=vmSend;
   VM.rec.start();
-  if(VM.cur){try{VM.cur.pause();}catch(e){}}
+  if(VM.curFin){const q=VM.queue;VM.queue=[];VM.curFin();VM.queue=q;}
   VM.timer=setInterval(()=>{const l=Math.ceil((VM_MAX-(Date.now()-VM.t0))/1000);document.querySelectorAll('.pttb').forEach(b=>b.dataset.t=l);if(Date.now()-VM.t0>=VM_MAX)vmStop();},250);
   vmBtns();
 }
@@ -2953,7 +3104,7 @@ function vmIdle(){
   VM.idle=setTimeout(()=>{if(!VM.rec&&VM.stream){VM.stream.getTracks().forEach(t=>t.stop());VM.stream=null;}},20000);
 }
 function vmSend(){
-  const rec=VM.rec;VM.rec=null;vmBtns();vmIdle();
+  const rec=VM.rec;VM.rec=null;vmBtns();vmIdle();setTimeout(vmNext,200);
   if(!rec||VM.dur<400||!VM.chunks.length){if(VM.dur<400)setNote('החזק את הכפתור כדי להקליט');return;}
   const blob=new Blob(VM.chunks,{type:rec.mimeType||'audio/webm'});
   if(blob.size>700000){setNote('ההקלטה ארוכה מדי');return;}
@@ -2976,7 +3127,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('.pttb'))e.preve
 document.addEventListener('click',e=>{
   const m=e.target.closest('.pttm');if(!m)return;
   VM.mute=!VM.mute;try{localStorage.setItem('catanVmMute',VM.mute?'1':'0');}catch(x){}
-  if(VM.mute){VM.queue=[];if(VM.cur){try{VM.cur.pause();}catch(x){}VM.playing=false;VM.cur=null;vmMark(null,false);const b=document.querySelector('.vmb');if(b)b.hidden=true;}}
+  if(VM.mute){VM.queue=[];if(VM.curFin)VM.curFin();}
   vmBtns();setNote(VM.mute?'הודעות קוליות מושתקות':'הודעות קוליות יושמעו אוטומטית');
 });
 
