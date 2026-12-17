@@ -534,7 +534,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -3858,9 +3858,14 @@ document.addEventListener('click',e=>{
    One speaker at a time, up to 30s, the lock expires on its own after 35s. Free STUN only, no relay server,
    so on some cellular networks a player may not connect; the recorded voice message stays as a backup. */
 const WT_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
-const WT_MAX=30000,WT_TTL=35000,WT_BEAT=60000,WT_STALE=150000,WT_RETRY=8000,WT_TRIES=4,WT_GATHER=1500,WT_SOON=300,WT_WAIT=20000;
+/* relay server (TURN) for players on different networks, e.g. cellular (v2.7). A small Cloudflare Worker (turn-worker/)
+   hands out credentials that expire after a few hours; the TURN key itself stays in Cloudflare. Empty = no relay,
+   direct connections only. If the Worker doesn't answer, the walkie-talkie still connects directly. */
+const WT_TURN='';
+const WT_MAX=30000,WT_TTL=35000,WT_BEAT=60000,WT_STALE=150000,WT_RETRY=8000,WT_TRIES=4,WT_GATHER=1500,WT_SOON=300,WT_WAIT=20000,WT_GATHER_TURN=3000,WT_ICE_WAIT=3000;
 const WT={code:null,sid:'',peers:{},pres:{},seen:{},floor:null,floorAt:0,floorT:null,unsubs:[],beat:null,
-  want:false,talking:false,seq:0,timer:null,t0:0,audios:{},needTap:false,tapNoted:false,hidAt:0};
+  want:false,talking:false,seq:0,timer:null,t0:0,audios:{},needTap:false,tapNoted:false,hidAt:0,
+  turn:WT_TURN,ice:null,iceExp:0,iceFail:0,iceP:null,icePend:false};
 function wtOn(){return !!(MP.on&&!MP.spect&&MP.code&&MP.uid&&MP.db&&window.RTCPeerConnection);}
 function wtRef(id){return MP.db.doc(`rooms/${WT.code}/ptt/${id}`);}
 function wtName(uid){
@@ -3871,6 +3876,27 @@ function wtName(uid){
 }
 function wtState(p){return p&&p.pc?(p.pc.connectionState||p.pc.iceConnectionState||'new'):'none';}
 function wtUp(p){const s=wtState(p);return s==='connected'||s==='completed';}
+/* get relay credentials from the Worker, at most WT_ICE_WAIT; on any failure keep direct connections only */
+function wtIceLoad(){
+  if(!WT.turn||WT.icePend)return WT.iceP;
+  if(WT.ice&&WT.iceExp-Date.now()>1800e3)return WT.iceP;
+  if(Date.now()-WT.iceFail<60e3)return WT.iceP;
+  WT.icePend=true;
+  const ctl=window.AbortController?new AbortController():null;
+  const load=(async()=>{
+    const u=window.firebase&&firebase.auth&&firebase.auth().currentUser;if(!u)throw new Error('sign-in');
+    const tok=await u.getIdToken();
+    const r=await fetch(WT.turn.replace(/\/$/,'')+'/ice',{headers:{Authorization:'Bearer '+tok},signal:ctl&&ctl.signal,cache:'no-store'});
+    if(!r.ok)throw new Error('turn '+r.status);
+    const d=await r.json(),relay=(d.iceServers||[]).filter(x=>x&&x.urls&&x.username&&x.credential);
+    if(!relay.length)throw new Error('empty');
+    WT.ice=WT_ICE.concat(relay);WT.iceExp=Date.now()+Math.max(600,+d.ttl||3600)*1000;
+  })();
+  const stop=new Promise((res,rej)=>setTimeout(()=>{if(ctl)ctl.abort();rej(new Error('slow'));},WT_ICE_WAIT));
+  WT.iceP=Promise.race([load,stop]).catch(()=>{WT.iceFail=Date.now();if(WT.iceExp<Date.now())WT.ice=null;}).finally(()=>{WT.icePend=false;});
+  return WT.iceP;
+}
+function wtRelay(){return !!(WT.ice&&WT.iceExp>Date.now());}
 /* still setting up: no call yet, or a call that started recently and hasn't failed */
 function wtWait(u){
   const p=WT.peers[u];if(!WT.pres[u])return false;
@@ -3885,7 +3911,7 @@ function wtSync(){
 function wtJoin(code){
   WT.code=code;WT.sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   WT.peers={};WT.pres={};WT.seen={};WT.floor=null;WT.floorAt=0;WT.unsubs=[];
-  wtBeat();clearInterval(WT.beat);WT.beat=setInterval(wtBeat,WT_BEAT);
+  wtIceLoad();wtBeat();clearInterval(WT.beat);WT.beat=setInterval(wtBeat,WT_BEAT);
   const err=()=>{};
   try{
     WT.unsubs.push(MP.db.collection(`rooms/${code}/ptt`).where('k','==','p').onSnapshot(q=>{
@@ -3937,6 +3963,8 @@ function wtClose(u){const p=WT.peers[u];delete WT.peers[u];if(p&&p.pc){try{p.pc.
 /* the player with the smaller id makes the call; the other answers. A failed call is retried a few times. */
 function wtMesh(){
   if(!WT.code)return;
+  if(WT.icePend){if(!WT.iceWaitMesh){WT.iceWaitMesh=true;WT.iceP.then(()=>{WT.iceWaitMesh=false;wtMesh();});}return;}
+  if(WT.turn&&WT.ice&&WT.iceExp-Date.now()<1800e3)wtIceLoad();
   Object.keys(WT.peers).forEach(u=>{const p=WT.peers[u];if(!WT.pres[u]&&!(p&&Date.now()-p.at<WT_RETRY))wtClose(u);});
   Object.entries(WT.pres).forEach(([u,pr])=>{
     if(!(MP.uid<u))return;
@@ -3949,7 +3977,7 @@ function wtMesh(){
 /* the caller adds the audio line; the answerer uses the one that arrives with the call (wtAudioLine) */
 function wtNewPc(u,rsid,n,tries,answer){
   wtClose(u);
-  const pc=new RTCPeerConnection({iceServers:WT_ICE});
+  const pc=new RTCPeerConnection({iceServers:wtRelay()?WT.ice:WT_ICE});
   const p={pc,sender:null,rsid,n,tries:tries||0,at:Date.now()};
   WT.peers[u]=p;
   if(!answer)wtAudioLine(p,pc.addTransceiver('audio',{direction:'sendrecv'}));
@@ -3969,12 +3997,13 @@ function wtAudioLine(p,tr){
 function wtGather(pc){
   return new Promise(res=>{
     if(pc.iceGatheringState==='complete')return res();
-    let t=setTimeout(res,WT_GATHER),soon=false;
+    const turn=wtRelay();
+    let t=setTimeout(res,turn?WT_GATHER_TURN:WT_GATHER),soon=false;
     const done=()=>{clearTimeout(t);res();};
     pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')done();});
     pc.addEventListener('icecandidate',e=>{
       if(!e.candidate){done();return;}
-      if(!soon&&/ typ (srflx|relay)/.test(e.candidate.candidate||'')){soon=true;clearTimeout(t);t=setTimeout(res,WT_SOON);}
+      if(!soon&&(turn?/ typ relay/:/ typ (srflx|relay)/).test(e.candidate.candidate||'')){soon=true;clearTimeout(t);t=setTimeout(res,WT_SOON);}
     });
   });
 }
@@ -3995,6 +4024,8 @@ async function wtSignal(d){
   const key=d.sid+':'+d.n+':'+d.typ;if(WT.seen[u]===key)return;WT.seen[u]=key;
   if(d.typ==='offer'){
     if(MP.uid<u)return; // I'm the one who calls this player
+    if(WT.icePend)await WT.iceP;
+    if(WT.seen[u]!==key)return;
     const p=wtNewPc(u,String(d.sid),d.n,0,true);
     try{
       await p.pc.setRemoteDescription({type:'offer',sdp:String(d.sdp)});
