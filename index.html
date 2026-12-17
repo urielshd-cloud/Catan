@@ -495,7 +495,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='1.3';
+const APP_VERSION='1.7';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -998,6 +998,7 @@ function moveRobber(hi){
   if(G.sf&&G.hexes[hi].t==='sea'){
     G.pirate=hi;log(`${G.players[G.turn].name} הזיז את שודד הים`);
     const vs=pirateVictims(hi);
+    whyNoChoice(pirateNear(hi),vs);
     if(!vs.length)finishRobber();
     else if(vs.length===1)steal(vs[0]);
     else{closeModal();G.stv=vs;stealOpen();render();}
@@ -1007,7 +1008,9 @@ function moveRobber(hi){
   if(G.ck&&G.ck.tax){G.ck.tax=false;const cp0=G.turn;[...new Set(G.hexes[hi].v.map(v=>G.verts[v].owner).filter(o=>o>=0&&o!==cp0))].forEach(o=>takeRandom(o,cp0,1));log('מיסוי: נגנבו קלפים');finishRobber();return;}
   const cp=G.players[G.turn];
   log(`${cp.name} הזיז את השודד`);
-  const victims=[...new Set(G.hexes[hi].v.map(v=>G.verts[v].owner).filter(o=>o>=0&&o!==G.turn&&total(G.players[o])>0))];
+  const near=[...new Set(G.hexes[hi].v.map(v=>G.verts[v].owner).filter(o=>o>=0&&o!==G.turn))];
+  const victims=near.filter(o=>total(G.players[o])>0);
+  whyNoChoice(near,victims);
   if(victims.length===0)finishRobber();
   else if(victims.length===1)steal(victims[0]);
   else{closeModal();G.stv=victims;stealOpen();render();}
@@ -1018,17 +1021,41 @@ function stealOpen(){
   openModal(`<h3>ממי לגנוב?</h3><div class="opts">${G.stv.map(i=>`<button class="opt" data-do="stealFrom" data-i="${i}">${esc(G.players[i].name)}</button>`).join('')}</div>`);
 }
 MH.stealFrom=d=>{const i=+d.i;if(Array.isArray(G.stv)&&G.stv.length&&!G.stv.includes(i))return;steal(i);};
+/* the robber touches players, but only some can be robbed: say so, so an automatic pick doesn't look like a skipped choice */
+function whyNoChoice(near,victims){
+  if(near.length>=2&&victims.length===1)log(`רק ל${G.players[victims[0]].name} יש קלפים מבין השחקנים ליד השודד, אז הגניבה ממנו`);
+  else if(near.length&&!victims.length)log('לשחקנים ליד השודד אין קלפים, אין ממי לגנוב');
+}
 function steal(vi){
   G.stv=null;
-  const v=G.players[vi], cp=G.players[G.turn];
+  const ti=G.turn, v=G.players[vi], cp=G.players[ti];
   const cards=[];HK().forEach(r=>{for(let k=0;k<v.res[r];k++)cards.push(r);});
   if(cards.length){
     const r=cards[Math.floor(Math.random()*cards.length)];
-    FX.move(vi,G.turn,r,1);v.res[r]--;cp.res[r]++;
-    log(`${cp.name} גנב קלף מ${v.name}`);
+    const see=[ti,vi].includes(meSeat());
+    FX.move(vi,ti,see?r:'unk',1);v.res[r]--;cp.res[r]++;
+    const id=STL.id();STL.put(id,{a:ti,b:vi,r});
+    // the line everyone sees says only "a card"; the hidden tag lets the thief and the victim see which one (older versions show nothing for it)
+    log(`${cp.name} גנב קלף מ${v.name}[[r:st_${ti}_${vi}_${id}]]`);
+    if(meSeat()===ti&&mine())note=`גנבת ${RES[r]} מ${v.name}`,clearTimeout(noteTimer),noteTimer=setTimeout(()=>{note='';render();},3500);
   }
   closeModal();
   finishRobber();
+}
+/* which card was stolen: kept only on the thief's and the victim's own devices, never written to the room */
+const STL={
+  m:(()=>{try{return JSON.parse(localStorage.getItem('catanSteal')||'{}')||{};}catch(e){return {};}})(),
+  id(){return Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,6);},
+  get(id){const s=this.m[id];return s&&typeof s.r==='string'&&RES[s.r]?s:null;},
+  put(id,o){this.m[id]={a:o.a,b:o.b,r:o.r,t:Date.now()};const ks=Object.keys(this.m).sort((x,y)=>this.m[y].t-this.m[x].t);ks.slice(80).forEach(k=>delete this.m[k]);try{localStorage.setItem('catanSteal',JSON.stringify(this.m));}catch(e){}}
+};
+const STEAL_RE=/\[\[r:st_(\d+)_(\d+)_([a-z0-9]+)\]\]/g;
+function stealTags(lines){const out=[];(lines||[]).forEach(t=>{String(t).replace(STEAL_RE,(m,a,b,id)=>{out.push({a:+a,b:+b,id});return m;});});return out;}
+/* steals that came in a remote update and weren't in the old state */
+function newSteals(o,n){if(!o||!n)return [];const seen=new Set(stealTags(o.log).map(x=>x.id));return stealTags(n.log).filter(x=>!seen.has(x.id));}
+function logHTML(t){
+  return esc(t).replace(STEAL_RE,(m,a,b,id)=>{const s=STL.get(id),me=meSeat();return s&&(me===+a||me===+b)?`: ${miniHTML(s.r)} ${RES[s.r]}`:'';})
+    .replace(/\[\[r:(\w+)\]\]/g,(m,k)=>BG[k]?miniHTML(k):'');
 }
 function finishRobber(){G.stv=null;G.phase=G.afterRobber;G.mode=null;sel=null;render();}
 
@@ -1254,7 +1281,7 @@ function helpHTML(){
 <details><summary>תחילת המשחק</summary><p>כל שחקן מניח יישוב וכביש, ובסיבוב השני הסדר מתהפך. היישוב השני נותן משאב אחד מכל אריח שהוא נוגע בו.</p></details>
 <details><summary>תור</summary><ul><li>מגלגלים קוביות. כל אריח עם המספר שיצא מייצר משאב לכל יישוב שנוגע בו (עיר מקבלת 2).</li><li>אחר כך אפשר לבנות, לסחור ולשחק קלף פיתוח אחד, בכל סדר.</li><li>מסיימים בכפתור ⏩.</li></ul></details>
 <details><summary>מחירים</summary><ul><li>כביש: ${c(COST.road)}</li><li>יישוב (נקודה 1): ${c(COST.settle)}</li><li>עיר (2 נקודות, משדרגים יישוב): ${c(COST.city)}</li><li>קלף פיתוח: ${c(COST.dev)}</li></ul><p>יישוב חדש חייב להיות מחובר לכביש שלך ובמרחק של שתי צלעות לפחות מכל יישוב אחר.</p></details>
-<details><summary>7 והשודד</summary><ul><li>כשיוצא 7 אף אחד לא מקבל משאבים. מי שמחזיק יותר מהמגבלה של החדר (בבסיס 7) זורק חצי מהקלפים.</li><li>מי שגלגל מזיז את השודד לאריח אחר. האריח הזה לא מייצר, והשחקן גונב קלף אקראי ממישהו שנוגע בו.</li><li>שודד ידידותי (אם הופעל): השודד לא פוגע בשחקן עם פחות מ־3 נקודות גלויות. אם אין אריח חוקי, אפשר להחזיר אותו למדבר.</li></ul></details>
+<details><summary>7 והשודד</summary><ul><li>כשיוצא 7 אף אחד לא מקבל משאבים. מי שמחזיק יותר מהמגבלה של החדר (בבסיס 7) זורק חצי מהקלפים.</li><li>מי שגלגל מזיז את השודד לאריח אחר. האריח הזה לא מייצר. אם כמה שחקנים עם קלפים נוגעים בו, הוא בוחר ממי לגנוב, ומקבל ממנו קלף אקראי. רק הגנב והנגנב רואים איזה קלף זה.</li><li>שודד ידידותי (אם הופעל): השודד לא פוגע בשחקן עם פחות מ־3 נקודות גלויות. אם אין אריח חוקי, אפשר להחזיר אותו למדבר.</li></ul></details>
 <details><summary>מסחר</summary><ul><li>עם הבנק: 4 קלפים זהים תמורת 1. נמל 3:1 או נמל של משאב 2:1 משפר את היחס.</li><li>עם שחקנים: בוחרים מה נותנים ומה רוצים ושולחים. כל שחקן יכול לאשר, לדחות או לשלוח הצעת נגד, ומי שבתור בוחר עם מי לסגור.</li></ul></details>
 <details><summary>קלפי פיתוח ונקודות מיוחדות</summary><ul><li>אביר: מזיז את השודד וגונב. 3 אבירים ומעלה, ויותר מכולם: הצבא הגדול (2 נקודות).</li><li>בניית כבישים: 2 כבישים בחינם. המצאה: 2 משאבים מהבנק. מונופול: כל הקלפים מסוג אחד מכל השחקנים.</li><li>נקודת ניצחון: נשארת מוסתרת עד הניצחון.</li><li>הדרך הארוכה: 5 כבישים רצופים ומעלה, ויותר מכולם: 2 נקודות.</li><li>קלף שנקנה בתור הזה אפשר לשחק רק מהתור הבא.</li></ul></details>
 <details><summary>ערים ואבירים</summary><ul><li>עיר על יער, מרעה או הרים נותנת משאב אחד וסחורה אחת: נייר, בד או מטבע.</li><li>עם סחורות משפרים את העיר בשלושה מסלולים. ברמה 3 מקבלים יכולת מיוחדת, ומי שמגיע ראשון לרמה 4 מקבל מטרופולין (2 נקודות).</li><li>הברברים מתקדמים לפי קוביית האירוע. כשהם מגיעים, עוצמת האבירים הפעילים של כולם נמדדת מול מספר הערים. אם ההגנה נכשלה, השחקן החלש ביותר מאבד עיר.</li><li>השודד נכנס למשחק רק אחרי ההתקפה הראשונה. חומה מעלה את מגבלת הקלפים ב־2.</li></ul></details>
@@ -1982,7 +2009,7 @@ $('#logBtn').onclick=()=>{
   const s=$('#sheet');
   if(!s.hidden){s.hidden=true;return;}
   s.className='sheet';
-  s.innerHTML='<h3 class="rtl">יומן משחק</h3><ol class="rtl">'+G.log.slice(-40).reverse().map(t=>`<li>${esc(t).replace(/\[\[r:(\w+)\]\]/g,(m,k)=>BG[k]?miniHTML(k):'')}</li>`).join('')+'</ol>';
+  s.innerHTML='<h3 class="rtl">יומן משחק</h3><ol class="rtl">'+G.log.slice(-40).reverse().map(t=>`<li>${logHTML(t)}</li>`).join('')+'</ol>';
   s.hidden=false;
 };
 $('#gear').onclick=()=>{
@@ -2000,7 +2027,7 @@ MH.closeRoomNow=async()=>{closeModal();const ok=await closeRoom(MP.code);if(!ok)
 $('#newGame').onclick=()=>location.reload();
 
 /* ================= UI: room & lobby ================= */
-const S={sf:'',ck:false,tab:'mode',hide:false,friendly:false,balanced:true,timer:0,win:10,limit:7,map:'r',pass:true,priv:false,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
+const S={sf:'',ck:false,tab:'mode',hide:false,friendly:false,balanced:false,timer:0,win:10,limit:7,map:'r',pass:true,priv:false,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
 function vcShow(){if(typeof vmShow==='function')vmShow();}
 function show(id){vcShow();if(id!=='home'){const t=document.querySelector('.toast');if(t)t.remove();}['home','room','lobby','mplobby','game','settings'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();if(id==='settings')drawSettings();wakeSync();}
 const lockMark='<span class="lk">🔒</span>';
@@ -2937,6 +2964,10 @@ function sfTargets(t,mode,pi,p){
     e0.owner=pi;p.ships=keep;
   }
 }
+function pirateNear(hi){
+  const hx=G.hexes[hi];
+  return [...new Set(G.edges.filter(e=>e.ship&&e.owner>=0&&e.owner!==G.turn&&e.hx.includes(hx)).map(e=>e.owner))];
+}
 function pirateVictims(hi){
   const hx=G.hexes[hi];
   return [...new Set(G.edges.filter(e=>e.ship&&e.owner>=0&&e.owner!==G.turn&&e.hx.includes(hx)&&total(G.players[e.owner])>0).map(e=>e.owner))];
@@ -3012,6 +3043,8 @@ let applying=false;
 const actor=()=>G.phase==='discard'?G.discardQ[0]:G.phase==='gold'?(G.gq[0]?G.gq[0].pi:cur()):G.phase==='ask'?(G.askq&&G.askq[0]?G.askq[0].pi:cur()):cur();
 const mine=()=>!MP.on||!G||MP.seat===actor();
 const viewSeat=()=>{if(MP.on)return MP.seat>=0?MP.seat:cur();const a=actor();return a==null?cur():a;};
+/* whose eyes are on this screen: online, this device's seat (-1 for a watcher); on one device, the player acting now */
+const meSeat=()=>MP.on?MP.seat:(G?viewSeat():-1);
 const accOf=i=>{const a=MP.acc[MP.order[i]];return a&&G.offer&&a.offer===G.offer.id?a.ok:undefined;};
 function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n,h.isl==null?-1:h.isl]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
@@ -3060,7 +3093,7 @@ function loadState(str){
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
     lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,askq:o.askq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart,stats:(o.stats&&typeof o.stats==='object'&&Array.isArray(o.stats.dice))?o.stats:null,dl:(o.dl&&typeof o.dl==='object'&&typeof o.dl.k==='string'&&Number.isFinite(+o.dl.t))?{k:o.dl.k.slice(0,40),t:+o.dl.t}:null,stv:Array.isArray(o.stv)?o.stv.filter(i=>Number.isInteger(i)&&i>=0&&i<o.players.length).slice(0,6):null,goldNext:o.gn==='roll'?'roll':null};
 }
-function diffFX(o,n){
+function diffFX(o,n,mask){
   if(!o||o.players.length!==n.players.length)return;
   const skip={};
   if(n.pfx&&n.pfx.l&&(!o.pfx||o.pfx.k!==n.pfx.k))n.pfx.l.forEach(([pi,r,k,hx])=>{FX.produce(pi,r,k,hx||[]);skip[pi+'|'+r]=(skip[pi+'|'+r]||0)+k;});
@@ -3069,7 +3102,10 @@ function diffFX(o,n){
     n.players.forEach((p,i)=>{const d=p.res[r]-o.players[i].res[r]-(skip[i+'|'+r]||0);if(d>0)gain.push([i,d]);else if(d<0)loss.push([i,-d]);});
     while(gain.length&&loss.length){
       const g=gain[0],l=loss[0],k=Math.min(g[1],l[1]);
-      FX.move(l[0],g[0],r,k);g[1]-=k;l[1]-=k;
+      const mk=mask&&mask[l[0]+'>'+g[0]]?Math.min(k,mask[l[0]+'>'+g[0]]):0;
+      if(mk){mask[l[0]+'>'+g[0]]-=mk;FX.move(l[0],g[0],'unk',mk);}
+      if(k>mk)FX.move(l[0],g[0],r,k-mk);
+      g[1]-=k;l[1]-=k;
       if(!g[1])gain.shift();
       if(!l[1])loss.shift();
     }
@@ -3085,7 +3121,15 @@ function applyRemote(d){
   try{
     try{loadState(d.state);}catch(e){G=old;setNote('התקבל מהשרת מצב משחק לא תקין, התעלמתי ממנו');return;}
     if(d.rev!=null)MP.rev=d.rev;
-    if(old&&old.phase!=='over')diffFX(old,G);
+    const ns=newSteals(old,G),me=meSeat(),mask={};
+    ns.forEach(x=>{
+      if(x.a===me||x.b===me){
+        if(STL.get(x.id)||!old||!old.players[x.a]||!old.players[x.b])return;
+        const rs=HK().filter(r=>(old.players[x.b].res[r]||0)>(G.players[x.b].res[r]||0)&&(G.players[x.a].res[r]||0)>(old.players[x.a].res[r]||0));
+        if(rs.length===1){STL.put(x.id,{a:x.a,b:x.b,r:rs[0]});note=x.b===me?`${G.players[x.a].name} גנב ממך ${RES[rs[0]]}`:`גנבת ${RES[rs[0]]} מ${G.players[x.b].name}`;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note='';render();},3500);}
+      }else mask[x.b+'>'+x.a]=(mask[x.b+'>'+x.a]||0)+1;
+    });
+    if(old&&old.phase!=='over')diffFX(old,G,mask);
     sel=null;rolling=false;MP.last=snap();
     render();
   }finally{applying=false;}
