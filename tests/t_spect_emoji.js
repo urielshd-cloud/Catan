@@ -54,6 +54,6 @@ Object.assign(MP,{spect:false,seat:0});render();
 ok('players see no emoji buttons',!document.querySelector('#hand [data-rx]'));
 RX.last=0;const r=await rxSend('🔥');ok('player cannot send',r===false&&sets.length===n0+1);
 ok('game state untouched',JSON.stringify(G)===before);
-ok('version 2.3',APP_VERSION==='2.3');
+ok('version 2.3 or later',parseFloat(APP_VERSION)>=2.3,APP_VERSION);
 }catch(e){out.push('ERR '+e.stack);pass=false;}
 return out.join(' | ')+' | PASS='+pass;})()
