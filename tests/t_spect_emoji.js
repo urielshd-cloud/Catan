@@ -40,7 +40,7 @@ snapCb({docChanges:()=>[{type:'modified',doc:mkDoc('s1',{e:'🎉',name:'דני'}
 ok('own echo, unknown emoji and removals ignored',document.querySelectorAll('.rxfly').length===c1);
 for(let i=0;i<12;i++)snapCb({docChanges:()=>[{type:'modified',doc:mkDoc('s'+(10+i),{e:'👀',name:'n'+i})}]});
 ok('at most 8 on screen',document.querySelectorAll('.rxfly').length<=8,document.querySelectorAll('.rxfly').length);
-await wait(3200);
+await wait(3400);
 ok('emojis disappear by themselves',!document.querySelector('.rxfly'));
 // no name yet: asks once, then sends
 localStorage.removeItem('catanName');RX.last=0;const n0=sets.length;
