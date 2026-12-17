@@ -139,7 +139,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .card svg{width:44px;height:44px}
 .card .cnt{position:absolute;top:-2px;inset-inline-end:-2px;min-width:24px;height:24px;border-radius:12px 12px 12px 4px;background:#1e5fb8;color:#fff;font-weight:800;font-size:14px;display:grid;place-items:center;padding:0 4px;border:1px solid rgba(255,255,255,.5)}
 .card.dim{filter:saturate(.35) brightness(.8)}
-.card.sm{width:32px;height:44px;border-radius:5px;position:static;display:grid}
+.card.sm{width:32px;height:44px;border-radius:5px;position:relative;display:grid}
 .card.sm svg{width:22px;height:22px}
 .card.xs{width:26px;height:36px;border-radius:4px}
 .card.xs svg{width:18px;height:18px}
@@ -212,6 +212,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .tlbl{font-weight:800;font-size:13px;color:#4a5b6c;white-space:nowrap}
 .tpanel .card.sm{width:36px;height:50px}
 .tpanel .card.sm svg{width:24px;height:24px}
+.tpanel .tcards{gap:14px;padding-top:8px}
+.tpanel .card.sm .cnt{min-width:22px;height:22px;font-size:13px;top:-9px!important;inset-inline-end:-9px!important}
+.tpanel .thelp{margin:0;font-size:12px;color:#5b6b7a}
 .hc .rate{position:absolute;top:-9px;inset-inline-start:-2px;background:#ffd24a;color:#4a3300;font-size:11px;font-weight:800;border-radius:6px;padding:0 4px;z-index:2}
 .tpanel .ttab:disabled{opacity:.5}
 .tbtns{display:flex;gap:8px;justify-content:flex-end}
@@ -512,7 +515,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1415,7 +1418,7 @@ function drawPort(s,pr){
 
 const icon=k=>`<svg viewBox="0 0 40 40" aria-hidden="true">${ART[k]}</svg>`;
 function cardHTML(k,cls,cnt,extra){
-  return `<div class="card ${cls||''}" style="background:${BG[k]};${extra||''}">${icon(k)}${cnt!==undefined?`<span class="cnt">${cnt}</span>`:''}</div>`;
+  return `<div class="card ${cls||''}" style="background:${BG[k]};${extra||''}"${cnt!==undefined&&RES[k]?` aria-label="${cnt} ${RES[k]}"`:''}>${icon(k)}${cnt!==undefined?`<span class="cnt">${cnt}</span>`:''}</div>`;
 }
 const miniHTML=k=>`<span class="mini" style="background:${BG[k]}">${icon(k)}</span>`;
 const I={
@@ -2173,31 +2176,55 @@ function trValid(){
   const p=trCurP();
   if(sum(TR.give)===0||sum(TR.want)===0||trOverlap())return false;
   if(TR.mode==='bank'){
-    const gr=HK().find(r=>TR.give[r]>0),wr=HK().find(r=>TR.want[r]>0);
-    return !!gr&&!!wr&&TR.give[gr]===ratio(p,gr)&&p.res[gr]>=TR.give[gr]&&G.bank[wr]>0;
+    const u=bankUnits();
+    return u>0&&sum(TR.want)===u&&HK().every(r=>p.res[r]>=TR.give[r]&&(G.bank[r]||0)>=TR.want[r]);
   }
   return HK().every(r=>p.res[r]>=TR.give[r]);
 }
+/* bank and harbour trades: every full group of k cards (k = this player's rate for that type) buys one card,
+   so 4 cards at 2:1 give 2 cards in one trade. Returns 0 while any type is not a full group. */
+function bankUnits(){
+  const p=trCurP();let u=0;
+  for(const r of HK()){const g=TR.give[r]||0;if(!g)continue;const k=ratio(p,r);if(g%k)return 0;u+=g/k;}
+  return u;
+}
+function trBankTrim(){const u=bankUnits();for(const r of HK().slice().reverse())while(sum(TR.want)>Math.max(u,1)&&TR.want[r]>0)TR.want[r]--;}
 function trGive(r){
   const p=trCurP();
   if(TR.mode==='bank'){
     const k=ratio(p,r);
-    if(p.res[r]<k){setNote('אין מספיק קלפים להחלפה ביחס '+k+':1');return;}
-    TR.give=zero();TR.give[r]=k;
-    if(TR.want[r]>0)TR.want=zero();
+    if(p.res[r]-TR.give[r]<k){setNote(TR.give[r]?'אין לך עוד '+k+' '+RES[r]+' להוסיף':'אין מספיק קלפים להחלפה ביחס '+k+':1');return;}
+    TR.give[r]+=k;TR.want[r]=0;
   }else if(TR.give[r]<p.res[r]){TR.give[r]++;}
   render();
 }
+function trGiveOff(r){
+  if(TR.mode==='bank'){const k=ratio(trCurP(),r);TR.give[r]=Math.max(0,TR.give[r]-k);trBankTrim();}
+  else if(TR.give[r]>0)TR.give[r]--;
+  render();
+}
 function trWantAdd(r){
-  if(TR.mode==='bank'){TR.want=zero();if(G.bank[r]>0&&!TR.give[r])TR.want[r]=1;}
+  if(TR.mode==='bank'){
+    if(TR.give[r]>0){setNote('אי אפשר לקבל מהבנק סוג שאתה נותן');return;}
+    if((G.bank[r]||0)-TR.want[r]<1){setNote('אין עוד '+RES[r]+' בבנק');return;}
+    const u=bankUnits();
+    if(sum(TR.want)>=Math.max(u,1)){
+      if(u<=1){TR.want=zero();TR.want[r]=1;}
+      else{setNote('כדי לקבל עוד קלף, הוסף עוד קלפים לתת');return;}
+    }else TR.want[r]++;
+  }
   else if(TR.want[r]<9)TR.want[r]++;
   render();
 }
 function trExecBank(){
-  const p=trCurP(),gr=HK().find(r=>TR.give[r]>0),wr=HK().find(r=>TR.want[r]>0),k=TR.give[gr];
-  FX.toBank(G.turn,{[gr]:k});FX.fromBank(G.turn,{[wr]:1});
-  p.res[gr]-=k;G.bank[gr]+=k;p.res[wr]++;G.bank[wr]--;
-  log(`${p.name} החליף ${k} ${RES[gr]} ב-1 ${RES[wr]} מול הבנק`);
+  if(!trValid())return;
+  const p=trCurP(),g={},w={};
+  HK().forEach(r=>{if(TR.give[r]>0)g[r]=TR.give[r];if(TR.want[r]>0)w[r]=TR.want[r];});
+  FX.toBank(G.turn,g);FX.fromBank(G.turn,w);
+  for(const r in g){p.res[r]-=g[r];G.bank[r]+=g[r];}
+  for(const r in w){p.res[r]+=w[r];G.bank[r]-=w[r];}
+  const txt=o=>Object.keys(o).map(r=>o[r]+' '+RES[r]).join(' ו');
+  log(`${p.name} החליף ${txt(g)} ב-${txt(w)} מול הבנק`);
   trReset();render();
 }
 function trExecPlayer(i){
@@ -2246,6 +2273,7 @@ function drawTradeArea(){
     <div class="trow"><i class="arr up"></i><div class="tcards">${TR.sent&&G.offer?cards(G.offer.give,'data-sentg'):cards(TR.give,'data-giveoff')}</div></div>
     <div class="trow"><i class="arr dn"></i><div class="tcards">${TR.sent&&G.offer?cards(G.offer.want,'data-sentw'):cards(TR.want,'data-wantoff')}</div></div>
     ${TR.sent?'':`<div class="trow"><span class="tlbl">${TR.mode==='bank'?'קבל מהבנק:':'אני רוצה:'}</span><div class="tcards">${picker}</div></div>`}
+    ${TR.sent?'':TR.mode==='bank'?`<p class="thelp">${sum(TR.give)?(bankUnits()?`תקבל ${bankUnits()} ${bankUnits()===1?'קלף':'קלפים'} מהבנק. בחרת ${sum(TR.want)}.`:'')+' ':''}הקש על קלף ביד כמה פעמים כדי לתת עוד לפי היחס, ובחר כמה קלפים לקבל.</p>`:'<p class="thelp">אפשר כמה קלפים מאותו סוג: הקש שוב על קלף כדי להוסיף עוד, והקש על קלף שבחרת כדי להוריד אחד.</p>'}
     ${trOverlap()?'<p class="err" style="margin:0">אי אפשר להחליף קלפים מאותו סוג</p>':''}
     ${resp}
     <div class="tbtns"><button class="tb" data-tr="x" aria-label="סגור">✕</button>${TR.sent?'<button class="tb co" data-tr="edit" aria-label="ערוך את ההצעה">✎ ערוך</button>':`<button class="tb ok" data-tr="ok" ${ok?'':'disabled'} aria-label="${TR.mode==='bank'?'החלף':'הצע'}">✓</button>`}</div>
@@ -2256,7 +2284,7 @@ $('#tpanel').addEventListener('click',e=>{
   const q=s=>e.target.closest(s);
   let b;
   if((b=q('[data-tm]'))&&!b.disabled){TR.mode=b.dataset.tm;TR.give=zero();TR.want=zero();render();}
-  else if((b=q('[data-giveoff]'))){if(TR.sent)return;const r=b.dataset.giveoff;if(TR.give[r]>0)TR.give[r]--;render();}
+  else if((b=q('[data-giveoff]'))){if(TR.sent)return;trGiveOff(b.dataset.giveoff);}
   else if((b=q('[data-wantoff]'))){if(TR.sent)return;const r=b.dataset.wantoff;if(TR.want[r]>0)TR.want[r]--;render();}
   else if((b=q('[data-wantadd]'))){if(TR.sent)return;trWantAdd(b.dataset.wantadd);}
   else if((b=q('[data-exec]'))){trExecPlayer(+b.dataset.exec);}
@@ -3293,12 +3321,13 @@ function drawOffer(){
      <div class="trow"><span class="av" style="border-color:${from.color}">${esc(from.name.slice(0,2))}</span><i class="arr dn"></i><div class="tcards">${cards(CO.w,'data-cow')||'<span class="hint">מה לקבל: בחר מהשורה למטה</span>'}</div></div>
      <div class="trow"><span class="tlbl">+ לתת:</span><div class="tcards">${pick('data-coga',r=>(me.res[r]||0)>CO.g[r])}</div></div>
      <div class="trow"><span class="tlbl">+ לקבל:</span><div class="tcards">${pick('data-cowa',()=>true)}</div></div>
+     <p class="thelp">אפשר כמה קלפים מאותו סוג: הקש שוב כדי להוסיף עוד, והקש על קלף שבחרת למעלה כדי להוריד אחד.</p>
      <div class="tbtns"><button class="tb" data-co="x" aria-label="ביטול">✕</button><button class="tb ok" data-co="send" ${valid?'':'disabled'} aria-label="שלח הצעת נגד">✓</button></div></div>`;
     return;
   }
   const can=HK().every(r=>(me.res[r]||0)>=(o.want[r]||0));
   const a=accOf(MP.seat);
-  t.innerHTML=`<div class="tpanel rtl"><div class="trow"><span class="av" style="border-color:${from.color}">${esc(from.name.slice(0,2))}</span><i class="arr dn"></i><div style="display:flex;gap:4px">${cards(o.give)}</div></div><div class="trow"><span class="av" style="border-color:${me.color}">אני</span><i class="arr up"></i><div style="display:flex;gap:4px">${cards(o.want)}</div></div><div class="tbtns">${a===undefined?`<button class="tb" data-acc="0" aria-label="דחה">✕</button><button class="tb co" data-coopen="1" aria-label="הצעת נגד">↔ הצעת נגד</button><button class="tb ok" data-acc="1" ${can?'':'disabled'} aria-label="אשר">✓</button>`:`<span>${a===true?'אישרת, ממתין למציע':a==='c'?'שלחת הצעת נגד, ממתין למציע':'דחית'}</span>`}</div></div>`;
+  t.innerHTML=`<div class="tpanel rtl"><div class="trow"><span class="av" style="border-color:${from.color}">${esc(from.name.slice(0,2))}</span><i class="arr dn"></i><div class="tcards">${cards(o.give)}</div></div><div class="trow"><span class="av" style="border-color:${me.color}">אני</span><i class="arr up"></i><div class="tcards">${cards(o.want)}</div></div><div class="tbtns">${a===undefined?`<button class="tb" data-acc="0" aria-label="דחה">✕</button><button class="tb co" data-coopen="1" aria-label="הצעת נגד">↔ הצעת נגד</button><button class="tb ok" data-acc="1" ${can?'':'disabled'} aria-label="אשר">✓</button>`:`<span>${a===true?'אישרת, ממתין למציע':a==='c'?'שלחת הצעת נגד, ממתין למציע':'דחית'}</span>`}</div></div>`;
 }
 $('#tpanel').addEventListener('click',async e=>{
   const b=e.target.closest('[data-acc]');if(!b||b.disabled||!G.offer)return;
