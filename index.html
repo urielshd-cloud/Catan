@@ -330,6 +330,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 #sheet li .mini{vertical-align:middle;transform:scale(.8)}
 .pttb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
 .pttb.rec{background:#d6262d!important;color:#fff;transform:scale(1.15);box-shadow:0 0 0 6px rgba(214,38,45,.35)!important}
+.pttb.arm{animation:vmarm .5s ease-in-out infinite alternate}@keyframes vmarm{to{box-shadow:0 0 0 10px rgba(214,38,45,.15)}}
 .pttb[data-t]::after{content:attr(data-t);position:absolute;top:-8px;inset-inline-end:-8px;background:#fff;color:#d6262d;border-radius:10px;font-size:11px;font-weight:800;padding:1px 5px}
 .pttm.off{opacity:.75}
 .pttrow{display:flex;gap:8px;width:100%}.pttrow .pttb{flex:1}
@@ -2987,13 +2988,24 @@ function landView(){
 }
 function focusLand(){const lv=landView();if(!lv||lv.k<1.05)return false;V.k=lv.k;V.x=lv.x;V.y=lv.y;applyView();return true;}
 function drawShip(s,e){
-  const a=G.verts[e.a],b=G.verts[e.b],c=G.players[e.owner].color;
-  const g=el('g',{transform:`translate(${(a.x+b.x)/2},${(a.y+b.y)/2+3})`,filter:'url(#dsh)'},s);
-  el('path',{d:'M-15 -1h30l-5.5 9h-19z',fill:c,stroke:'#151515','stroke-width':1.4,'stroke-linejoin':'round'},g);
-  el('path',{d:'M-10 3h20',stroke:'rgba(255,255,255,.4)','stroke-width':1.3},g);
-  el('path',{d:'M0 -1v-18',stroke:'#4a2c12','stroke-width':1.8},g);
-  el('path',{d:'M1 -18q10 8 0 16z',fill:'#fffbe9',stroke:'#151515','stroke-width':1.1},g);
-  el('path',{d:'M-1 -16q-8 7 0 13z',fill:'#f1ead2',stroke:'#151515','stroke-width':1.1},g);
+  // The ship lies on its edge like a road: hull centred on the edge's midpoint and turned to the edge's angle.
+  const a=G.verts[e.a],b=G.verts[e.b],c=G.players[e.owner].color,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+  if(ang>90)ang-=180;else if(ang<=-90)ang+=180;
+  // Sail side: on a slanted edge the ship stays upright; on an upright (vertical) edge the sail points to the open sea, or away from a harbor.
+  const r=ang*Math.PI/180,nx=Math.sin(r),ny=-Math.cos(r);
+  const sea=e.hx.find(h=>h.t==='sea'),land=e.hx.find(h=>h.t!=='sea'),port=(G.ports||[]).some(pr=>pr.edge===G.edges.indexOf(e));
+  let side=0;
+  if(sea&&land)side=((sea.cx-mx)*nx+(sea.cy-my)*ny)>0?1:-1;
+  if(port)side=-side;
+  if(side<0&&Math.abs(ang)>60)ang+=180;
+  const g=el('g',{transform:`translate(${mx},${my})`,filter:'url(#dsh)'},s),q=el('g',{transform:`rotate(${ang})`},g);
+  el('path',{d:'M-18 -3h36l-6.5 8.5h-23z',fill:c,stroke:'#151515','stroke-width':1.4,'stroke-linejoin':'round'},q);
+  el('path',{d:'M-12 1.2h24',stroke:'rgba(255,255,255,.45)','stroke-width':1.4},q);
+  el('path',{d:'M0 -3v-22',stroke:'#4a2c12','stroke-width':2},q);
+  el('path',{d:'M0 -25l7 2.5-7 2.5z',fill:c,stroke:'#151515','stroke-width':.9,'stroke-linejoin':'round'},q);
+  el('path',{d:'M1.5 -20q12 6.5 11 14.5h-11z',fill:'#fffbe9',stroke:'#151515','stroke-width':1.2,'stroke-linejoin':'round'},q);
+  el('path',{d:'M-1.5 -17q-8 5-8 11.5h8z',fill:'#f1ead2',stroke:'#151515','stroke-width':1.2,'stroke-linejoin':'round'},q);
 }
 function drawPirate(s){
   const h=G.hexes[G.pirate];
@@ -3548,11 +3560,12 @@ function vmShow(){
   const on=MP.on&&MP.seat!==-2;
   document.querySelectorAll('.pttb,.pttm').forEach(b=>b.hidden=!on||!!MP.spect&&b.classList.contains('pttb'));
   vmBtns();
+  if(!on&&!VM.rec)vmRelease();
   if(MP.on&&MP.code&&VM.code!==MP.code)vmListen();
 }
 function vmBtns(){
   document.querySelectorAll('.pttm').forEach(b=>{b.textContent=VM.mute?'🔇':'🔊';b.setAttribute('aria-label',VM.mute?'הודעות קוליות מושתקות':'הודעות קוליות פעילות');b.classList.toggle('off',VM.mute);});
-  document.querySelectorAll('.pttb').forEach(b=>{b.classList.toggle('rec',!!VM.rec);});
+  document.querySelectorAll('.pttb').forEach(b=>{const on=!!VM.want;b.classList.toggle('rec',on);b.classList.toggle('arm',on&&!VM.live);if(on&&!VM.live)b.dataset.t='…';else if(!on)delete b.dataset.t;});
 }
 function vmListen(){
   if(VM.unsub){try{VM.unsub();}catch(e){}}
@@ -3600,36 +3613,56 @@ function vmNext(){
     const b=document.querySelector('.vmb');if(b)b.hidden=true;
   });
 }
+/* Instant feel: the button reacts on press; the countdown starts the moment the recorder really records;
+   the mic stays open for VM_WARM after the last message so the next press starts at once. */
+const VM_WARM=45000;
+function vmLive(){return !!VM.stream&&VM.stream.getAudioTracks().some(t=>t.readyState==='live');}
+function vmTick(){const l=Math.max(0,Math.ceil((VM_MAX-(Date.now()-VM.t0))/1000));document.querySelectorAll('.pttb').forEach(b=>b.dataset.t=l);if(Date.now()-VM.t0>=VM_MAX)vmStop();}
+function vmGo(){
+  if(VM.live||!VM.rec)return;
+  VM.live=true;VM.t0=Date.now();
+  clearInterval(VM.timer);vmTick();VM.timer=setInterval(vmTick,200);
+  buzz(20);vmBtns();
+}
 async function vmStart(){
-  if(VM.rec||!MP.on||MP.spect)return;
+  if(VM.rec||VM.want||!MP.on||MP.spect)return;
   if(!navigator.mediaDevices||!window.MediaRecorder){setNote('הדפדפן לא תומך בהקלטה');return;}
   clearTimeout(VM.idle);
-  VM.want=true;
+  VM.want=true;VM.live=false;
+  const my=VM.seq=(VM.seq||0)+1;
+  if(VM.curFin){const q=VM.queue;VM.queue=[];VM.curFin();VM.queue=q;}
+  vmBtns();
   try{
-    if(!VM.stream||!VM.stream.getAudioTracks().some(t=>t.readyState==='live'))VM.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  }catch(e){VM.want=false;setNote('אין גישה למיקרופון. אשר הרשאת מיקרופון לאתר');return;}
-  if(!VM.want){vmIdle();return;}
+    if(!vmLive()){
+      if(!VM.pend)VM.pend=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{VM.stream=st;return st;}).finally(()=>{VM.pend=null;});
+      await VM.pend;
+    }
+  }catch(e){if(my===VM.seq){VM.want=false;vmBtns();setNote('אין גישה למיקרופון. אשר הרשאת מיקרופון לאתר');}return;}
+  if(my!==VM.seq)return;
+  if(!VM.want||VM.rec||!vmLive()){vmIdle();vmBtns();return;}
   const types=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4','audio/webm'];
   const mt=types.find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
   try{VM.rec=new MediaRecorder(VM.stream,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000});}catch(e){VM.rec=new MediaRecorder(VM.stream);}
-  VM.chunks=[];VM.t0=Date.now();
+  VM.chunks=[];VM.t0=0;
   VM.rec.ondataavailable=e=>{if(e.data&&e.data.size)VM.chunks.push(e.data);};
   VM.rec.onstop=vmSend;
-  VM.rec.start();
-  if(VM.curFin){const q=VM.queue;VM.queue=[];VM.curFin();VM.queue=q;}
-  VM.timer=setInterval(()=>{const l=Math.ceil((VM_MAX-(Date.now()-VM.t0))/1000);document.querySelectorAll('.pttb').forEach(b=>b.dataset.t=l);if(Date.now()-VM.t0>=VM_MAX)vmStop();},250);
-  vmBtns();
+  VM.rec.onstart=vmGo;
+  try{VM.rec.start();}catch(e){VM.rec=null;VM.want=false;vmBtns();vmIdle();setNote('לא הצלחתי להתחיל הקלטה');return;}
+  {const r=VM.rec;setTimeout(()=>{if(VM.rec===r&&r.state==='recording')vmGo();},400);}
 }
 function vmStop(){
   VM.want=false;
   clearInterval(VM.timer);document.querySelectorAll('.pttb').forEach(b=>delete b.dataset.t);
-  if(VM.rec&&VM.rec.state!=='inactive'){VM.dur=Date.now()-VM.t0;VM.rec.stop();}
-  else vmIdle();
+  if(VM.rec&&VM.rec.state!=='inactive'){VM.dur=VM.live?Date.now()-VM.t0:0;VM.live=false;VM.rec.stop();}
+  else{VM.live=false;vmIdle();}
+  vmBtns();
 }
+function vmRelease(){clearTimeout(VM.idle);if(!VM.rec&&!VM.want&&VM.stream){VM.stream.getTracks().forEach(t=>t.stop());VM.stream=null;}}
 function vmIdle(){
   clearTimeout(VM.idle);
-  VM.idle=setTimeout(()=>{if(!VM.rec&&VM.stream){VM.stream.getTracks().forEach(t=>t.stop());VM.stream=null;}},20000);
+  VM.idle=setTimeout(vmRelease,document.hidden?0:VM_WARM);
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(VM.want||VM.rec)vmStop();vmRelease();}});
 function vmSend(){
   const rec=VM.rec;VM.rec=null;vmBtns();vmIdle();setTimeout(vmNext,200);
   if(!rec||VM.dur<400||!VM.chunks.length){if(VM.dur<400)setNote('החזק את הכפתור כדי להקליט');return;}
