@@ -74,6 +74,23 @@ await F.db.doc('rooms/WALK1/ptt/_floor').set({k:'f',by:'',name:'',t:F.TS});await
 wtPlay('x',{id:'s'});const a=WT.audios.x;
 document.querySelector('.fl.pttm').click();ok('mute silences the walkie-talkie',a.muted===true);
 document.querySelector('.fl.pttm').click();ok('unmute brings it back',a.muted===false);
+// the page's db wrapper has tx, not runTransaction (the bug in 2.4)
+ok('db wrapper in test has no runTransaction, like the real page',!MP.db.runTransaction&&typeof MP.db.tx==='function');
+// released while the browser still asks for the mic: tell the player it is ready now
+vmRelease();let slow=null;navigator.mediaDevices.getUserMedia=()=>new Promise(r=>{slow=r;});
+const q2=wtStart();await wait(5);wtStop();slow(mkStream());await q2;await wait(10);
+ok('mic ready message after allowing',note.includes('המיקרופון מוכן'),note);
+navigator.mediaDevices.getUserMedia=()=>Promise.resolve(mkStream());
+// in the lobby messages show in a bubble (there is no game note line)
+show('mplobby');await wait(20);
+await F.db.doc('rooms/WALK1/ptt/_floor').set({k:'f',by:'x',name:'רון',t:F.TS});await wait(40);
+WT.floorAt=Date.now();await wtStart();
+const mb=document.querySelector('.wtmsg');
+ok('lobby: busy message visible',mb&&!mb.hidden&&mb.textContent.includes('רון'),mb&&mb.textContent);
+ok('lobby: speaker bubble separate from message',document.querySelector('.wtbub:not(.wtmsg)')&&document.querySelector('.wtbub:not(.wtmsg)').textContent.includes('רון מדבר'));
+await F.db.doc('rooms/WALK1/ptt/_floor').set({k:'f',by:'',name:'',t:F.TS});await wait(40);
+await wtStart();await wait(20);ok('lobby: can talk',WT.talking&&F.store.get('rooms/WALK1/ptt/_floor').by==='m');
+wtStop();await wait(30);show('game');render();await wait(20);
 // spectators
 MP.spect=true;vmShow();ok('spectator has no talk button',btn.hidden);
 ok('spectator leaves the walkie-talkie',!WT.code&&!F.store.has('rooms/WALK1/ptt/m'));
