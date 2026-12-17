@@ -19,6 +19,7 @@ for(const tf of tests){
      if(o.raw)return;let g=0;while(G.phase==='setup'&&g++<300){const t=targets();const k=G.stage==='settle'?'v':'e';const s=[...t[k]];if(!s.length)break;sel={kind:k,id:s[0]};confirmMove();if(G.phase==='gold'){let q=0;while(G.phase==='gold'&&q++<8){if(!M)askGold();autoGold();}}}closeModal();},
    give(i,o){for(const k in o)G.players[i].res[k]=(G.players[i].res[k]||0)+o[k];},
    clr(i){for(const k in G.players[i].res)G.players[i].res[k]=0;}};`);;
+  try{w.eval(fs.readFileSync(require('path').join(__dirname,'fakedb.js'),'utf8'));}catch(e){}
   let out;try{out=await w.eval(fs.readFileSync(tf,'utf8'));}catch(e){out='ERR '+e.stack;}
   console.log('== '+tf+'\n'+out+(errs.length?'\n(page errors: '+errs.slice(0,5).join(' | ')+')':''));
   if(!/PASS=true/.test(String(out)))allPass=false;w.close();

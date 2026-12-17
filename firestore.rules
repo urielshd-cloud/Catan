@@ -100,6 +100,36 @@ service cloud.firestore {
           && (resource == null || request.time > resource.data.ts + duration.value(1500, 'ms'));
         allow delete: if false;
       }
+      // מכשיר קשר (גרסה 2.4): רק מי שיושב בחדר. שלושה סוגי מסמכים, בנפרד ממצב המשחק:
+      // {uid} = אני מחובר לקשר, {uid}~{uid2} = הודעת חיבור ממני לשחקן אחר, _floor = מי מדבר עכשיו (נעילה ל-35 שניות)
+      match /ptt/{id} {
+        allow read: if signedIn();
+        allow create, update: if isSeated(code) && (
+          (id == request.auth.uid
+            && request.resource.data.keys().hasOnly(['k', 'sid', 'at', 'name'])
+            && request.resource.data.k == 'p'
+            && request.resource.data.sid is string && request.resource.data.sid.size() <= 40
+            && request.resource.data.name is string && request.resource.data.name.size() <= 14
+            && request.resource.data.at is number)
+          || (request.resource.data.keys().hasOnly(['k', 'from', 'to', 'sid', 'tsid', 'n', 'typ', 'sdp', 'at'])
+            && request.resource.data.k == 's'
+            && request.resource.data.from == request.auth.uid
+            && request.resource.data.to is string
+            && id == request.auth.uid + '~' + request.resource.data.to
+            && request.resource.data.typ in ['offer', 'answer']
+            && request.resource.data.sdp is string && request.resource.data.sdp.size() < 30000)
+          || (id == '_floor'
+            && request.resource.data.keys().hasOnly(['k', 'by', 'name', 't'])
+            && request.resource.data.k == 'f'
+            && (request.resource.data.by == request.auth.uid || request.resource.data.by == '')
+            && request.resource.data.name is string && request.resource.data.name.size() <= 14
+            && request.resource.data.t == request.time
+            && (resource == null || resource.data.by == request.auth.uid || resource.data.by == ''
+              || request.time > resource.data.t + duration.value(35, 's')))
+        );
+        allow delete: if signedIn()
+          && (id == request.auth.uid || resource.data.get('from', '') == request.auth.uid || resource.data.get('to', '') == request.auth.uid);
+      }
     }
 
     // כל השאר סגור
