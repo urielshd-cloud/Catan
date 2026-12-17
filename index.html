@@ -194,6 +194,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .pci{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:start;border:2px solid #cdd6df;background:#fff;color:#222;border-radius:10px;padding:6px;min-height:44px;font-size:14px;line-height:1.3}
 .pci b{color:#fff;border-radius:6px;padding:4px 8px;font-size:15px;align-self:flex-start}
 .pci.on{border-color:#c4161c;background:#fdecec}
+#mbox [data-do="spySel"].on{border-color:#25a02a;background:#e3f6e4}
 .pci:disabled{opacity:.4}
 .primary{background:var(--green);color:#fff;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;min-height:50px}
 .primary:disabled{opacity:.4}
@@ -507,7 +508,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='1.8';
+const APP_VERSION='1.9';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -2019,6 +2020,7 @@ $('#sheet').addEventListener('click',e=>{
   if(b&&!b.disabled){$('#sheet').hidden=true;startBuild(b.dataset.b);}
 });
 /* read-only card explanation: works any time, also when it isn't your turn. The play button shows only when the card can really be played now. */
+const progWhen=id=>id==='alchemy'?'משחקים בתור שלך, לפני גלגול הקוביות.':'משחקים בתור שלך, אחרי גלגול הקוביות. אפשר כמה קלפים בתור.';
 const canPlayNow=()=>!!G&&mine()&&viewSeat()===G.turn&&(G.phase==='main'||G.phase==='roll');
 function openCardInfo(kind,id){
   if(M||!G)return;
@@ -2026,7 +2028,7 @@ function openCardInfo(kind,id){
   if(kind==='prog'){
     const c=PC[id];if(!c)return;
     name=c[1];desc=c[3];col=TRCOL[c[0]];sub='קלף התקדמות · '+TRACKS.find(t=>t[0]===c[0])[1];
-    when=id==='alchemy'?'משחקים בתור שלך, לפני גלגול הקוביות.':'משחקים בתור שלך, אחרי גלגול הקוביות. אפשר כמה קלפים בתור.';
+    when=progWhen(id);
     const p=G.players[G.turn];
     if(canPlayNow()&&p.prog.includes(id)&&(id==='alchemy'?G.phase==='roll':G.phase==='main'))play=`<button class="primary" data-do="playProg" data-id="${id}">שחק</button>`;
   }else{
@@ -2612,6 +2614,7 @@ function pickList(title,items,cb){
   openModal(`<h3>${title}</h3><div class="opts">${items.map(([v,l])=>`<button class="opt" data-do="pk" data-v="${v}">${l}</button>`).join('')}</div><button class="ghost2" data-do="mclose">ביטול</button>`);
 }
 MH.pk=d=>{const cb=M.cb;closeModal();cb(d.v);};
+MH.spySel=d=>{if(M&&M.kind==='spy'&&M.redraw){M.sel=+d.j;M.redraw();}};
 MH.spyTake=d=>{
   const p=G.players[G.turn],q=G.players[+d.v],j=+d.j;closeModal();
   useProg('espionage');
@@ -2708,8 +2711,13 @@ function playProg(id){
       if(!c.length){setNote('לאף אחד אין קלפי התקדמות');return;}
       pickList('ממי לגנוב?',c.map(i=>[i,esc(G.players[i].name)]),v=>{
         const q=G.players[+v];
-        M={kind:'menu'};
-        openModal(`<h3>ריגול: הקלפים של ${esc(q.name)}</h3><p style="margin:0">בחר קלף אחד לקחת (או אל תיקח)</p><div class="pcl">${q.prog.map((cd,j)=>`<button class="pci" data-do="spyTake" data-v="${+v}" data-j="${j}"><b style="background:${TRCOL[PC[cd][0]]}">${PC[cd][1]}</b><span>${PC[cd][3]}</span></button>`).join('')}</div><button class="ghost2" data-do="spyTake" data-v="${+v}" data-j="-1">לא לקחת כלום</button>`);
+        // tap a card to read it first; only the confirm button takes it
+        M={kind:'spy',sel:-1};
+        M.redraw=()=>{
+          const s=M.sel,cd=q.prog[s];
+          openModal(`<h3>ריגול: הקלפים של ${esc(q.name)}</h3><p style="margin:0">לחץ על קלף כדי לקרוא מה הוא עושה, ואז אשר לקחת אותו</p><div class="pcl">${q.prog.map((c,j)=>`<button class="pci${j===s?' on':''}" data-do="spySel" data-j="${j}"><b style="background:${TRCOL[PC[c][0]]}">${PC[c][1]}</b>${j===s?`<span>${PC[c][3]}</span><span class="hint">קלף ${TRACKS.find(t=>t[0]===PC[c][0])[1]}. ${progWhen(c)}</span>`:''}</button>`).join('')}</div><button class="primary" data-do="spyTake" data-v="${+v}" data-j="${s}" ${cd?'':'disabled'}>${cd?'קח את '+PC[cd][1]:'בחר קלף'}</button><button class="ghost2" data-do="spyTake" data-v="${+v}" data-j="-1">לא לקחת כלום</button>`);
+        };
+        M.redraw();
       });break;}
     case 'encourage':G.ck.kn.forEach(k=>{if(k.o===pi){k.a=true;k.n=true;}});done();break;
     case 'taxation':
