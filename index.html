@@ -1647,15 +1647,15 @@ function sndBell(){
     });
   });
 }
-/* dice on a wooden table (v1.3): built fresh for every roll, no sound files.
+/* dice on a table (v1.3): soft and muffled, built fresh for every roll, no sound files.
    Each die bounces, tumbles over its edges and rocks to a stop; the table keeps the same wood all visit. */
 function synthDice(sr){
   const R=Math.random,rnd=(a,b)=>a+R()*(b-a),L=Math.floor(sr*1.3);
-  // the wooden table: same wood for the whole visit, so every roll sounds like the same table
-  if(!SND.tbl)SND.tbl=[[112,.07,.5],[183,.06,.8],[268,.05,1],[379,.042,.95],[521,.034,.8],[702,.027,.62],[934,.021,.46],[1240,.016,.32],[1660,.012,.22],[2230,.009,.14]].map(([f,d,a])=>[f*rnd(.93,1.07),d*rnd(.85,1.15),a]);
+  // the table: a heavy, damped top (like wood under a cloth), same for the whole visit
+  if(!SND.tbl)SND.tbl=[[88,.04,.75],[138,.036,1],[196,.031,.95],[272,.025,.72],[368,.02,.5],[497,.015,.32],[670,.011,.19],[900,.008,.1]].map(([f,d,a])=>[f*rnd(.93,1.07),d*rnd(.85,1.15),a]);
   const TB=SND.tbl.map(([f,d,a])=>[f*rnd(.985,1.015),d,a]);
-  // two plastic dice: tiny bright bodies that ring for a few milliseconds
-  const DM=[0,1].map(i=>[[rnd(3100,3500),.005,1],[rnd(4700,5200),.0035,.7],[rnd(6600,7300),.0025,.5],[rnd(8800,9600),.0018,.35]].map(([f,d,a])=>[f*(i?rnd(1.04,1.09):1),d*rnd(.8,1.2),a]));
+  // two plastic dice: a short, soft knock
+  const DM=[0,1].map(i=>[[rnd(1900,2200),.003,1],[rnd(2900,3300),.002,.45]].map(([f,d,a])=>[f*(i?rnd(1.04,1.09):1),d*rnd(.8,1.2),a]));
   // 1) what happens on the table: throw, bounces, tumbling over the edges, rocking to a stop
   const ev=[],sl=[];
   [0,1].forEach(di=>{
@@ -1675,7 +1675,7 @@ function synthDice(sr){
   });
   if(R()<.75)ev.push([rnd(.12,.36),-1,rnd(.22,.42),'hit']);
   // 2) turn each touch into sound: a short push into the table and the die
-  const W={face:[.5,.9,1,.5,.22],edge:[.22,.42,.5,1,.45],tick:[.25,.4,.32,.7,.32],hit:[.1,.18,0,1,.6]};
+  const W={face:[1.1,1.9,1,.35,.12],edge:[.6,1,.6,.7,.2],tick:[.6,.9,.35,.5,.15],hit:[.35,.55,0,1,.3]};
   const eT=TB.map(()=>new Float32Array(L)),eD=[new Float32Array(L),new Float32Array(L)],C=new Float32Array(L),S=new Float32Array(L);
   for(const [t,di,E,k] of ev){
     const [w0,w1,tg,dg,cg]=W[k],a0=Math.floor(t*sr);if(a0>=L)continue;
@@ -1689,7 +1689,7 @@ function synthDice(sr){
   // the die sliding over the wood while it tumbles
   for(const [t,gp,E] of sl){
     const a0=Math.floor(t*sr),n=Math.floor(gp*sr);let h=0,p=0,lo=0;
-    for(let i=0;i<n&&a0+i<L;i++){const z=R()*2-1;h=.9*(h+z-p);p=z;lo+=(h-lo)*.22;S[a0+i]+=lo*E*Math.sin(Math.PI*i/n);}
+    for(let i=0;i<n&&a0+i<L;i++){const z=R()*2-1;h=.9*(h+z-p);p=z;lo+=(h-lo)*.08;S[a0+i]+=lo*E*Math.sin(Math.PI*i/n);}
   }
   const res=(x,f,d,out,amp)=>{
     const w=2*Math.PI*f/sr,r=Math.exp(-1/(d*sr)),b1=2*r*Math.cos(w),b2=-r*r,g=amp*Math.sin(w)*sr/1000;
@@ -1699,8 +1699,9 @@ function synthDice(sr){
   TB.forEach(([f,d,a],j)=>res(eT[j],f,d,T,a));
   DM.forEach((ms,i)=>ms.forEach(([f,d,a])=>res(eD[i],f,d,D,a)));
   const pk=x=>{let m=0;for(let i=0;i<L;i++)m=Math.max(m,Math.abs(x[i]));return m||1;};
-  const kT=.9/pk(T),kD=.42/pk(D),kC=.38/pk(C),kS=.018/pk(S);
+  const kT=1/pk(T),kD=.16/pk(D),kC=.07/pk(C),kS=.008/pk(S);
   const o=new Float32Array(L);for(let i=0;i<L;i++)o[i]=T[i]*kT+D[i]*kD+C[i]*kC+S[i]*kS;
+  const lc=1-Math.exp(-2*Math.PI*1600/sr);let l1=0,l2=0;for(let i=0;i<L;i++){l1+=(o[i]-l1)*lc;l2+=(l1-l2)*lc;o[i]=l2;}
   // 3) a small room around the table
   const cb=[.0097,.0123,.0151,.0187].map(s=>({b:new Float32Array(Math.floor(s*sr)),i:0,lp:0}));
   const ap={b:new Float32Array(Math.floor(.005*sr)),i:0};
@@ -1709,7 +1710,7 @@ function synthDice(sr){
     const x=o[i];let s=0;
     for(const c of cb){const y=c.b[c.i];c.lp+=(y-c.lp)*.55;c.b[c.i]=x+c.lp*.56;c.i=(c.i+1)%c.b.length;s+=y;}
     s*=.25;const ay=ap.b[ap.i],av=s+ay*.5;ap.b[ap.i]=av;ap.i=(ap.i+1)%ap.b.length;s=ay-av*.5;
-    const v=x+s*.16;dc=.995*(dc+v-dp);dp=v;o[i]=dc;
+    const v=x+s*.08;dc=.995*(dc+v-dp);dp=v;o[i]=dc;
   }
   const k=1/pk(o),dr=1.5,td=Math.tanh(dr);
   for(let i=0;i<L;i++)o[i]=.9*Math.tanh(o[i]*k*dr)/td;

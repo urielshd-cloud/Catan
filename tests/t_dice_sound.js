@@ -5,7 +5,7 @@ ok('length about 1.3s',Math.abs(a.length/48000-1.3)<0.01&&Math.abs(b.length/4410
 let fin=true,pk=0;for(const x of a){if(!isFinite(x))fin=false;pk=Math.max(pk,Math.abs(x));}
 ok('no broken samples',fin);ok('loud but not clipping',pk>0.5&&pk<=0.91);
 const c=synthDice(48000);let diff=0;for(let i=0;i<a.length;i++)diff+=Math.abs(a[i]-c[i]);ok('two rolls sound different',diff>100);
-ok('same table for the visit',!!SND.tbl&&SND.tbl.length===10);
+ok('same table for the visit',!!SND.tbl&&SND.tbl.length===8);
 let started=0;const fake={sampleRate:48000,state:'running',currentTime:0,destination:{},resume(){},
   createBuffer(ch,n,sr){const d=new Float32Array(n);return{sampleRate:sr,getChannelData:()=>d};},
   createBufferSource(){return{connect(){},start(){started++;}};},createGain(){return{gain:{value:1},connect(){}};}};
