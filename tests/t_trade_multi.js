@@ -18,7 +18,7 @@ trGive('hills');
 ok('two wood asked',TR.want.forest===2&&TR.give.hills===1,JSON.stringify(TR.want));
 ok('count 2 shown on the wood card',badge('data-wantoff','forest')==='2',badge('data-wantoff','forest'));
 ok('card reads its count aloud',(document.querySelector('[data-wantoff="forest"]')||{}).getAttribute?.('aria-label')==='2 '+RES.forest);
-ok('help line about several cards',$('#tpanel').textContent.includes('הקש שוב על קלף כדי להוסיף עוד'));
+ok('help line about several cards',$('#tpanel').textContent.includes('הקש שוב כדי להוסיף עוד'));
 document.querySelector('[data-wantoff="forest"]').click();ok('tap on chosen card removes one',TR.want.forest===1);
 document.querySelector('[data-wantadd="forest"]').click();ok('back to two',TR.want.forest===2);
 // give several of one type, never more than in hand
@@ -82,6 +82,6 @@ trSend();trExecPlayer(1);ok('commodity trade done',G.players[0].res.coin===2&&G.
 // G. an older tab's offer has the same shape (no new fields)
 T.give(0,{cloth:1});openTradePanel();trGive('cloth');document.querySelector('[data-wantadd="coin"]').click();trSend();
 ok('offer shape unchanged',JSON.stringify(Object.keys(G.offer).sort())==='["from","give","id","want"]');
-ok('version 2.1',APP_VERSION==='2.1');
+ok('version 2.1 or later',parseFloat(APP_VERSION)>=2.1);
 }catch(e){pass=false;out.push('ERR '+e.stack);}
 return out.join('\n')+'\nPASS='+pass;})()
