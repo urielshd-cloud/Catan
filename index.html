@@ -147,7 +147,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .mini svg{width:16px;height:16px}
 
 /* Trade panel */
-.tpanel{position:absolute;inset-inline:0;top:0;z-index:6;background:var(--cream);color:var(--ink);border-radius:0 0 12px 12px;padding:10px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.tpanel{position:absolute;inset-inline:0;top:0;z-index:6;max-height:100%;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--cream);color:var(--ink);border-radius:0 0 12px 12px;padding:10px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .trow{display:flex;align-items:center;gap:8px;min-height:68px}
 .av{width:46px;height:46px;border-radius:50%;border:3px solid;background:#fff;display:grid;place-items:center;font-weight:800;font-size:16px;color:#222;flex:none;position:relative}
 .arr{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;flex:none}
@@ -212,9 +212,10 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .tlbl{font-weight:800;font-size:13px;color:#4a5b6c;white-space:nowrap}
 .tpanel .card.sm{width:36px;height:50px}
 .tpanel .card.sm svg{width:24px;height:24px}
-.tpanel .tcards{gap:14px;padding-top:8px}
-.tpanel .card.sm .cnt{min-width:22px;height:22px;font-size:13px;top:-9px!important;inset-inline-end:-9px!important}
-.tpanel .thelp{margin:0;font-size:12px;color:#5b6b7a}
+.tpanel .tcards{gap:10px;padding-top:5px}
+.tpanel .card.sm .cnt{min-width:20px;height:20px;font-size:12px;top:-7px!important;inset-inline-end:-7px!important}
+.tpanel .thelp{margin:0;font-size:12px;line-height:1.25;color:#5b6b7a;flex:1;align-self:center;text-align:start}
+.tpanel>.tbtns{position:sticky;bottom:-10px;margin-bottom:-10px;padding:6px 0 10px;background:var(--cream);z-index:3;align-items:center}
 .hc .rate{position:absolute;top:-9px;inset-inline-start:-2px;background:#ffd24a;color:#4a3300;font-size:11px;font-weight:800;border-radius:6px;padding:0 4px;z-index:2}
 .tpanel .ttab:disabled{opacity:.5}
 .tbtns{display:flex;gap:8px;justify-content:flex-end}
@@ -515,7 +516,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -2273,10 +2274,9 @@ function drawTradeArea(){
     <div class="trow"><i class="arr up"></i><div class="tcards">${TR.sent&&G.offer?cards(G.offer.give,'data-sentg'):cards(TR.give,'data-giveoff')}</div></div>
     <div class="trow"><i class="arr dn"></i><div class="tcards">${TR.sent&&G.offer?cards(G.offer.want,'data-sentw'):cards(TR.want,'data-wantoff')}</div></div>
     ${TR.sent?'':`<div class="trow"><span class="tlbl">${TR.mode==='bank'?'קבל מהבנק:':'אני רוצה:'}</span><div class="tcards">${picker}</div></div>`}
-    ${TR.sent?'':TR.mode==='bank'?`<p class="thelp">${sum(TR.give)?(bankUnits()?`תקבל ${bankUnits()} ${bankUnits()===1?'קלף':'קלפים'} מהבנק. בחרת ${sum(TR.want)}.`:'')+' ':''}הקש על קלף ביד כמה פעמים כדי לתת עוד לפי היחס, ובחר כמה קלפים לקבל.</p>`:'<p class="thelp">אפשר כמה קלפים מאותו סוג: הקש שוב על קלף כדי להוסיף עוד, והקש על קלף שבחרת כדי להוריד אחד.</p>'}
     ${trOverlap()?'<p class="err" style="margin:0">אי אפשר להחליף קלפים מאותו סוג</p>':''}
     ${resp}
-    <div class="tbtns"><button class="tb" data-tr="x" aria-label="סגור">✕</button>${TR.sent?'<button class="tb co" data-tr="edit" aria-label="ערוך את ההצעה">✎ ערוך</button>':`<button class="tb ok" data-tr="ok" ${ok?'':'disabled'} aria-label="${TR.mode==='bank'?'החלף':'הצע'}">✓</button>`}</div>
+    <div class="tbtns">${TR.sent?'':TR.mode==='bank'?`<p class="thelp">${bankUnits()?`תקבל ${bankUnits()} מהבנק, בחרת ${sum(TR.want)}`:'הקש על קלף ביד כדי לתת לפי היחס'}</p>`:'<p class="thelp">הקש שוב כדי להוסיף עוד מאותו סוג, ועל קלף שבחרת כדי להוריד</p>'}<button class="tb" data-tr="x" aria-label="סגור">✕</button>${TR.sent?'<button class="tb co" data-tr="edit" aria-label="ערוך את ההצעה">✎ ערוך</button>':`<button class="tb ok" data-tr="ok" ${ok?'':'disabled'} aria-label="${TR.mode==='bank'?'החלף':'הצע'}">✓</button>`}</div>
   </div>`;
 }
 $('#tpanel').addEventListener('click',e=>{
@@ -3321,8 +3321,7 @@ function drawOffer(){
      <div class="trow"><span class="av" style="border-color:${from.color}">${esc(from.name.slice(0,2))}</span><i class="arr dn"></i><div class="tcards">${cards(CO.w,'data-cow')||'<span class="hint">מה לקבל: בחר מהשורה למטה</span>'}</div></div>
      <div class="trow"><span class="tlbl">+ לתת:</span><div class="tcards">${pick('data-coga',r=>(me.res[r]||0)>CO.g[r])}</div></div>
      <div class="trow"><span class="tlbl">+ לקבל:</span><div class="tcards">${pick('data-cowa',()=>true)}</div></div>
-     <p class="thelp">אפשר כמה קלפים מאותו סוג: הקש שוב כדי להוסיף עוד, והקש על קלף שבחרת למעלה כדי להוריד אחד.</p>
-     <div class="tbtns"><button class="tb" data-co="x" aria-label="ביטול">✕</button><button class="tb ok" data-co="send" ${valid?'':'disabled'} aria-label="שלח הצעת נגד">✓</button></div></div>`;
+     <div class="tbtns"><p class="thelp">הקש שוב כדי להוסיף עוד מאותו סוג, ועל קלף שבחרת כדי להוריד</p><button class="tb" data-co="x" aria-label="ביטול">✕</button><button class="tb ok" data-co="send" ${valid?'':'disabled'} aria-label="שלח הצעת נגד">✓</button></div></div>`;
     return;
   }
   const can=HK().every(r=>(me.res[r]||0)>=(o.want[r]||0));

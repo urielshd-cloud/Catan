@@ -11,7 +11,7 @@ prep({pasture:5},{pasture:2});
 trGive('pasture');trGive('pasture');
 ok('two groups of 2 sheep',TR.give.pasture===4&&bankUnits()===2,TR.give.pasture);
 ok('count 4 on the given card',badge('data-giveoff','pasture')==='4');
-ok('tells how many come back',$('#tpanel').textContent.includes('תקבל 2 קלפים'));
+ok('tells how many come back',$('#tpanel').textContent.includes('תקבל 2 מהבנק'));
 trWantAdd('forest');ok('one wood not enough yet',TR.want.forest===1&&!trValid());
 trWantAdd('forest');ok('two wood, valid',TR.want.forest===2&&trValid());
 trWantAdd('forest');ok('a third wood refused',TR.want.forest===2&&/הוסף עוד קלפים/.test(note));
