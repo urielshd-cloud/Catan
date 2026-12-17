@@ -85,6 +85,21 @@ service cloud.firestore {
           && request.resource.data.at is number;
         allow update, delete: if false;
       }
+      // אימוג'י של צופים (גרסה 2.3): מסמך אחד לכל צופה, נדרס בכל שליחה. רק במשחק פעיל,
+      // רק אחד מתוך 8 האימוג'ים, שם עד 14 תווים, זמן מהשרת, ולא יותר מפעם ב-1.5 שניות
+      match /react/{uid} {
+        allow read: if signedIn();
+        allow create, update: if request.auth.uid == uid
+          && roomData(code).status == 'playing'
+          && request.resource.data.keys().hasOnly(['e', 'name', 'ts'])
+          && request.resource.data.e in ['👏', '😂', '😮', '🔥', '😱', '👀', '🎉', '😍']
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 14
+          && request.resource.data.ts == request.time
+          && (resource == null || request.time > resource.data.ts + duration.value(1500, 'ms'));
+        allow delete: if false;
+      }
     }
 
     // כל השאר סגור
