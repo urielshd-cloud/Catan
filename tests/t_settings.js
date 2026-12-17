@@ -7,7 +7,7 @@ let wl={req:0,rel:0};
 Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{wl.req++;return {release:async()=>{wl.rel++;},addEventListener(){}};}}});
 
 // A. version
-ok('version constant is 1.x',/^1\.\d+$/.test(APP_VERSION)&&APP_VERSION!=='1.0',APP_VERSION);
+ok('version constant is N.x (after 1.0)',/^\d+\.\d$/.test(APP_VERSION)&&parseFloat(APP_VERSION)>1.0,APP_VERSION);
 ok('version on home screen',$('#homeVer').textContent.trim()==='גרסה '+APP_VERSION,$('#homeVer').textContent);
 
 // B. open from home, contents, back

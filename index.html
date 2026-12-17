@@ -98,6 +98,10 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .pc .vpb{position:absolute;top:-6px;inset-inline-start:-4px;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.35);font-weight:800;font-size:19px;display:grid;place-items:center;z-index:2}
 .pc .r1{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:4px 2px 2px;align-items:center;text-align:center;font-weight:800;font-size:15px}
 .pc .r1 b{display:block;font-size:14px}
+.pgs{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:34px}
+.pgs.pgr{flex-direction:row;gap:4px;min-height:0;justify-content:flex-start}
+.pgs i{font-style:normal;display:block;min-width:20px;height:11px;line-height:11px;padding:0 3px;border-radius:3px;font-size:11px;font-weight:800;color:#fff;text-align:center;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.pgs i.pg-trade{color:#3a2600}
 .pc .r2{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 2px;text-align:center;font-weight:800;font-size:15px;border-top:1px solid rgba(255,255,255,.12)}
 .pc .r3{display:flex;align-items:center;gap:6px;padding:6px;border-top:1px solid rgba(255,255,255,.12);font-size:12.5px;color:#cfe0f3;min-height:46px;line-height:1.1}
 .pc.collapse1 .r2,.pc.collapse2 .r3{display:none}
@@ -508,7 +512,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='1.9';
+const APP_VERSION='2.0';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -2486,6 +2490,14 @@ const impOK=p=>G.verts.some(v=>v.owner===G.turn&&v.city)&&TRACKS.some(t=>p.imp[t
 const TRCOL={science:'#2e9e44',trade:'#e9b53a',politics:'#1b6ef3'};
 const CASTLE='<path d="M3 20V9l3 2V6l3 2 3-3 3 3 3-2v5l3-2v11z" fill="currentColor"/>';
 const trkAbility={science:'רמה 3: אם אין הפקה, בחר משאב מהבנק',trade:'רמה 3: סחורות 2:1 מול הבנק',politics:'רמה 3: אפשר לקדם אבירים לאדירים'};
+// progress cards in other players' hands: only how many of each color (like the card backs), never which cards
+const progCnt=p=>{const c={science:0,trade:0,politics:0};(p.prog||[]).forEach(id=>{const t=PC[id]&&PC[id][0];if(t in c)c[t]++;});return c;};
+const progTitle=p=>{const c=progCnt(p);return ` title="קלפי התקדמות: ${TRACKS.map(([k,l])=>l+' '+c[k]).join(', ')}" aria-label="קלפי התקדמות: ${TRACKS.map(([k,l])=>l+' '+c[k]).join(', ')}"`;};
+function progBacksHTML(p){
+  const c=progCnt(p);
+  if(!TRACKS.some(([k])=>c[k]))return `${miniHTML('dev')}<b>0</b>`;
+  return `<span class="pgs">${TRACKS.filter(([k])=>c[k]).map(([k])=>`<i class="pg-${k}" style="background:${TRCOL[k]}">${c[k]}</i>`).join('')}</span>`;
+}
 function drawPlayersCK(){
   $('#players').classList.toggle('many',G.players.length>4);
   const c=cur();
@@ -2495,7 +2507,7 @@ function drawPlayersCK(){
     const trk=TRACKS.map(([k])=>{const m=G.ck.metro[k];return `<div class="trk" style="background:${TRCOL[k]}"><svg viewBox="0 0 24 24" width="14" height="14">${CASTLE}</svg><b>${p.imp[k]}</b>${m.o===i?'<i class="mstar">★</i>':''}</div>`;}).join('');
     return `<div class="pc ck ${i===c?'active':''}" data-pi="${i}">
       <div class="pn" style="background:${p.color}"><span class="vpb" style="background:${p.color}">${pub}</span><span class="pav">${I.avatar}</span><span>${esc(p.name)}</span></div>
-      <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${miniHTML('dev')}<b>${p.prog?p.prog.length:0}</b></div><div class="st" style="color:${act?'#ffd24a':'#fff'}">${I.sword}<b>${knStr(i)}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
+      <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st"${progTitle(p)}>${progBacksHTML(p)}</div><div class="st" style="color:${act?'#ffd24a':'#fff'}">${I.sword}<b>${knStr(i)}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2 r2ck" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div><div class="st"><svg viewBox="0 0 24 24" width="15" height="15"><rect x="3" y="12" width="18" height="7" fill="#9aa3ad"/></svg><b>${wl}</b></div></div>
       <div class="r3 r3ck">${trk}</div>
       ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
@@ -2539,6 +2551,7 @@ function ckInfo(pi){
   const lvl=l=>kn.filter(k=>k.l===l);
   openModal(`<h3>${esc(p.name)}</h3>
   <div class="crow"><span class="chip">אבירים</span><span>בסיסי ${lvl(1).length} · חזק ${lvl(2).length} · אדיר ${lvl(3).length}<br>פעילים ${kn.filter(k=>k.a).length} מתוך ${kn.length}, עוצמה פעילה ${knStr(pi)}</span></div>
+  <div class="crow"><span class="chip">קלפי התקדמות</span><span>${(()=>{const c=progCnt(p);return `<span class="pgs pgr">${TRACKS.map(([k,l])=>`<i class="pg-${k}" style="background:${TRCOL[k]};height:18px;line-height:18px;font-size:12px;padding:0 6px">${l} ${c[k]}</i>`).join('')}</span><small>רואים רק את הצבע, לא איזה קלף</small>`;})()}</span></div>
   <div class="crow"><span class="chip">חומות</span><span>${G.ck.walls.filter(v=>G.verts[v].owner===pi).length}/3 (מגבלת קלפים ב-7: ${ckLim(pi)})</span></div>
   ${TRACKS.map(([k,l])=>`<div class="crow"><span class="chip" style="background:${TRCOL[k]};color:#fff">${l}</span><span>רמה ${p.imp[k]}/5${G.ck.metro[k].o===pi?' · מטרופולין ★':''}<br><small>${trkAbility[k]}${p.imp[k]>=3?' (פעיל)':''}</small></span></div>`).join('')}
   <div class="crow"><span class="chip">נקודות</span><span>${vp(pi,false)}${p.vpt?` (כולל ${p.vpt} מהגנה)`:''}</span></div>
