@@ -38,6 +38,29 @@ ok('ignores a player gone for long',!WT.pres.z&&!F.store.has('rooms/WALK1/ptt/m~
 await F.db.doc('rooms/WALK1/ptt/_floor').set({k:'f',by:'x',name:'רון',t:F.TS});await wait(40);
 ok('button locked while another talks',btn.classList.contains('busy'));
 ok('shows who talks',document.querySelector('.wtbub')&&document.querySelector('.wtbub').textContent.includes('רון'));
+// v2.6: while the call is being set up, say so instead of "no connection"
+const bub=()=>document.querySelector('.wtbub:not(.wtmsg)').textContent;
+ok('says connecting while the call is new',bub().includes('מתחבר לקול'),bub());
+ok('badge counts connected players',btn.dataset.c==='0/2'&&btn.classList.contains('wtwait'),btn.dataset.c);
+const px=WT.peers.x.pc;px.connectionState='connected';px.onconnectionstatechange();
+ok('speaker heard once connected',bub().includes('רון מדבר בקשר')&&!bub().includes('מתחבר'),bub());
+ok('badge updates when connected',btn.dataset.c==='1/2'&&btn.classList.contains('wtwait'),btn.dataset.c);
+px.connectionState='failed';WT.peers.x.at=Date.now()-30000;WT.peers.x.tries=4;px.onconnectionstatechange();
+ok('says no connection only after it failed',bub().includes('אין חיבור קולי'),bub());
+WT.peers.a.pc.connectionState='failed';WT.peers.a.at=Date.now()-30000;wtBtns();
+ok('badge red when nobody connects',btn.dataset.c==='0/2'&&btn.classList.contains('wtbad'),btn.dataset.c);
+px.connectionState='connected';WT.peers.a.pc.connectionState='connected';wtBtns();
+ok('badge green when all connect',btn.dataset.c==='2/2'&&btn.classList.contains('wtok'),btn.dataset.c);
+// v2.6: gathering waits only a moment after the first public address
+{const mk=()=>{const t=new EventTarget();t.iceGatheringState='gathering';return t;};
+ const ev=(c)=>{const e=new Event('icecandidate');e.candidate=c;return e;};
+ let g=mk(),t0=Date.now();const w1=wtGather(g);setTimeout(()=>g.dispatchEvent(ev({candidate:'candidate:1 1 udp 1 192.168.1.5 5000 typ host'})),10);
+ setTimeout(()=>g.dispatchEvent(ev({candidate:'candidate:2 1 udp 1 81.1.1.1 5000 typ srflx raddr 192.168.1.5 rport 5000'})),60);
+ await w1;const d1=Date.now()-t0;ok('gathering done soon after the public address',d1>=300&&d1<700,d1);
+ g=mk();t0=Date.now();await wtGather(g);const d2=Date.now()-t0;ok('gathering never waits more than 1.5s',d2>=1400&&d2<1900,d2);
+ g=mk();t0=Date.now();const w3=wtGather(g);setTimeout(()=>g.dispatchEvent(ev(null)),30);await w3;ok('gathering done at the end of candidates',Date.now()-t0<300,Date.now()-t0);}
+// v2.6: a call that arrives before the caller's presence is not dropped
+{const c0=WT.peers.a;c0.at=Date.now();delete WT.pres.a;wtMesh();ok('fresh call kept while presence catches up',WT.peers.a===c0);WT.pres.a={sid:'sa',at:Date.now(),name:'אבי'};}
 await wtStart();ok('press refused while another talks',!WT.want&&!WT.talking&&note.includes('רון'),note);
 WT.floorAt=Date.now()-36000;wtBtns();
 ok('lock expires after 35s',!btn.classList.contains('busy'));
