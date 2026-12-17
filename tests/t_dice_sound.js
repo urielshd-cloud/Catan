@@ -11,5 +11,5 @@ let started=0;const fake={sampleRate:48000,state:'running',currentTime:0,destina
   createBufferSource(){return{connect(){},start(){started++;}};},createGain(){return{gain:{value:1},connect(){}};}};
 SND.ctx=fake;SND.nb=null;SND.on=true;sndDice();ok('plays when sound on',started===1);
 SND.on=false;sndDice();ok('silent when sound off',started===1);SND.on=true;
-ok('version 1.3 or later',parseFloat(APP_VERSION)>=1.3);
+ok('version 1.3 or later',parseFloat(APP_VERSION)>=1.3,APP_VERSION);
 return r.join('\n')+'\nPASS='+r.every(x=>x.startsWith('ok'));})()

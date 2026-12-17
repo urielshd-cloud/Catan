@@ -1,4 +1,4 @@
-// Settings page and version (v1.1). Run: node tests/run.js index.html tests/t_settings.js
+// Settings page and version (v1.4). Run: node tests/run.js index.html tests/t_settings.js
 (async()=>{const out=[];let pass=true;try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra?' ('+extra+')':''));if(!c)pass=false;};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const vis=id=>!$('#'+id).hidden;
