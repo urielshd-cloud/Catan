@@ -7,14 +7,14 @@ let wl={req:0,rel:0};
 Object.defineProperty(navigator,'wakeLock',{configurable:true,value:{request:async()=>{wl.req++;return {release:async()=>{wl.rel++;},addEventListener(){}};}}});
 
 // A. version
-ok('version constant is 1.1',APP_VERSION==='1.1');
-ok('version on home screen',$('#homeVer').textContent.trim()==='גרסה 1.1',$('#homeVer').textContent);
+ok('version constant is 1.x',/^1\.\d+$/.test(APP_VERSION)&&APP_VERSION!=='1.0',APP_VERSION);
+ok('version on home screen',$('#homeVer').textContent.trim()==='גרסה '+APP_VERSION,$('#homeVer').textContent);
 
 // B. open from home, contents, back
 show('home');$('#homeSet').click();
 ok('settings opens from home',vis('settings')&&!vis('home'));
 const body=$('#setBody').innerHTML;
-ok('version on settings page',$('#setVer').textContent.includes('גרסה 1.1'));
+ok('version on settings page',$('#setVer').textContent.includes('גרסה '+APP_VERSION));
 ok('all sections there',['השם שלי','צלילים ורטט','התראות','משחק','עזרה ונתונים'].every(t=>body.includes(t)));
 ok('all switches there',['[data-s="snd"]','[data-pref="vib"]','[data-s="vm"]','[data-s="notif"]','[data-pref="confirmEnd"]','[data-pref="anim"]','[data-pref="wake"]'].every(q=>document.querySelector('#setBody '+q)));
 ok('reload button from home',!!document.querySelector('#setBody [data-s="reload"]'));
