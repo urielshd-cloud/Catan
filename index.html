@@ -496,7 +496,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='1.5';
+const APP_VERSION='1.6';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -737,6 +737,8 @@ function targets(){
     ckTargets(t,G.mode,pi,p);
   }else if(G.ck&&['inv','merch','dipl','intr'].includes(G.mode)){
     ckTargets2(t,G.mode,pi,p);
+  }else if(G.ck&&G.mode==='smith'){
+    if(p.smith>0)smithTargets(pi).forEach(v=>t.v.add(v));
   }else if(G.mode==='robber'){
     G.hexes.forEach((h,i)=>{
       if(G.sf&&h.t==='sea'){if(i!==G.pirate)t.h.add(i);return;}
@@ -884,6 +886,11 @@ function confirmMove(){
     else{pay(p,{pasture:1,mountains:1});G.ck.kn.push({v:sel.id,o:pi,l:1,a:false,n:false,p:false});log(`${p.name} גייס אביר`);}sel=null;G.mode=null;updateAwards();
   }else if(G.mode==='kmove'){
     knMoveTo(sel.id);sel=null;G.mode=null;updateAwards();
+  }else if(G.mode==='smith'){
+    const k=kAt(sel.id);sel=null;
+    if(k&&k.o===pi&&p.smith>0&&!proBlock(k,p,true)){p.smith--;k.l++;k.p=true;log(`${p.name} קידם אביר בחינם (נפחות)`);updateAwards();}
+    if(!(p.smith>0&&hasTargets())){G.mode=null;if(p.smith>0)setNote('אין עוד אביר שאפשר לקדם בתור הזה');}
+    render();return;
   }else if(G.sf&&G.mode==='ship'){
     if(!afford(p,COST.ship)){sel=null;G.mode=null;render();return;}
     pay(p,COST.ship);
@@ -1610,6 +1617,7 @@ function drawSel(){
   else if(G.mode==='merch')hint='בחר משושה ליד מבנה שלך לסוחר';
   else if(G.mode==='dipl')hint='בחר כביש פתוח להסרה';
   else if(G.mode==='intr')hint='בחר אביר יריב לדחיפה';
+  else if(G.mode==='smith')hint=`נפחות: בחר אביר לקידום בחינם (נשארו ${G.players[G.turn].smith})`;
   else if(G.phase==='ask'&&G.mode==='kdisp')hint=mine()?'האביר שלך נדחף: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
   else if(G.phase==='ask'&&G.mode==='ktr')hint=mine()?'בגידה: בחר אביר שלך שיוסר מהלוח':`${G.players[actor()].name} בוחר אביר להסרה`;
   else if(G.phase==='ask')hint=`ממתינים ל${G.players[actor()].name}…`;
@@ -2213,6 +2221,16 @@ function autoTargets(){
 const TRACKS=[['science','מדע','paper'],['trade','מסחר','cloth'],['politics','פוליטיקה','coin']];
 const KNAME=['','אביר','אביר חזק','אביר אדיר'];
 const kAt=v=>G.ck.kn.find(k=>k.v===v);
+/* why a knight can't be promoted now ('' = it can). free: paid by Smithing, so no pasture+ore needed */
+function proBlock(k,p,free){
+  if(k.l>=3)return 'כבר ברמה הגבוהה ביותר';
+  if(k.p)return 'כבר קודם בתור הזה';
+  if(G.ck.kn.filter(x=>x.o===k.o&&x.l===k.l+1).length>=2)return `כבר יש לך 2 מסוג ${KNAME[k.l+1]}`;
+  if(k.l===2&&p.imp.politics<3)return 'אביר אדיר דורש פוליטיקה ברמה 3 (מבצר)';
+  if(!free&&!afford(p,{pasture:1,mountains:1}))return 'חסרים משאבים';
+  return '';
+}
+const smithTargets=pi=>G.ck.kn.filter(k=>k.o===pi&&!proBlock(k,G.players[pi],true)).map(k=>k.v);
 const adjE=v=>G.edges.filter(e=>e.a===v||e.b===v);
 const robOn=()=>!G.ck||G.ck.robOn;
 function ckLim(pi){return HAND_LIMIT+(G.ck?2*G.ck.walls.filter(v=>G.verts[v].owner===pi).length:0);}
@@ -2332,12 +2350,12 @@ function openKnightSheet(v){
   const k=kAt(v),p=G.players[G.turn];
   if(!k||k.o!==G.turn||G.phase!=='main')return;
   G.ck.ks=v;
-  const canPro=k.l<3&&(p.smith>0||afford(p,{pasture:1,mountains:1}))&&!k.p&&G.ck.kn.filter(x=>x.o===k.o&&x.l===k.l+1).length<2&&(k.l<2||p.imp.politics>=3);
+  const free=p.smith>0,proWhy=proBlock(k,p,free),canPro=!proWhy;
   const canAct=k.a&&!k.n;
   const s=$('#sheet');s.className='sheet';
   s.innerHTML=`<h3>${KNAME[k.l]} ${k.a?'(פעיל)':'(לא פעיל)'}</h3><div class="buildrow">
   <button class="bopt" data-kn="act" ${!k.a&&afford(p,{fields:1})?'':'disabled'}>הפעל<span class="sheetrow">${miniHTML('fields')}×1</span></button>
-  <button class="bopt" data-kn="pro" ${canPro?'':'disabled'}>קדם<span class="sheetrow">${miniHTML('pasture')}×1 ${miniHTML('mountains')}×1</span></button>
+  <button class="bopt" data-kn="pro" ${canPro?'':'disabled'}>קדם<span class="sheetrow">${free?`חינם (נפחות, נשארו ${p.smith})`:`${miniHTML('pasture')}×1 ${miniHTML('mountains')}×1`}</span>${canPro||k.l>=3?'':`<small>${proWhy}</small>`}</button>
   <button class="bopt" data-kn="mov" ${canAct?'':'disabled'}>הזז / דחוף</button>
   <button class="bopt" data-kn="chs" ${canAct&&robOn()&&G.verts[v].hex.includes(G.hexes[G.robber])?'':'disabled'}>גרש שודד</button></div>`;
   s.hidden=false;
@@ -2347,7 +2365,7 @@ function knAction(a){
   if(!k)return;
   $('#sheet').hidden=true;
   if(a==='act'&&!k.a&&afford(p,{fields:1})){pay(p,{fields:1});k.a=true;k.n=true;log(`${p.name} הפעיל אביר`);}
-  else if(a==='pro'){if(p.smith>0)p.smith--;else pay(p,{pasture:1,mountains:1});k.l++;k.p=true;log(`${p.name} קידם אביר`);}
+  else if(a==='pro'){const free=p.smith>0;if(proBlock(k,p,free)){render();return;}if(free)p.smith--;else pay(p,{pasture:1,mountains:1});k.l++;k.p=true;log(free?`${p.name} קידם אביר בחינם (נפחות)`:`${p.name} קידם אביר`);updateAwards();}
   else if(a==='mov'){G.mode='kmove';sel=null;if(!hasTargets()){G.mode=null;setNote('אין לאביר לאן לזוז');}}
   else if(a==='chs'){k.a=false;log(`${p.name} גירש את השודד באמצעות אביר`);render();startRobber('main');return;}
   render();
@@ -2392,7 +2410,7 @@ function drawCK(s){
     for(let q=0;q<k.l;q++){const x=(q-(k.l-1)/2)*5.5;el('path',{d:`M${x} -7 V5 M${x-2.5} -3 H${x+2.5}`,stroke:'#fff','stroke-width':1.8,'stroke-linecap':'round'},g);}
   });
   if(mine()&&G.phase==='main'&&!G.mode&&!TR.open)G.ck.kn.forEach(k=>{if(k.o===G.turn){
-      if(!k.a&&afford(G.players[G.turn],{fields:1})){const v0=G.verts[k.v];const rg=el('circle',{cx:v0.x,cy:v0.y,r:17,class:'tgt','data-k':'kact','data-id':k.v},s);rg.style.cursor='pointer';return;}const v=G.verts[k.v];const c=el('circle',{cx:v.x,cy:v.y,r:14,fill:'transparent','data-k':'kn','data-id':k.v},s);c.style.cursor='pointer';}});
+      if(!k.a&&afford(G.players[G.turn],{fields:1})&&proBlock(k,G.players[G.turn],G.players[G.turn].smith>0)){const v0=G.verts[k.v];const rg=el('circle',{cx:v0.x,cy:v0.y,r:17,class:'tgt','data-k':'kact','data-id':k.v},s);rg.style.cursor='pointer';return;}const v=G.verts[k.v];const c=el('circle',{cx:v.x,cy:v.y,r:14,fill:'transparent','data-k':'kn','data-id':k.v},s);c.style.cursor='pointer';}});
 }
 
 const impOK=p=>G.verts.some(v=>v.owner===G.turn&&v.city)&&TRACKS.some(t=>p.imp[t[0]]<5&&afford(p,impCost(p,t[0])));
@@ -2579,7 +2597,11 @@ function playProg(id){
     case 'diplomat':mode('dipl');break;
     case 'intrigue':mode('intr');break;
     case 'roadb':useProg(id);G.freeRoads=2;G.mode='road';if(!hasTargets()){G.mode=null;G.freeRoads=0;}render();break;
-    case 'smithing':p.smith=2;done();break;
+    case 'smithing':{
+      const mineK=G.ck.kn.filter(k=>k.o===pi);
+      if(!mineK.length){setNote('אין לך אבירים לקדם. הקלף נשאר ביד');render();break;}
+      if(!smithTargets(pi).length){setNote('אף אביר שלך לא יכול להתקדם עכשיו: '+[...new Set(mineK.map(k=>proBlock(k,p,true)))].join(', ')+'. הקלף נשאר ביד');render();break;}
+      p.smith=2;useProg(id);G.mode='smith';sel=null;render();break;}
     case 'irrigation':case 'mining':{
       const t=id==='irrigation'?'fields':'mountains',hs=new Set();
       G.verts.forEach(v=>{if(v.owner===pi)v.hex.forEach(h=>{if(h.t===t)hs.add(G.hexes.indexOf(h));});});
