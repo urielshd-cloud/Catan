@@ -22,7 +22,7 @@ function makeFakeDb(opts){
     get:async()=>qsnap({coll:c,w:w||[]}),
     onSnapshot(cb){const s={coll:c,w:w||[],cb};subs.push(s);setTimeout(()=>!s.dead&&cb(qsnap(s)),1);return ()=>{s.dead=true;};}};}
   const db={doc:ref,collection:c=>coll(c,[]),
-    async runTransaction(fn){const sets=[];await fn({get:async r=>snapDoc(r.path),set:(r,d)=>sets.push([r.path,d])});sets.forEach(([p,d])=>write(p,d));}};
+    async tx(fn){const sets=[];const r=await fn({get:async r=>snapDoc(r.path),set:(r,d)=>sets.push([r.path,d])});sets.forEach(([p,d])=>write(p,d));return r;}};
   return {db,store,log,TS,subs};
 }
 if(typeof module!=='undefined')module.exports=makeFakeDb;
