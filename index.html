@@ -190,6 +190,11 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .opt{border:2px solid #cdd6df;background:#fff;color:#222;border-radius:10px;padding:8px 10px;min-height:44px}
 .opt.on{border-color:#25a02a;background:#e3f6e4}
 .opt:disabled{opacity:.4}
+.pcl{display:flex;flex-direction:column;gap:6px;margin:6px 0;max-height:52vh;overflow-y:auto}
+.pci{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:start;border:2px solid #cdd6df;background:#fff;color:#222;border-radius:10px;padding:6px;min-height:44px;font-size:14px;line-height:1.3}
+.pci b{color:#fff;border-radius:6px;padding:4px 8px;font-size:15px;align-self:flex-start}
+.pci.on{border-color:#c4161c;background:#fdecec}
+.pci:disabled{opacity:.4}
 .primary{background:var(--green);color:#fff;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:800;min-height:50px}
 .primary:disabled{opacity:.4}
 .ghost2{background:#fff;color:#222;border:2px solid #cdd6df;border-radius:12px;padding:12px;font-weight:600;min-height:50px}
@@ -492,11 +497,17 @@ const COST={
   dev:{pasture:1,fields:1,mountains:1}
 };
 const DEVNAME={knight:'אביר',vp:'נקודת ניצחון',roadb:'בניית כבישים',invent:'המצאה',mono:'מונופול'};
+/* what each development card does, shown when a card in hand is tapped (read only, any time) */
+const DEVDESC={knight:'הזז את השודד לאריח אחר וגנוב קלף אקראי משחקן שנוגע בו. מי שמשחק 3 אבירים ומעלה, ויותר מכולם, מקבל את הצבא הגדול (2 נקודות).',
+  vp:'נקודת ניצחון אחת. לא משחקים אותו: הוא נשאר מוסתר ונספר לך אוטומטית.',
+  roadb:'בנה 2 כבישים בחינם (ביורדי ים: כבישים או ספינות).',
+  invent:'קח 2 קלפי משאב לבחירתך מהבנק.',
+  mono:'בחר משאב אחד. כל השחקנים נותנים לך את כל הקלפים שלהם מהמשאב הזה.'};
 let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='1.7';
+const APP_VERSION='1.8';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1104,7 +1115,7 @@ function openPlayDev(){
   if(G.phase!=='roll'&&G.phase!=='main')return;
   const types=[...new Set(playable(p).map(c=>c.t))];
   M={kind:'playdev'};
-  openModal(`<h3>שחק קלף פיתוח</h3>${G.devPlayed?'<p class="err">כבר שיחקת קלף בתור הזה</p>':''}<div class="opts">${types.map(t=>`<button class="opt" data-do="playDev" data-t="${t}" ${G.devPlayed?'disabled':''}>${DEVNAME[t]}</button>`).join('')||'<span>אין קלפים זמינים</span>'}</div><button class="ghost2" data-do="mclose">סגור</button>`);
+  openModal(`<h3>שחק קלף פיתוח</h3>${G.devPlayed?'<p class="err">כבר שיחקת קלף בתור הזה</p>':''}<div class="pcl">${types.map(t=>`<button class="pci" data-do="playDev" data-t="${t}" ${G.devPlayed?'disabled':''}><b style="background:#8c5bd1">${DEVNAME[t]}</b><span>${DEVDESC[t]}</span></button>`).join('')||'<span>אין קלפים זמינים</span>'}</div><button class="ghost2" data-do="mclose">סגור</button>`);
 }
 MH.playDev=d=>{
   const p=G.players[G.turn], t=d.t;
@@ -1291,8 +1302,9 @@ function helpHTML(){
 <details><summary>מחירים</summary><ul><li>כביש: ${c(COST.road)}</li><li>יישוב (נקודה 1): ${c(COST.settle)}</li><li>עיר (2 נקודות, משדרגים יישוב): ${c(COST.city)}</li><li>קלף פיתוח: ${c(COST.dev)}</li></ul><p>יישוב חדש חייב להיות מחובר לכביש שלך ובמרחק של שתי צלעות לפחות מכל יישוב אחר.</p></details>
 <details><summary>7 והשודד</summary><ul><li>כשיוצא 7 אף אחד לא מקבל משאבים. מי שמחזיק יותר מהמגבלה של החדר (בבסיס 7) זורק חצי מהקלפים.</li><li>מי שגלגל מזיז את השודד לאריח אחר. האריח הזה לא מייצר. אם כמה שחקנים עם קלפים נוגעים בו, הוא בוחר ממי לגנוב, ומקבל ממנו קלף אקראי. רק הגנב והנגנב רואים איזה קלף זה.</li><li>שודד ידידותי (אם הופעל): השודד לא פוגע בשחקן עם פחות מ־3 נקודות גלויות. אם אין אריח חוקי, אפשר להחזיר אותו למדבר.</li></ul></details>
 <details><summary>מסחר</summary><ul><li>עם הבנק: 4 קלפים זהים תמורת 1. נמל 3:1 או נמל של משאב 2:1 משפר את היחס.</li><li>עם שחקנים: בוחרים מה נותנים ומה רוצים ושולחים. כל שחקן יכול לאשר, לדחות או לשלוח הצעת נגד, ומי שבתור בוחר עם מי לסגור.</li></ul></details>
-<details><summary>קלפי פיתוח ונקודות מיוחדות</summary><ul><li>אביר: מזיז את השודד וגונב. 3 אבירים ומעלה, ויותר מכולם: הצבא הגדול (2 נקודות).</li><li>בניית כבישים: 2 כבישים בחינם. המצאה: 2 משאבים מהבנק. מונופול: כל הקלפים מסוג אחד מכל השחקנים.</li><li>נקודת ניצחון: נשארת מוסתרת עד הניצחון.</li><li>הדרך הארוכה: 5 כבישים רצופים ומעלה, ויותר מכולם: 2 נקודות.</li><li>קלף שנקנה בתור הזה אפשר לשחק רק מהתור הבא.</li></ul></details>
-<details><summary>ערים ואבירים</summary><ul><li>עיר על יער, מרעה או הרים נותנת משאב אחד וסחורה אחת: נייר, בד או מטבע.</li><li>עם סחורות משפרים את העיר בשלושה מסלולים. ברמה 3 מקבלים יכולת מיוחדת, ומי שמגיע ראשון לרמה 4 מקבל מטרופולין (2 נקודות).</li><li>הברברים מתקדמים לפי קוביית האירוע. כשהם מגיעים, עוצמת האבירים הפעילים של כולם נמדדת מול מספר הערים. אם ההגנה נכשלה, השחקן החלש ביותר מאבד עיר.</li><li>השודד נכנס למשחק רק אחרי ההתקפה הראשונה. חומה מעלה את מגבלת הקלפים ב־2.</li></ul></details>
+<details><summary>קלפי פיתוח ונקודות מיוחדות</summary><ul><li>אביר: מזיז את השודד וגונב. 3 אבירים ומעלה, ויותר מכולם: הצבא הגדול (2 נקודות).</li><li>בניית כבישים: 2 כבישים בחינם. המצאה: 2 משאבים מהבנק. מונופול: כל הקלפים מסוג אחד מכל השחקנים.</li><li>נקודת ניצחון: נשארת מוסתרת עד הניצחון.</li><li>הדרך הארוכה: 5 כבישים רצופים ומעלה, ויותר מכולם: 2 נקודות.</li><li>קלף שנקנה בתור הזה אפשר לשחק רק מהתור הבא.</li><li>לחיצה על קלף ביד מראה מה הוא עושה, גם כשזה לא התור שלך.</li></ul></details>
+<details><summary>ערים ואבירים</summary><ul><li>עיר על יער, מרעה או הרים נותנת משאב אחד וסחורה אחת: נייר, בד או מטבע.</li><li>עם סחורות משפרים את העיר בשלושה מסלולים. ברמה 3 מקבלים יכולת מיוחדת, ומי שמגיע ראשון לרמה 4 מקבל מטרופולין (2 נקודות).</li><li>הברברים מתקדמים לפי קוביית האירוע. כשהם מגיעים, עוצמת האבירים הפעילים של כולם נמדדת מול מספר הערים. אם ההגנה נכשלה, השחקן החלש ביותר מאבד עיר.</li><li>השודד נכנס למשחק רק אחרי ההתקפה הראשונה. חומה מעלה את מגבלת הקלפים ב־2.</li><li>אפשר להחזיק עד 4 קלפי התקדמות. לחיצה על קלף ביד מראה מה הוא עושה, גם כשזה לא התור שלך.</li></ul></details>
+<details><summary>קלפי התקדמות</summary>${TRACKS.map(([k,l])=>`<p style="margin:6px 0 2px;font-weight:800;color:${TRCOL[k]}">${l}</p><ul>${Object.keys(PC).filter(id=>PC[id][0]===k).map(id=>`<li><b>${PC[id][1]}:</b> ${PC[id][3]}</li>`).join('')}</ul>`).join('')}</details>
 <details><summary>יורדי ים</summary><ul><li>ספינות עולות כמו כביש ונבנות על הים. ספינה בקצה פתוח אפשר להזיז פעם בתור.</li><li>יישוב ראשון באי חדש נותן נקודות בונוס, לפי התרחיש.</li><li>אריח זהב נותן משאב לבחירתך. שודד הים חוסם ספינות וגונב כמו השודד.</li><li>אפשר לשלב ערים ואבירים עם מפה של יורדי ים.</li></ul></details>
 <details><summary>אפשרויות חדר</summary><ul><li>קוביות מאוזנות: הקוביות נשלפות משקית של כל 36 הצירופים, שמתמלאת מחדש כשנשארים 12. תוצאה שחוזרת פעמיים ברצף פחות סבירה.</li><li>לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי.</li><li>מסך העברת טלפון: במשחק על מכשיר אחד, הקלפים מוסתרים עד שהשחקן הבא מאשר שהטלפון אצלו.</li></ul></details>
 </div><button class="primary" data-do="mclose">סגור</button>`;
@@ -2006,13 +2018,38 @@ $('#sheet').addEventListener('click',e=>{
   const b=e.target.closest('[data-b]');
   if(b&&!b.disabled){$('#sheet').hidden=true;startBuild(b.dataset.b);}
 });
+/* read-only card explanation: works any time, also when it isn't your turn. The play button shows only when the card can really be played now. */
+const canPlayNow=()=>!!G&&mine()&&viewSeat()===G.turn&&(G.phase==='main'||G.phase==='roll');
+function openCardInfo(kind,id){
+  if(M||!G)return;
+  let name,desc,sub,when,col='#8c5bd1',play='';
+  if(kind==='prog'){
+    const c=PC[id];if(!c)return;
+    name=c[1];desc=c[3];col=TRCOL[c[0]];sub='קלף התקדמות · '+TRACKS.find(t=>t[0]===c[0])[1];
+    when=id==='alchemy'?'משחקים בתור שלך, לפני גלגול הקוביות.':'משחקים בתור שלך, אחרי גלגול הקוביות. אפשר כמה קלפים בתור.';
+    const p=G.players[G.turn];
+    if(canPlayNow()&&p.prog.includes(id)&&(id==='alchemy'?G.phase==='roll':G.phase==='main'))play=`<button class="primary" data-do="playProg" data-id="${id}">שחק</button>`;
+  }else{
+    if(!DEVNAME[id])return;
+    name=DEVNAME[id];desc=DEVDESC[id];sub='קלף פיתוח';
+    when=id==='vp'?'לא משחקים אותו.':'משחקים בתור שלך, לפני או אחרי הגלגול. קלף פיתוח אחד בתור, וקלף שקנית בתור הזה רק מהתור הבא.';
+    const p=G.players[G.turn];
+    if(canPlayNow()&&id!=='vp'){
+      if(G.devPlayed)when='כבר שיחקת קלף פיתוח בתור הזה.';
+      else if(p.dev.some(c=>c.t===id&&c.no<G.turnNo))play=`<button class="primary" data-do="playDev" data-t="${id}">שחק</button>`;
+      else when='קנית אותו בתור הזה. אפשר לשחק אותו מהתור הבא.';
+    }
+  }
+  M={kind:'cinfo'};
+  openModal(`<h3 style="color:${col};margin-bottom:2px">${name}</h3><p class="hint" style="margin:0 0 6px">${sub}</p><p style="margin:0 0 8px">${desc}</p><p class="hint" style="margin:0">${when}</p><div class="brow"><button class="ghost2" data-do="mclose">סגור</button>${play}</div>`);
+}
 $('#hand').addEventListener('click',e=>{
   const dc=e.target.closest('[data-disc]');
   if(dc&&M&&M.kind==='discard'){const r=dc.dataset.disc;if(M.sel[r]<M.max.sel[r]&&sum(M.sel)<M.cap){M.sel[r]++;M.redraw();}return;}
   const pg=e.target.closest('[data-prog]');
-  if(pg&&!M&&mine()&&G.ck){openProg(pg.dataset.prog);return;}
+  if(pg&&!M&&G.ck){openCardInfo('prog',pg.dataset.prog);return;}
   const d=e.target.closest('[data-dev]');
-  if(d&&!M&&mine()&&(G.phase==='main'||G.phase==='roll'))openPlayDev();
+  if(d&&!M)openCardInfo('dev',d.dataset.dev);
 });
 $('#logBtn').onclick=()=>{
   const s=$('#sheet');
@@ -2672,7 +2709,7 @@ function playProg(id){
       pickList('ממי לגנוב?',c.map(i=>[i,esc(G.players[i].name)]),v=>{
         const q=G.players[+v];
         M={kind:'menu'};
-        openModal(`<h3>ריגול: הקלפים של ${esc(q.name)}</h3><p style="margin:0">בחר קלף אחד לקחת (או אל תיקח)</p><div class="opts">${q.prog.map((cd,j)=>`<button class="opt" data-do="spyTake" data-v="${+v}" data-j="${j}" style="background:${TRCOL[PC[cd][0]]};color:#fff">${PC[cd][1]}</button>`).join('')}</div><button class="ghost2" data-do="spyTake" data-v="${+v}" data-j="-1">לא לקחת כלום</button>`);
+        openModal(`<h3>ריגול: הקלפים של ${esc(q.name)}</h3><p style="margin:0">בחר קלף אחד לקחת (או אל תיקח)</p><div class="pcl">${q.prog.map((cd,j)=>`<button class="pci" data-do="spyTake" data-v="${+v}" data-j="${j}"><b style="background:${TRCOL[PC[cd][0]]}">${PC[cd][1]}</b><span>${PC[cd][3]}</span></button>`).join('')}</div><button class="ghost2" data-do="spyTake" data-v="${+v}" data-j="-1">לא לקחת כלום</button>`);
       });break;}
     case 'encourage':G.ck.kn.forEach(k=>{if(k.o===pi){k.a=true;k.n=true;}});done();break;
     case 'taxation':
@@ -2741,8 +2778,12 @@ function askOpen(){
   const p=G.players[a.pi];
   if(a.k==='ptrim'){
     if(p.prog.length<=4){askDone();return;}
-    M={kind:'ask'};
-    openModal(`<h3>${esc(p.name)}: יש לך ${p.prog.length} קלפי התקדמות</h3><p style="margin:0">מותר להחזיק עד 4. בחר קלף לזרוק (נשארו ${p.prog.length-4}):</p><div class="opts">${p.prog.map((cd,j)=>`<button class="opt" data-do="askTrim" data-j="${j}" style="background:${TRCOL[PC[cd][0]]};color:#fff">${PC[cd][1]}</button>`).join('')}</div>`);
+    M={kind:'ask',sel:-1};
+    M.redraw=()=>{
+      const s=M.sel;
+      openModal(`<h3>${esc(p.name)}: יש לך ${p.prog.length} קלפי התקדמות</h3><p style="margin:0">מותר להחזיק עד 4. בחר קלף לזרוק (נשארו ${p.prog.length-4}):</p><div class="pcl">${p.prog.map((cd,j)=>`<button class="pci${j===s?' on':''}" data-do="askTrimSel" data-j="${j}"><b style="background:${TRCOL[PC[cd][0]]}">${PC[cd][1]}</b><span>${PC[cd][3]}</span></button>`).join('')}</div><button class="primary" data-do="askTrim" data-j="${s}" ${s>=0?'':'disabled'}>${s>=0?'זרוק את '+PC[p.prog[s]][1]:'בחר קלף לזרוק'}</button>`);
+    };
+    M.redraw();
   }else if(a.k==='tie'){
     M={kind:'ask'};
     openModal(`<h3>${esc(p.name)}: תיקו בהגנה על קטאן</h3><p style="margin:0">בחר מאיזו ערימה לשלוף קלף התקדמות:</p><div class="opts">${TRACKS.map(([k,l])=>`<button class="opt" data-do="askTie" data-t="${k}" style="background:${TRCOL[k]};color:#fff" ${G.ck.deck[k].length?'':'disabled'}>${l}</button>`).join('')}</div>${TRACKS.every(([k])=>!G.ck.deck[k].length)?'<button class="ghost2" data-do="askTie" data-t="">אין קלפים, המשך</button>':''}`);
@@ -2753,6 +2794,7 @@ function askOpen(){
     openModal(`<h3>נמל מסחרי</h3><p style="margin:0">${esc(q.name)} נותן לך ${miniHTML(a.r)} ${RES[a.r]}. בחר סחורה אחת לתת לו:</p><div class="opts">${cs.map(c=>`<button class="opt" data-do="askHarb" data-c="${c}">${miniHTML(c)} ${RES[c]} (${p.res[c]})</button>`).join('')}</div>`);
   }
 }
+MH.askTrimSel=d=>{if(M&&M.kind==='ask'&&M.redraw){M.sel=+d.j;M.redraw();}};
 MH.askTrim=d=>{
   const a=G.askq[0];if(!a||a.k!=='ptrim'||!mine())return;
   const p=G.players[a.pi],j=+d.j;if(!p.prog[j])return;
