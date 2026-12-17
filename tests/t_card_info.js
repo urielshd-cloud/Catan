@@ -1,4 +1,4 @@
-// Card explanations (v1.7): tapping a special card in hand shows what it does, any time, and never plays it out of turn.
+// Card explanations (v1.8): tapping a special card in hand shows what it does, any time, and never plays it out of turn.
 (async()=>{const out=[];let pass=true;try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra?' ('+extra+')':''));if(!c)pass=false;};
 pushState=async()=>{};
 const tapHand=sel=>{const c=document.querySelector('#hand '+sel);if(c)c.dispatchEvent(new MouseEvent('click',{bubbles:true}));return !!c;};
