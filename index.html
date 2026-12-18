@@ -356,19 +356,9 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .pttb[data-t]::after{content:attr(data-t);position:absolute;top:-8px;inset-inline-end:-8px;background:#fff;color:#d6262d;border-radius:10px;font-size:11px;font-weight:800;padding:1px 5px}
 .pttm.off{opacity:.75}
 .pttrow{display:flex;gap:8px;width:100%}.pttrow .pttb{flex:1}
-.vmb,.wtbub{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:75;background:#0b2f5b;color:#fff;border:2px solid #21c04a;border-radius:20px;padding:6px 14px;font-weight:800;display:flex;gap:8px;align-items:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.vmb .wave,.wtbub .wave{display:inline-flex;gap:2px;align-items:center;height:16px}.wtbub .wave i,.vmb .wave i{width:3px;background:#21c04a;border-radius:2px;animation:vmw .7s ease-in-out infinite}
-.vmb .wave i:nth-child(2),.wtbub .wave i:nth-child(2){animation-delay:.15s}.vmb .wave i:nth-child(3),.wtbub .wave i:nth-child(3){animation-delay:.3s}.vmb .wave i:nth-child(4),.wtbub .wave i:nth-child(4){animation-delay:.45s}
-.wtmsg{top:104px;border-color:#fff}
-.wtbub{top:58px;border-color:#f0a500;max-width:92vw}.wtbub.me{background:#1d6b2f;border-color:#fff}.wtbub.lost{border-color:#d6262d}
-.wtb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
-.wtb.live{background:#1d9a3f!important;color:#fff;transform:scale(1.15);box-shadow:0 0 0 6px rgba(33,192,74,.4)!important}
-.wtb.arm{animation:wtarm .5s ease-in-out infinite alternate}@keyframes wtarm{to{box-shadow:0 0 0 10px rgba(33,192,74,.2)}}
-.wtb.busy{opacity:.45;filter:grayscale(.6)}
-.wtb[data-t]::after{content:attr(data-t);position:absolute;top:-8px;inset-inline-end:-8px;background:#fff;color:#1d9a3f;border-radius:10px;font-size:11px;font-weight:800;padding:1px 5px}
-.pttrow .wtb{flex:1}
-.wtb[data-c]::before{content:attr(data-c);position:absolute;bottom:-6px;inset-inline-start:-6px;border-radius:9px;font-size:10px;font-weight:800;padding:0 4px;color:#fff;background:#777;direction:ltr}
-.wtb.wtok::before{background:#1d9a3f}.wtb.wtwait::before{background:#c98800}.wtb.wtbad::before{background:#d6262d}
+.vmb{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:75;background:#0b2f5b;color:#fff;border:2px solid #21c04a;border-radius:20px;padding:6px 14px;font-weight:800;display:flex;gap:8px;align-items:center;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.vmb .wave{display:inline-flex;gap:2px;align-items:center;height:16px}.vmb .wave i{width:3px;background:#21c04a;border-radius:2px;animation:vmw .7s ease-in-out infinite}
+.vmb .wave i:nth-child(2){animation-delay:.15s}.vmb .wave i:nth-child(3){animation-delay:.3s}.vmb .wave i:nth-child(4){animation-delay:.45s}
 @keyframes vmw{0%,100%{height:4px}50%{height:16px}}
 .oglist{display:grid;gap:8px;margin-top:8px}.ogwrap{display:flex;gap:6px;align-items:stretch}.ogwrap .ogrow{flex:1;min-width:0}
 .ogx{flex:0 0 auto;min-width:48px;border:0;border-radius:12px;background:#9b2a2a;color:#fff;font:inherit;font-weight:800;padding:0 8px}
@@ -474,7 +464,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 <div id="settings" class="screen rtl" hidden><div class="pagehead"><button class="xbtn" id="setBack" aria-label="חזרה">‹</button><h1>הגדרות</h1></div>
   <div class="scroll" id="setBody"></div></div>
 <div id="mplobby" class="screen rtl" hidden><div class="pagehead"><h1>הלובי</h1></div>
-  <div class="scroll"><div class="set">קוד החדר<div style="font-size:40px;letter-spacing:6px;direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy" style="width:50%;min-height:44px;font-size:15px">העתק קוד</button><div class="sharerow"><button class="wa" id="mpShare">📤 הזמן חברים</button><button class="lk" id="mpLink">🔗 העתק לינק</button></div></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><div class="chatwrap"><b>צ'אט</b><div class="chatlist" id="lobbyChatList"></div><form class="chatform" data-chat="1"><input maxlength="200" placeholder="כתוב הודעה" aria-label="הודעה לצ'אט" autocomplete="off"><button>שלח</button></form></div><div class="pttrow"><button class="bigbtn wtb" style="background:var(--sea2)" aria-label="החזק כדי לדבר בקשר">📻 החזק ודבר</button><button class="bigbtn pttb" style="background:var(--sea2)">🎤 הקלט הודעה</button><button class="bigbtn pttm" style="background:var(--sea2);flex:0 0 64px"></button></div></div>
+  <div class="scroll"><div class="set">קוד החדר<div style="font-size:40px;letter-spacing:6px;direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy" style="width:50%;min-height:44px;font-size:15px">העתק קוד</button><div class="sharerow"><button class="wa" id="mpShare">📤 הזמן חברים</button><button class="lk" id="mpLink">🔗 העתק לינק</button></div></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><div class="chatwrap"><b>צ'אט</b><div class="chatlist" id="lobbyChatList"></div><form class="chatform" data-chat="1"><input maxlength="200" placeholder="כתוב הודעה" aria-label="הודעה לצ'אט" autocomplete="off"><button>שלח</button></form></div><div class="pttrow"><button class="bigbtn pttb" style="background:var(--sea2)">🎤 החזק כדי להקליט הודעה</button><button class="bigbtn pttm" style="background:var(--sea2);flex:0 0 64px"></button></div></div>
   <button class="bigbtn" id="mpStart" hidden>התחל משחק</button></div>
 <div id="room" class="screen rtl" hidden>
   <div class="pagehead"><button class="xbtn" id="roomBack" aria-label="חזרה">‹</button><h1 id="roomTitle">עריכת חדר</h1></div>
@@ -501,7 +491,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
     <div id="selbar" class="selbar" hidden><span id="selhint"></span><button class="rb" id="selNo" aria-label="בטל">✕</button><button class="rb ok" id="selOk" aria-label="אשר">✓</button></div>
     <div id="tpanel"></div>
     <div id="sheet" hidden></div>
-    <div class="floaters"><button class="fl" id="logBtn" aria-label="יומן">☰</button><button class="fl wtb" aria-label="החזק כדי לדבר בקשר" hidden>📻</button><button class="fl pttb" aria-label="החזק כדי להקליט הודעה קולית" hidden>🎤</button><button class="fl pttm" aria-label="השתקת הודעות קוליות" hidden>🔊</button><button class="fl" id="sndBtn" aria-label="צלילים">🔔</button><button class="fl" id="chatBtn" aria-label="צ'אט" hidden>💬<span class="dotn" hidden></span></button><button class="fl" id="fitBtn" aria-label="התמקד ביבשה או הצג את כל הלוח" hidden>⤢</button></div>
+    <div class="floaters"><button class="fl" id="logBtn" aria-label="יומן">☰</button><button class="fl pttb" aria-label="החזק כדי להקליט הודעה קולית" hidden>🎤</button><button class="fl pttm" aria-label="השתקת הודעות קוליות" hidden>🔊</button><button class="fl" id="sndBtn" aria-label="צלילים">🔔</button><button class="fl" id="chatBtn" aria-label="צ'אט" hidden>💬<span class="dotn" hidden></span></button><button class="fl" id="fitBtn" aria-label="התמקד ביבשה או הצג את כל הלוח" hidden>⤢</button></div>
   </div>
   <div class="lower" id="lower"><div class="handwrap" id="hand"></div><div class="acts" id="acts"></div></div>
 </div>
@@ -534,7 +524,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -3712,9 +3702,8 @@ const VM={rec:null,chunks:[],stream:null,t0:0,timer:null,idle:null,queue:[],play
 const VM_MAX=20000;
 function vmShow(){
   const on=MP.on&&MP.seat!==-2;
-  document.querySelectorAll('.pttb,.pttm,.wtb').forEach(b=>b.hidden=!on||!!MP.spect&&!b.classList.contains('pttm'));
+  document.querySelectorAll('.pttb,.pttm').forEach(b=>b.hidden=!on||!!MP.spect&&b.classList.contains('pttb'));
   vmBtns();
-  if(typeof wtSync==='function')wtSync();
   if(!on&&!VM.rec)vmRelease();
   if(MP.on&&MP.code&&VM.code!==MP.code)vmListen();
 }
@@ -3781,7 +3770,6 @@ function vmGo(){
 }
 async function vmStart(){
   if(VM.rec||VM.want||!MP.on||MP.spect)return;
-  if(typeof WT!=='undefined'&&(WT.want||WT.talking)){setNote('אתה מדבר בקשר עכשיו');return;}
   if(!navigator.mediaDevices||!window.MediaRecorder){setNote('הדפדפן לא תומך בהקלטה');return;}
   clearTimeout(VM.idle);
   VM.want=true;VM.live=false;
@@ -3813,7 +3801,7 @@ function vmStop(){
   else{VM.live=false;vmIdle();}
   vmBtns();
 }
-function vmRelease(){clearTimeout(VM.idle);if(!VM.rec&&!VM.want&&!(typeof WT!=='undefined'&&(WT.want||WT.talking))&&VM.stream){VM.stream.getTracks().forEach(t=>t.stop());VM.stream=null;}}
+function vmRelease(){clearTimeout(VM.idle);if(!VM.rec&&!VM.want&&VM.stream){VM.stream.getTracks().forEach(t=>t.stop());VM.stream=null;}}
 function vmIdle(){
   clearTimeout(VM.idle);
   VM.idle=setTimeout(vmRelease,document.hidden?0:VM_WARM);
@@ -3847,302 +3835,6 @@ document.addEventListener('click',e=>{
   if(VM.mute){VM.queue=[];if(VM.curFin)VM.curFin();}
   vmBtns();setNote(VM.mute?'הודעות קוליות מושתקות':'הודעות קוליות יושמעו אוטומטית');
 });
-
-
-/* ===== Walkie-talkie: live push-to-talk between the players in a room (v2.4) =====
-   Live audio straight between the phones (WebRTC), one connection to each player. The phones find each other
-   through Firestore, apart from the game state:
-     rooms/{code}/ptt/{uid}      I'm on the walkie-talkie {k:'p',sid,at,name}
-     rooms/{code}/ptt/{a}~{b}    latest offer/answer from a to b {k:'s',from,to,sid,tsid,n,typ,sdp,at}
-     rooms/{code}/ptt/_floor     who is talking now {k:'f',by,name,t}
-   One speaker at a time, up to 30s, the lock expires on its own after 35s. Free STUN only, no relay server,
-   so on some cellular networks a player may not connect; the recorded voice message stays as a backup. */
-const WT_ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
-const WT_MAX=30000,WT_TTL=35000,WT_BEAT=60000,WT_STALE=150000,WT_RETRY=8000,WT_TRIES=4,WT_GATHER=1500,WT_SOON=300,WT_WAIT=20000;
-const WT={code:null,sid:'',peers:{},pres:{},seen:{},floor:null,floorAt:0,floorT:null,unsubs:[],beat:null,
-  want:false,talking:false,seq:0,timer:null,t0:0,audios:{},needTap:false,tapNoted:false,hidAt:0};
-function wtOn(){return !!(MP.on&&!MP.spect&&MP.code&&MP.uid&&MP.db&&window.RTCPeerConnection);}
-function wtRef(id){return MP.db.doc(`rooms/${WT.code}/ptt/${id}`);}
-function wtName(uid){
-  if(uid===MP.uid)return cleanName(MP.name||'אני');
-  const s=(MP.seats||[]).find(x=>x.uid===uid);if(s)return cleanName(s.name);
-  const p=WT.pres[uid];if(p&&p.name)return cleanName(p.name);
-  const f=WT.floor;return cleanName(f&&f.by===uid&&f.name?f.name:'שחקן');
-}
-function wtState(p){return p&&p.pc?(p.pc.connectionState||p.pc.iceConnectionState||'new'):'none';}
-function wtUp(p){const s=wtState(p);return s==='connected'||s==='completed';}
-/* still setting up: no call yet, or a call that started recently and hasn't failed */
-function wtWait(u){
-  const p=WT.peers[u];if(!WT.pres[u])return false;
-  if(!p)return true;const s=wtState(p);
-  return s!=='failed'&&s!=='closed'&&!wtUp(p)&&(Date.now()-p.at<WT_WAIT||p.tries<WT_TRIES&&MP.uid<u);
-}
-function wtSync(){
-  if(wtOn()){if(WT.code!==MP.code){if(WT.code)wtLeave();wtJoin(MP.code);}}
-  else if(WT.code)wtLeave();
-  wtBtns();
-}
-function wtJoin(code){
-  WT.code=code;WT.sid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-  WT.peers={};WT.pres={};WT.seen={};WT.floor=null;WT.floorAt=0;WT.unsubs=[];
-  wtBeat();clearInterval(WT.beat);WT.beat=setInterval(wtBeat,WT_BEAT);
-  const err=()=>{};
-  try{
-    WT.unsubs.push(MP.db.collection(`rooms/${code}/ptt`).where('k','==','p').onSnapshot(q=>{
-      if(WT.code!==code)return;
-      const now=Date.now(),pres={};
-      q.docs.forEach(d=>{const x=d.data()||{};if(d.id!==MP.uid&&x.sid&&now-(+x.at||0)<WT_STALE)pres[d.id]={sid:String(x.sid),at:+x.at||0,name:cleanName(x.name||'')};});
-      WT.pres=pres;wtMesh();wtFloorUi();
-    },err));
-    WT.unsubs.push(MP.db.collection(`rooms/${code}/ptt`).where('to','==',MP.uid).onSnapshot(q=>{
-      if(WT.code!==code)return;
-      q.docs.forEach(d=>wtSignal(d.data()||{}));
-    },err));
-    WT.unsubs.push(wtRef('_floor').onSnapshot(s=>{
-      if(WT.code!==code)return;
-      const f=s.exists?(s.data({serverTimestamps:'estimate'})||{}):null;
-      const prev=WT.floor,first=!WT.floorAt;
-      WT.floor=f&&f.by?{by:String(f.by),name:cleanName(f.name||''),t:f.t}:null;
-      if(!prev||!WT.floor||prev.by!==WT.floor.by||first){
-        // how old the lock is: when it first reached us, or the server time when we joined
-        let at=Date.now();if(first&&WT.floor&&WT.floor.t&&WT.floor.t.toMillis)at=Math.min(at,WT.floor.t.toMillis());
-        WT.floorAt=at;
-      }
-      if(WT.talking&&(!WT.floor||WT.floor.by!==MP.uid)&&!WT.claiming)wtStop(true);
-      clearTimeout(WT.floorT);if(WT.floor)WT.floorT=setTimeout(wtFloorUi,WT_TTL+500);
-      wtFloorUi();
-    },err));
-  }catch(e){}
-}
-function wtBeat(){
-  if(!WT.code)return;
-  try{wtRef(MP.uid).set({k:'p',sid:WT.sid,at:Date.now(),name:cleanName(MP.name||'שחקן')}).catch(()=>{});}catch(e){}
-  wtMesh();
-}
-function wtLeave(){
-  const code=WT.code;if(!code)return;
-  if(WT.want||WT.talking)wtStop();
-  WT.unsubs.forEach(u=>{try{u();}catch(e){}});WT.unsubs=[];
-  clearInterval(WT.beat);clearTimeout(WT.floorT);
-  const others=new Set([...Object.keys(WT.peers),...Object.keys(WT.pres)]);
-  Object.keys(WT.peers).forEach(wtClose);
-  Object.keys(WT.audios).forEach(u=>{const a=WT.audios[u];try{a.srcObject=null;a.remove();}catch(e){}});WT.audios={};
-  try{
-    MP.db.doc(`rooms/${code}/ptt/${MP.uid}`).delete().catch(()=>{});
-    others.forEach(u=>MP.db.doc(`rooms/${code}/ptt/${MP.uid}~${u}`).delete().catch(()=>{}));
-  }catch(e){}
-  WT.code=null;WT.pres={};WT.floor=null;wtFloorUi();
-}
-function wtClose(u){const p=WT.peers[u];delete WT.peers[u];if(p&&p.pc){try{p.pc.onconnectionstatechange=p.pc.oniceconnectionstatechange=p.pc.ontrack=null;p.pc.close();}catch(e){}}}
-/* the player with the smaller id makes the call; the other answers. A failed call is retried a few times. */
-function wtMesh(){
-  if(!WT.code)return;
-  Object.keys(WT.peers).forEach(u=>{const p=WT.peers[u];if(!WT.pres[u]&&!(p&&Date.now()-p.at<WT_RETRY))wtClose(u);});
-  Object.entries(WT.pres).forEach(([u,pr])=>{
-    if(!(MP.uid<u))return;
-    const p=WT.peers[u],st=wtState(p);
-    if(!p||p.rsid!==pr.sid){wtOffer(u,0);return;}
-    const bad=st==='failed'||st==='closed'||(st!=='connected'&&st!=='completed'&&Date.now()-p.at>WT_RETRY*2);
-    if(bad&&Date.now()-p.at>WT_RETRY&&p.tries<WT_TRIES)wtOffer(u,p.tries);
-  });
-}
-/* the caller adds the audio line; the answerer uses the one that arrives with the call (wtAudioLine) */
-function wtNewPc(u,rsid,n,tries,answer){
-  wtClose(u);
-  const pc=new RTCPeerConnection({iceServers:WT_ICE});
-  const p={pc,sender:null,rsid,n,tries:tries||0,at:Date.now()};
-  WT.peers[u]=p;
-  if(!answer)wtAudioLine(p,pc.addTransceiver('audio',{direction:'sendrecv'}));
-  pc.ontrack=e=>wtPlay(u,(e.streams&&e.streams[0])||new MediaStream([e.track]));
-  pc.onconnectionstatechange=pc.oniceconnectionstatechange=()=>{if(WT.peers[u]===p){wtFloorUi();if(wtState(p)==='failed')setTimeout(wtMesh,WT_RETRY+100);}};
-  setTimeout(()=>{if(WT.peers[u]===p)wtFloorUi();},WT_WAIT+100);
-  return p;
-}
-function wtAudioLine(p,tr){
-  if(!tr)return;try{tr.direction='sendrecv';}catch(e){}
-  p.sender=tr.sender;
-  const tk=wtTrack();if(WT.talking&&tk){try{const r=tr.sender.replaceTrack(tk);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
-}
-/* wait for the phone's addresses, but not for slow servers: done once gathering completes, a moment after
-   the first public address (srflx/relay) arrives, or after WT_GATHER at most. Was a flat 2.5s wait (v2.4-2.5),
-   which made the first connection take about 6 seconds. */
-function wtGather(pc){
-  return new Promise(res=>{
-    if(pc.iceGatheringState==='complete')return res();
-    let t=setTimeout(res,WT_GATHER),soon=false;
-    const done=()=>{clearTimeout(t);res();};
-    pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete')done();});
-    pc.addEventListener('icecandidate',e=>{
-      if(!e.candidate){done();return;}
-      if(!soon&&/ typ (srflx|relay)/.test(e.candidate.candidate||'')){soon=true;clearTimeout(t);t=setTimeout(res,WT_SOON);}
-    });
-  });
-}
-async function wtOffer(u,tries){
-  const pr=WT.pres[u];if(!pr)return;
-  const old=WT.peers[u],n=((old&&old.n)||0)+1;
-  const p=wtNewPc(u,pr.sid,n,(tries||0)+1);
-  try{
-    await p.pc.setLocalDescription(await p.pc.createOffer());
-    await wtGather(p.pc);
-    if(WT.peers[u]!==p)return;
-    await wtRef(`${MP.uid}~${u}`).set({k:'s',from:MP.uid,to:u,sid:WT.sid,tsid:pr.sid,n,typ:'offer',sdp:p.pc.localDescription.sdp,at:Date.now()});
-  }catch(e){}
-}
-async function wtSignal(d){
-  const u=String(d.from||'');
-  if(!u||u===MP.uid||d.tsid!==WT.sid||!d.sdp)return;
-  const key=d.sid+':'+d.n+':'+d.typ;if(WT.seen[u]===key)return;WT.seen[u]=key;
-  if(d.typ==='offer'){
-    if(MP.uid<u)return; // I'm the one who calls this player
-    const p=wtNewPc(u,String(d.sid),d.n,0,true);
-    try{
-      await p.pc.setRemoteDescription({type:'offer',sdp:String(d.sdp)});
-      wtAudioLine(p,p.pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==='audio')||p.pc.getTransceivers()[0]);
-      await p.pc.setLocalDescription(await p.pc.createAnswer());
-      await wtGather(p.pc);
-      if(WT.peers[u]!==p)return;
-      await wtRef(`${MP.uid}~${u}`).set({k:'s',from:MP.uid,to:u,sid:WT.sid,tsid:String(d.sid),n:d.n,typ:'answer',sdp:p.pc.localDescription.sdp,at:Date.now()});
-    }catch(e){}
-  }else if(d.typ==='answer'){
-    const p=WT.peers[u];
-    if(!p||p.n!==d.n||p.pc.signalingState!=='have-local-offer')return;
-    try{await p.pc.setRemoteDescription({type:'answer',sdp:String(d.sdp)});}catch(e){}
-  }
-}
-function wtPlay(u,stream){
-  let a=WT.audios[u];
-  if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.hidden=true;document.body.appendChild(a);WT.audios[u]=a;}
-  a.srcObject=stream;a.muted=!!VM.mute;
-  wtPlayEl(a);
-}
-function wtPlayEl(a){
-  try{const r=a.play();if(r&&r.catch)r.catch(()=>{WT.needTap=true;if(!WT.tapNoted){WT.tapNoted=true;setNote('הקש על המסך כדי לשמוע את הקשר');}});}catch(e){}
-}
-/* iPhone and Android allow sound only after a tap */
-document.addEventListener('pointerdown',()=>{if(!WT.needTap)return;WT.needTap=false;Object.values(WT.audios).forEach(wtPlayEl);},true);
-function wtTrack(){return VM.stream?VM.stream.getAudioTracks().find(t=>t.readyState==='live')||null:null;}
-function wtSend(tk){Object.values(WT.peers).forEach(p=>{if(!p.sender)return;try{const r=p.sender.replaceTrack(tk);if(r&&r.catch)r.catch(()=>{});}catch(e){}});}
-/* the page talks to Firestore through a small wrapper (claude.use('db')): its transaction call is tx */
-function wtTx(f){return MP.db.tx?MP.db.tx(f):MP.db.runTransaction(f);}
-/* in the lobby there is no game note line, so short messages show in the walkie-talkie bubble */
-function wtMsg(t){
-  if(!$('#game').hidden){setNote(t);return;}
-  let b=document.querySelector('.wtmsg');
-  if(!b){b=document.createElement('div');b.className='wtbub wtmsg rtl';b.setAttribute('role','status');document.body.appendChild(b);}
-  b.textContent=t;b.hidden=false;clearTimeout(wtMsg.t);wtMsg.t=setTimeout(()=>{b.hidden=true;},4000);
-}
-function wtFree(f){return !f||!f.by||f.by===MP.uid||Date.now()-WT.floorAt>WT_TTL;}
-async function wtClaim(){
-  const ref=wtRef('_floor'),seen=WT.floor;
-  const ts=firebase.firestore.FieldValue.serverTimestamp();
-  await wtTx(async tx=>{
-    const s=await tx.get(ref),f=s.exists?s.data()||{}:{};
-    const free=!f.by||f.by===MP.uid||(seen&&seen.by===f.by&&Date.now()-WT.floorAt>WT_TTL);
-    if(!free)throw new Error('busy');
-    tx.set(ref,{k:'f',by:MP.uid,name:cleanName(MP.name||'שחקן'),t:ts});
-  });
-}
-function wtUnclaim(){
-  if(!WT.code)return;
-  const ref=wtRef('_floor');
-  try{wtTx(async tx=>{const s=await tx.get(ref);if(s.exists&&(s.data()||{}).by===MP.uid)tx.set(ref,{k:'f',by:'',name:'',t:firebase.firestore.FieldValue.serverTimestamp()});}).catch(()=>{});}catch(e){}
-}
-async function wtStart(){
-  if(WT.want||WT.talking||!wtOn()||!WT.code)return;
-  if(VM.want||VM.rec){wtMsg('קודם סיים את ההקלטה');return;}
-  if(!wtFree(WT.floor)){wtMsg(`${wtName(WT.floor.by)} מדבר עכשיו, חכה שיסיים`);buzz([30,40,30]);return;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){wtMsg('הדפדפן הזה לא תומך בדיבור בקשר');return;}
-  clearTimeout(VM.idle);
-  WT.want=true;const my=++WT.seq;wtBtns();
-  if(VM.curFin){const q=VM.queue;VM.queue=[];VM.curFin();VM.queue=q;}
-  const mic=vmLive()?Promise.resolve():(VM.pend||(VM.pend=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{VM.stream=st;return st;}).finally(()=>{VM.pend=null;})));
-  WT.claiming=true;
-  const [m,f]=await Promise.allSettled([mic,wtClaim()]);
-  WT.claiming=false;
-  if(my!==WT.seq||!WT.want||!wtOn()){
-    if(f.status==='fulfilled')wtUnclaim();if(my===WT.seq){WT.want=false;wtBtns();vmIdle();}
-    // released while the browser was still asking for the mic: next press will work at once
-    if(m.status==='fulfilled'&&!WT.want&&!WT.talking)wtMsg('המיקרופון מוכן. עכשיו החזק את 📻 ודבר');
-    return;
-  }
-  if(m.status!=='fulfilled'||!wtTrack()){
-    if(f.status==='fulfilled')wtUnclaim();WT.want=false;wtBtns();
-    wtMsg('אין גישה למיקרופון. כדי לדבר בקשר צריך לאשר מיקרופון לאתר בהגדרות הדפדפן');return;
-  }
-  if(f.status!=='fulfilled'){
-    WT.want=false;wtBtns();vmIdle();
-    const by=WT.floor&&WT.floor.by!==MP.uid?WT.floor.by:'';
-    wtMsg(by?`${wtName(by)} מדבר עכשיו, חכה שיסיים`:'לא הצלחתי לפתוח את הקשר, בדוק חיבור ונסה שוב');return;
-  }
-  WT.talking=true;WT.t0=Date.now();
-  wtSend(wtTrack());buzz(25);
-  clearInterval(WT.timer);wtTick();WT.timer=setInterval(wtTick,250);
-  wtBtns();wtFloorUi();
-}
-function wtTick(){
-  const l=Math.max(0,Math.ceil((WT_MAX-(Date.now()-WT.t0))/1000));
-  document.querySelectorAll('.wtb').forEach(b=>b.dataset.t=l);
-  if(Date.now()-WT.t0>=WT_MAX){wtStop();wtMsg('עד 30 שניות בכל פעם בקשר');}
-}
-function wtStop(lost){
-  const was=WT.talking;
-  WT.want=false;WT.talking=false;WT.seq++;
-  clearInterval(WT.timer);document.querySelectorAll('.wtb').forEach(b=>delete b.dataset.t);
-  if(was){wtSend(null);if(!lost)wtUnclaim();}
-  vmIdle();wtBtns();wtFloorUi();
-}
-function wtBtns(){
-  const c=wtCount();
-  const busy=!!(WT.floor&&WT.floor.by!==MP.uid&&!wtFree(WT.floor));
-  document.querySelectorAll('.wtb').forEach(b=>{
-    b.classList.toggle('live',WT.talking);b.classList.toggle('arm',WT.want&&!WT.talking);b.classList.toggle('busy',busy&&!WT.want);
-    b.setAttribute('aria-disabled',busy?'true':'false');
-    b.setAttribute('aria-label',busy?`${wtName(WT.floor.by)} מדבר בקשר`:WT.talking?'משדר בקשר, שחרר כדי להפסיק':'החזק כדי לדבר בקשר');
-    if(WT.want&&!WT.talking)b.dataset.t='…';else if(!WT.talking)delete b.dataset.t;
-    // how many players I can hear and be heard by: green all, amber still connecting, red none
-    if(c.all){b.dataset.c=c.up+'/'+c.all;b.classList.toggle('wtok',c.up===c.all);b.classList.toggle('wtwait',c.up<c.all&&c.wait>0);b.classList.toggle('wtbad',c.up<c.all&&!c.wait);}
-    else{delete b.dataset.c;b.classList.remove('wtok','wtwait','wtbad');}
-    b.title=c.all?(c.up===c.all?'הקשר מחובר לכל השחקנים':c.wait?'מתחבר לקשר…':`מחובר ל־${c.up} מתוך ${c.all} שחקנים`):'אין עוד שחקנים בקשר';
-  });
-}
-function wtCount(){
-  const us=WT.code?Object.keys(WT.pres):[];
-  return {all:us.length,up:us.filter(u=>wtUp(WT.peers[u])).length,wait:us.filter(u=>!wtUp(WT.peers[u])&&wtWait(u)).length};
-}
-function wtFloorUi(){
-  wtBtns();
-  let b=document.querySelector('.wtbub:not(.wtmsg)');
-  const f=WT.code&&WT.floor&&!wtFree(WT.floor)&&WT.floor.by!==MP.uid?WT.floor:null;
-  if(!WT.talking&&!f){if(b)b.hidden=true;return;}
-  if(!b){b=document.createElement('div');b.className='wtbub rtl';b.setAttribute('role','status');document.body.appendChild(b);}
-  const wave='<span class="wave"><i></i><i></i><i></i><i></i></span>';
-  if(WT.talking){
-    const {all,up,wait}=wtCount();
-    b.className='wtbub rtl me'+(all&&!up&&!wait?' lost':'');
-    b.innerHTML=`${wave} 📻 אתה בשידור · ${all?(up===all?(all===1?'שחקן אחד שומע':`${all} שחקנים שומעים`):wait?`מתחבר… ${up} מתוך ${all} שומעים`:`${up} מתוך ${all} מחוברים`):'אין עוד שחקנים בקשר'}`;
-  }else{
-    const up=wtUp(WT.peers[f.by]),wait=!up&&wtWait(f.by);
-    b.className='wtbub rtl'+(up||wait?'':' lost');
-    b.innerHTML=VM.mute?`📻 ${esc(wtName(f.by))} מדבר בקשר (מושתק)`:up?`${wave} 📻 ${esc(wtName(f.by))} מדבר בקשר`:wait?`📻 ${esc(wtName(f.by))} מדבר · מתחבר לקול…`:`📻 ${esc(wtName(f.by))} מדבר, אבל אין חיבור קולי אליו`;
-  }
-  b.hidden=false;
-}
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.wtb');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}wtStart();});
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{if(WT.want||WT.talking)wtStop();}));
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.wtb'))e.preventDefault();});
-document.addEventListener('click',e=>{
-  if(!e.target.closest('.pttm'))return;
-  Object.values(WT.audios).forEach(a=>{a.muted=!!VM.mute;});
-  if(WT.code)setNote(VM.mute?'הקשר וההודעות הקוליות מושתקים':'הקשר וההודעות הקוליות פעילים');
-  wtFloorUi();
-});
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){WT.hidAt=Date.now();if(WT.want||WT.talking)wtStop();return;}
-  if(WT.code&&Date.now()-WT.hidAt>20000){Object.values(WT.peers).forEach(p=>{p.tries=0;});wtBeat();}
-});
-window.addEventListener('online',()=>{if(WT.code){Object.values(WT.peers).forEach(p=>{p.tries=0;});wtBeat();}});
-window.addEventListener('pagehide',()=>{if(WT.code)wtLeave();});
 
 
 /* ===== phase 2: pass-the-phone cover, chat, board fit, help ===== */
