@@ -5482,6 +5482,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
    so a tab left open never tests old code */
 (function(){
   let base=null,shown=false;
+  if(typeof fetch!=='function')return;
   const get=()=>fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
   get().then(t=>{base=t;});
   document.addEventListener('visibilitychange',()=>{
