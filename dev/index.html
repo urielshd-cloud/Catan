@@ -664,7 +664,7 @@ LIVEONLY-->
 
 <body>
 <div id="home" class="screen rtl"><div class="pagehead"><button class="refbtn" id="homeSet" aria-label="הגדרות">⚙</button><button class="refbtn" id="homeHelp" aria-label="איך משחקים">?</button><h1 style="margin-inline-end:0">קליפקאטן</h1><button class="refbtn" id="homeRefresh" aria-label="רענן">⟳</button></div>
-  <div class="scroll"><p id="mpWait" style="color:#cfe0f3;text-align:center;font-weight:700;margin:6px 0 10px">מתחבר לשרת…</p><div id="mpBtns" style="display:grid;gap:10px" hidden><input id="myNameIn" maxlength="14" placeholder="השם שלך" aria-label="השם שלך" style="border:0;border-radius:8px;padding:12px;font:inherit;min-height:50px;text-align:center"><button class="bigbtn" id="homeCreate">צור חדר לשחקנים מרחוק</button>
+  <div class="scroll"><p id="mpWait" style="color:#cfe0f3;text-align:center;font-weight:700;margin:6px 0 10px">מתחבר לשרת…</p><div id="mpBtns" style="display:grid;gap:10px" hidden><input id="myNameIn" maxlength="14" placeholder="השם שלך" aria-label="השם שלך" style="border:0;border-radius:8px;padding:12px;font:inherit;min-height:50px;text-align:center"><p id="homeStats" hidden style="margin:-2px 0 0;text-align:center;color:#cfe0f3;font-weight:700"></p><button class="bigbtn" id="homeCreate">צור חדר לשחקנים מרחוק</button>
   <div class="set" style="text-align:start">הצטרף לחדר<div class="rowbtns" style="margin:8px 0 0"><input id="joinCode" maxlength="6" placeholder="קוד החדר" style="border:0;border-radius:8px;padding:12px;font:inherit;text-transform:uppercase;direction:ltr;text-align:center;min-height:50px"><button id="homeJoin">הצטרף</button></div></div>
   <button id="rejoin" style="border:0;background:var(--sea2);border-radius:10px;min-height:50px;font-weight:800;width:100%" hidden></button><div class="set" id="openGames" style="text-align:start"><b>משחקים פתוחים</b><p class="hint" style="margin:6px 0 0;color:#cfe0f3">טוען…</p></div></div>
   <div id="mpOff" class="set" hidden><p style="margin:0 0 8px">משחק מרחוק לא זמין כרגע. בדוק חיבור לאינטרנט ונסה שוב.</p><button class="addp" id="mpRetry" style="width:60%;min-height:46px">⟳ רענן</button></div>
@@ -736,7 +736,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.4';
+const APP_VERSION='3.5';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1522,7 +1522,7 @@ function winStatsHTML(){
   <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="התפלגות הקוביות במשחק">${bars}</svg></div>`;
 }
 function showWin(){
-  $('#sheet').hidden=true;
+  $('#sheet').hidden=true;statsEnded();
   const rows=G.players.map((p,i)=>({p,i,v:vp(i,true)})).sort((a,b)=>b.v-a.v);
   const plain=`<div style="display:grid;gap:4px">${rows.map(x=>`<div style="display:flex;justify-content:space-between"><span><i class="dot" style="display:inline-block;vertical-align:middle;background:${x.p.color}"></i> ${esc(x.p.name)}</span><b>${x.v}</b></div>`).join('')}</div>`;
   const canRe=!MP.on||(MP.host&&MP.seat>=0);
@@ -4683,7 +4683,7 @@ function drawHome(){
   $('#mpBtns').hidden=!MP.ready;
   $('#mpOff').hidden=MP.ready;
   $('#rejoin').hidden=!(MP.ready&&sc);
-  $('#rejoin').textContent='חזור לחדר '+sc;drawOpen();
+  $('#rejoin').textContent='חזור לחדר '+sc;drawOpen();drawStats();
 }
 async function createMpRoom(){
   const code=newCode();
@@ -4890,7 +4890,7 @@ function startOpenWatch(){
     },e=>{OG.err=true;drawOpen();ogRetry();});
     // only my own games are watched live; the list of other games in progress is read now and then
     OG.unsub2=MP.db.collection('rooms').where('order','array-contains',MP.uid).onSnapshot(q=>{
-      const now=Date.now();
+      const now=Date.now();statsScan(q.docs);
       const all=q.docs.map(d=>{const x=d.data();return {code:d.id,host:x.host,status:x.status,hostName:x.hostName,settings:x.settings,players:x.players,order:x.order,created:x.created,at:x.at||x.created};}).filter(r=>r.status==='playing');
       all.filter(r=>r.host===MP.uid&&now-r.at>24*3600*1000).forEach(r=>closeRoom(r.code));
       OG.mineP=all.filter(r=>now-r.at<=24*3600*1000);
@@ -4953,6 +4953,46 @@ function drawOpen(){
   if(mine.length)h+=`<b style="display:block;margin-top:12px">החדרים שלי</b><div class="oglist">${mine.map(r=>row({...r,title:r.status==='playing'?(r.players||[]).join(', '):'חדר בהמתנה ('+r.code+')',sub:ago(r.at||r.created)},`data-og="${esc(r.code)}"`,'חזור','',r.host===MP.uid)).join('')}</div>${mine.some(r=>r.host===MP.uid)?'<button id="closeAllBtn" class="ghostbtn" style="margin-top:8px">🗑 סגור את כל החדרים שפתחתי</button>':''}`;
   el.innerHTML=h+bell+ntfy;
 }
+/* ---- player stats (3.5): online games played and won ----
+   Counted from this player's own finished online rooms: the home screen already watches every room this player sat in.
+   A game counts once it reached a winner and had at least 2 different players. Games on one device don't count (no player id there).
+   Each game is kept on this device by room code + game start time (a rematch reuses the room), only for the current player id. */
+const STATS={key:'catanStats',m:null,ok:false};
+function statsLoad(){
+  if(STATS.m&&STATS.m.u===MP.uid)return STATS.m;
+  let o=null;try{o=JSON.parse(localStorage.getItem(STATS.key)||'null');}catch(e){}
+  if(!o||o.u!==MP.uid||!o.g||typeof o.g!=='object'||Array.isArray(o.g))o={u:MP.uid,g:{}};
+  STATS.m=o;return o;
+}
+function statsSave(){try{localStorage.setItem(STATS.key,JSON.stringify(STATS.m));}catch(e){}}
+// st = game state (object), ord = player ids by seat. Returns [key,{w,at}] for a finished game this player sat in, or null
+function statsGame(code,st,ord,at){
+  if(!MP.uid||!code||!st||!Array.isArray(ord)||new Set(ord).size<2)return null;
+  const me=ord.indexOf(MP.uid);if(me<0)return null;
+  if(st.phase!=='over'||typeof st.winner!=='number'||st.winner<0||st.winner>=ord.length)return null;
+  const t0=st.stats&&typeof st.stats.t0==='number'?st.stats.t0:0;
+  return [String(code)+':'+t0,{w:st.winner===me?1:0,at:at||Date.now()}];
+}
+function statsPut(r){if(!r)return false;const s=statsLoad();if(s.g[r[0]])return false;s.g[r[0]]=r[1];return true;}
+function statsScan(docs){
+  if(!MP.uid)return;let ch=false;
+  (docs||[]).forEach(d=>{try{
+    const x=d.data();let st=x.state;if(!st)return;
+    if(typeof st==='string'){if(st.indexOf('"phase":"over"')<0)return;st=JSON.parse(st);}
+    if(statsPut(statsGame(d.id,st,x.order,x.at||x.created)))ch=true;
+  }catch(e){}});
+  if(ch)statsSave();STATS.ok=true;drawStats();
+}
+// the game just ended on this device (also catches a game that a rematch later replaces in the same room)
+function statsEnded(){
+  try{if(!MP.on||MP.spect||MP.seat<0||!G)return;if(statsPut(statsGame(MP.code,G,MP.order,Date.now())))statsSave();}catch(e){}
+}
+function statsSum(){const v=Object.values(statsLoad().g),p=v.length,w=v.filter(x=>x&&x.w).length;return {p,w,pct:p?Math.round(100*w/p):0};}
+function statsText(){
+  const t=statsSum();if(!t.p)return 'עוד אין משחקים אונליין שהסתיימו';
+  return `${t.p===1?'משחק אחד':t.p+' משחקים'} · ${t.w===1?'ניצחון אחד':t.w+' ניצחונות'} (${t.pct}%)`;
+}
+function drawStats(){const el=$('#homeStats');if(!el)return;el.hidden=!(MP.ready&&MP.uid&&STATS.ok);el.textContent='📊 '+statsText();}
 async function closeRoom(code){
   try{await MP.db.doc('rooms/'+code).update({status:'closed',closedAt:Date.now()});return true;}catch(e){return false;}
 }
@@ -5307,6 +5347,7 @@ function drawSettings(){
     ${row('להשאיר את המסך דולק',wakeSub,PREF.wake,'data-pref="wake"',!navigator.wakeLock)}
   </div>
   ${inGame?roomRulesHTML():''}
+  ${MP.uid?`<div class="set sset"><h2>הסטטיסטיקה שלי</h2><p id="setStats" style="margin:0;font-weight:800">📊 ${statsText()}</p><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">נספרים משחקים אונליין שהגיעו לסוף. הספירה שמורה לפי המכשיר הזה.</small></div>`:''}
   <div class="set sset"><h2>עזרה ונתונים</h2>
     <button class="ghostbtn" data-s="help">? איך משחקים</button>
     ${inGame?'':'<button class="ghostbtn" data-s="reload">⟳ טען מחדש וקבל את הגרסה האחרונה</button>'}
