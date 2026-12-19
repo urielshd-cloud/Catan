@@ -1,5 +1,5 @@
 rules_version = '2';
-// חוקי אבטחה מוצעים לקליפקאטן (שלב 3: כמו שלב 2, ועוד צבע ו"מוכן" בלובי). מדביקים ב-Firebase Console > Firestore Database > Rules > Publish.
+// חוקי אבטחה לקליפקאטן (שלב 3, ועוד גרסת הבדיקה: devs ו-dev_rooms בסוף). מדביקים ב-Firebase Console > Firestore Database > Rules > Publish.
 // לפרסם רק אחרי שגרסת שלב 3 עלתה לאתר. הגרסה שבאתר היום (לפני שלב 1) לא שולחת מספר גרסה (rev), והחוקים יחסמו אותה.
 service cloud.firestore {
   match /databases/{db}/documents {
@@ -130,6 +130,19 @@ service cloud.firestore {
         allow delete: if signedIn()
           && (id == request.auth.uid || resource.data.get('from', '') == request.auth.uid || resource.data.get('to', '') == request.auth.uid);
       }
+    }
+
+    // גרסת בדיקה (dev): רשימת המפתחים. מסמך לכל חשבון מורשה, לפי המזהה שלו (uid). מוסיפים רק ידנית בקונסולה.
+    // כל חשבון יכול רק לבדוק אם הוא עצמו ברשימה, ואף אחד לא יכול לכתוב אליה מהאתר
+    match /devs/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    // חדרי גרסת הבדיקה: אוסף נפרד לגמרי מהחדרים של האתר הפתוח. רק מפתח מהרשימה קורא וכותב, בלי הגבלות משחק,
+    // כדי שכלי המפתח (קוביות, משאבים, שליטה בכל השחקנים) יעבדו. אף אחד אחר לא רואה ולא נוגע
+    match /dev_rooms/{rest=**} {
+      allow read, write: if request.auth != null
+        && exists(/databases/$(db)/documents/devs/$(request.auth.uid));
     }
 
     // כל השאר סגור
