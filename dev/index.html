@@ -733,7 +733,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.2';
+const APP_VERSION='3.3';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -960,7 +960,7 @@ function targets(){
   const t={v:new Set(),e:new Set(),h:new Set()};
   if(G.phase==='over')return t;
   const pi=cur(), p=G.players[pi];
-  if(G.phase==='ask'){const a=G.askq[0];if(G.ba&&a&&baAskTargets(t,a))return t;if(a&&a.k==='kdisp')a.opts.forEach(v=>t.v.add(v));if(a&&a.k==='ktr')G.ck.kn.forEach(k=>{if(k.o===a.pi)t.v.add(k.v);});return t;}
+  if(G.phase==='ask'){const a=G.askq[0];if(G.ba&&a&&baAskTargets(t,a))return t;if(a&&(a.k==='kdisp'||a.k==='pill'||a.k==='metro'))a.opts.forEach(v=>t.v.add(v));if(a&&a.k==='ktr')G.ck.kn.forEach(k=>{if(k.o===a.pi)t.v.add(k.v);});return t;}
   if(G.phase==='setup'){
     if(G.stage==='settle')G.verts.forEach((v,i)=>{if(legalSettleDist(i)&&sfHome(i))t.v.add(i);});
     else G.edges.forEach((e,i)=>{if(e.owner<0&&(e.a===G.last||e.b===G.last))t.e.add(i);});
@@ -1202,7 +1202,12 @@ function rollDice(){
   G.dice=[a,b];
   if(G.stats&&Array.isArray(G.stats.dice))G.stats.dice[s]=(+G.stats.dice[s]||0)+1;
   log(`${G.players[G.turn].name} גלגל ${s}`);
-  if(G.ck){ckRoll();if(G.phase==='over')return;}
+  if(G.ck){ckRoll();if(G.phase==='over')return;
+    // barbarians won and someone must pick which city to lose: the roll waits for that choice, then production goes on
+    if(G.askq&&G.askq.some(a=>a.k==='pill')){G.askq.forEach(a=>{if(a.k==='pill')a.roll=1;});G.phase='ask';askSync();render();return;}}
+  rollRest(s);
+}
+function rollRest(s){
   if(s===7){
     G.phase='discard';
     G.discardQ=[];
@@ -2281,6 +2286,8 @@ function drawSel(){
   else if(G.mode==='dipl')hint='בחר כביש פתוח להסרה';
   else if(G.mode==='intr')hint='בחר אביר יריב לדחיפה';
   else if(G.mode==='smith')hint=`נפחות: בחר אביר לקידום בחינם (נשארו ${G.players[G.turn].smith})`;
+  else if(G.phase==='ask'&&G.mode==='metro')hint=mine()?'מטרופולין! בחר באיזו עיר שלך לשים אותו':`${G.players[actor()].name} בוחר עיר למטרופולין`;
+  else if(G.phase==='ask'&&G.mode==='pill')hint=mine()?'הברברים ניצחו: בחר איזו עיר שלך תהפוך ליישוב (חומה בה תוסר)':`${G.players[actor()].name} בוחר איזו עיר תהפוך ליישוב`;
   else if(G.phase==='ask'&&G.mode==='kdisp')hint=mine()?'האביר שלך נדחף: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
   else if(G.phase==='ask'&&G.mode==='ktr')hint=mine()?'בגידה: בחר אביר שלך שיוסר מהלוח':`${G.players[actor()].name} בוחר אביר להסרה`;
   else if(G.phase==='ask'&&G.mode==='bdisp')hint=mine()?'האביר שלך נדחק: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
@@ -3042,12 +3049,19 @@ function ckRoll(){
     if(G.ck.barb>=7)barbAttack();
   }else{log('קוביית האירועים: '+['','','','מדע','מסחר','פוליטיקה'][ev]);ckDraw();}
 }
-function pillage(pi){
-  const cs=G.verts.map((v,i)=>i).filter(i=>G.verts[i].owner===pi&&G.verts[i].city&&!nMetro(i)),val=i=>G.verts[i].hex.reduce((a,h)=>a+pipOf(h),0)+(G.ck.walls.includes(i)?2:0);
-  const c=cs.length?cs.reduce((b,i)=>val(i)<val(b)?i:b):undefined;
-  if(c===undefined)return false;
+// A player who loses a city to the barbarians chooses which one (a metropolis is safe). With one city there is nothing to choose.
+function pillCities(pi){return G.verts.map((v,i)=>i).filter(i=>G.verts[i].owner===pi&&G.verts[i].city&&!nMetro(i));}
+function pillDo(pi,c){
   G.verts[c].city=false;G.ck.walls=G.ck.walls.filter(x=>x!==c);
+  if(G.ck.batk&&Array.isArray(G.ck.batk.lost)&&!G.ck.batk.lost.includes(c))G.ck.batk.lost.push(c);
   log(`${G.players[pi].name} איבד עיר לברברים`);
+}
+function pillage(pi){
+  const cs=pillCities(pi);
+  if(!cs.length)return false;
+  if(cs.length===1){pillDo(pi,cs[0]);return true;}
+  (G.askq=G.askq||[]).push({pi,k:'pill',opts:cs});
+  log(`${G.players[pi].name} בוחר איזו עיר תהפוך ליישוב`);
   return true;
 }
 function barbAttack(){
@@ -3087,8 +3101,10 @@ function buyImprove(tr){
   const L=++p.imp[tr],m=G.ck.metro[tr];
   log(`${p.name} שיפר ${TRACKS.find(t=>t[0]===tr)[1]} לרמה ${L}`);
   if((L===4&&m.o<0)||(L===5&&(m.o<0||(m.o!==pi&&m.lv===4)))){
-    const c=G.verts.map((v,i)=>i).find(i=>G.verts[i].owner===pi&&G.verts[i].city&&!nMetro(i)&&!(G.ba&&baAllCq(i)));
-    G.ck.metro[tr]={o:pi,v:c,lv:L};log(`${p.name} השיג מטרופולין`);
+    // the player picks which of their cities gets the metropolis; with one free city there is nothing to choose
+    const cs=G.verts.map((v,i)=>i).filter(i=>G.verts[i].owner===pi&&G.verts[i].city&&!nMetro(i)&&!(G.ba&&baAllCq(i)));
+    if(cs.length>1){G.ck.metro[tr]={o:pi,v:-1,lv:L};(G.askq=G.askq||[]).push({pi,k:'metro',tr,opts:cs});log(`${p.name} השיג מטרופולין ובוחר באיזו עיר`);}
+    else{G.ck.metro[tr]={o:pi,v:cs[0],lv:L};log(`${p.name} השיג מטרופולין`);}
   }else if(m.o===pi)m.lv=L;
   $('#sheet').hidden=true;
   if(G.ba)baSingle(null,'שיפור עיר');
@@ -3476,14 +3492,16 @@ function askSync(){
   if((G.phase==='main'||G.phase==='bend')&&G.askq.length){if(G.ba)G.ba.ret=G.phase;G.phase='ask';}
   if(G.phase==='ask'){
     if(!G.askq.length){G.phase=(G.ba&&G.ba.ret)||'main';if(G.ba)G.ba.ret=null;G.mode=null;sel=null;}
-    else{const a=G.askq[0],want=a.k==='kdisp'?'kdisp':a.k==='ktr'?'ktr':a.k==='bdisp'?'bdisp':null;if(G.mode!==want){G.mode=want;sel=null;}}
+    else{const a=G.askq[0],want=a.k==='kdisp'?'kdisp':a.k==='ktr'?'ktr':a.k==='bdisp'?'bdisp':a.k==='pill'?'pill':a.k==='metro'?'metro':null;if(G.mode!==want){G.mode=want;sel=null;}}
   }
   if(G.phase==='main'&&G.ck&&G.ck.tl&&!G.mode){if(G.ba?targetsFor('recruit').e.size:recruitTargets(G.turn).size){G.mode='recruit';sel=null;}else{G.ck.tl=null;setNote('אין מקום להציב אביר');}}
 }
-function askDone(){const a=G.askq.shift();closeModal();sel=null;G.mode=null;if(a&&a.end){askSync();if(G.phase==='main'){endTurn();return;}}updateAwards();if(checkWin())return;render();}
+function askDone(){const a=G.askq.shift();closeModal();sel=null;G.mode=null;if(a&&a.k==='pill'&&a.roll&&!G.askq.some(x=>x.k==='pill')){G.phase='roll';rollRest(G.dice[0]+G.dice[1]);return;}if(a&&a.end){askSync();if(G.phase==='main'){endTurn();return;}}updateAwards();if(checkWin())return;render();}
 function askBoard(v){
   const a=G.askq[0];if(!a)return;
   if(G.ba&&baAskBoard(a,v))return;
+  if(a.k==='metro'){const m=G.ck.metro[a.tr];if(!a.opts.includes(v)||!G.verts[v].city||G.verts[v].owner!==a.pi||nMetro(v)||!m||m.o!==a.pi)return;m.v=v;log(`${G.players[a.pi].name} הציב את המטרופולין`);askDone();return;}
+  if(a.k==='pill'){if(!a.opts.includes(v)||!G.verts[v].city||G.verts[v].owner!==a.pi)return;pillDo(a.pi,v);askDone();return;}
   if(a.k==='kdisp'){if(!a.opts.includes(v))return;const o=a.kn;o.v=v;G.ck.kn.push(o);log(`${G.players[a.pi].name} הזיז את האביר שנדחף`);askDone();return;}
   if(a.k==='ktr'){
     const k=G.ck.kn.find(x=>x.v===v&&x.o===a.pi);if(!k)return;
@@ -3541,6 +3559,8 @@ MH.askHarb=d=>{
 function askAuto(){
   const a=G.askq&&G.askq[0];if(!a)return;
   if(G.ba&&baAskAuto(a))return;
+  if(a.k==='metro'){const ok=a.opts.filter(i=>G.verts[i].city&&G.verts[i].owner===a.pi&&!nMetro(i));if(!ok.length){askDone();return;}return askBoard(ok[0]);}
+  if(a.k==='pill'){const val=i=>G.verts[i].hex.reduce((x,h)=>x+pipOf(h),0)+(G.ck.walls.includes(i)?2:0);const ok=a.opts.filter(i=>G.verts[i].city&&G.verts[i].owner===a.pi);if(!ok.length){askDone();return;}return askBoard(ok.reduce((b,i)=>val(i)<val(b)?i:b));}
   if(a.k==='kdisp')return askBoard(a.opts[Math.floor(Math.random()*a.opts.length)]);
   if(a.k==='ktr'){const ks=G.ck.kn.filter(k=>k.o===a.pi);if(!ks.length){askDone();return;}return askBoard(ks[0].v);}
   if(a.k==='ptrim'){const p=G.players[a.pi];while(p.prog.length>4){const id=p.prog.pop();G.ck.deck[PC[id][0]].push(id);}askDone();return;}

@@ -72,11 +72,12 @@ ok('gold pick at end of setup',goldOk&&!$('#modal').hidden&&M&&M.kind==='gold','
 if(goldOk){const s3=snap();loadState(s3);ok('next step saved',G.goldNext==='roll');closeModal();askGold();
   let k=0;while(G.phase==='gold'&&k++<6){if(!M)askGold();autoGold();}ok('after gold the game goes to roll',G.phase==='roll','phase '+G.phase);}
 
-// I. barbarians take the weakest city
+// I. barbarians: the player picks the city (v3.3); the automatic pick for tests takes the weakest
 T.start(3,{ck:true});const pb=G.players[0];const cs=pb.settle.slice(0,2);
 if(cs.length===2){cs.forEach(i=>G.verts[i].city=true);G.ck.walls=[cs[1]];const val=i=>G.verts[i].hex.reduce((a,h)=>a+pipOf(h),0)+(G.ck.walls.includes(i)?2:0);
   const weak=val(cs[0])<=val(cs[1])?cs[0]:cs[1],strong=weak===cs[0]?cs[1]:cs[0];
-  pillage(0);ok('barbarians take weakest city',!G.verts[weak].city&&G.verts[strong].city,val(weak)+' vs '+val(strong));}
+  G.askq=[];pillage(0);ok('two cities: the player chooses (nothing lost yet)',G.askq.length===1&&G.askq[0].k==='pill'&&G.verts[weak].city&&G.verts[strong].city);
+  G.phase='ask';askAuto();ok('auto choice (tests) takes the weakest city',!G.verts[weak].city&&G.verts[strong].city,val(weak)+' vs '+val(strong));}
 else ok('two settlements for barbarian test',false);
 
 // J. rematch keeps colours
