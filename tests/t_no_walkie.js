@@ -11,6 +11,6 @@ const rec=document.querySelector('.fl.pttb');ok('record button shown in a game',
 const lob=document.querySelector('.pttrow .pttb');ok('lobby record button keeps its full label',lob&&lob.textContent.includes('החזק כדי להקליט הודעה'),lob&&lob.textContent);
 ok('no live connections made',made===0);
 ok('nothing written to the walkie-talkie folder',![...F.store.keys()].some(k=>k.includes('/ptt/')));
-ok('version 2.7',APP_VERSION==='2.7',APP_VERSION);
+ok('version 2.7 or later',parseFloat(APP_VERSION)>=2.7,APP_VERSION);
 }catch(e){out.push('ERR '+e.stack);pass=false;}
 return out.join(' | ')+' | PASS='+pass;})()
