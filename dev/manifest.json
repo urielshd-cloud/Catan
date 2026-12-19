@@ -2,6 +2,7 @@
   "name": "קליפקאטן בדיקה",
   "short_name": "קאטן בדיקה",
   "description": "גרסת הבדיקה של קליפקאטן, רק למפתח",
+  "id": "/Catan/dev/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

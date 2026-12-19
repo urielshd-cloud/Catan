@@ -4248,7 +4248,8 @@ $('#mpStart').onclick=async()=>{
   render();
 };
 $('#mpCopy').onclick=()=>{try{navigator.clipboard.writeText(MP.code);}catch(e){}$('#mpCopy').textContent='הועתק';};
-const inviteUrl=()=>location.origin+location.pathname+'?join='+MP.code;
+const appUrl=()=>location.origin+location.pathname.replace(/\/$/,'/index.html');
+const inviteUrl=()=>appUrl()+'?join='+MP.code;
 const inviteText=()=>`בוא לשחק איתי קליפקאטן! חדר ${MP.code} (${modeLabel(MP.room&&MP.room.settings)}). לחץ כדי להצטרף:`;
 $('#mpShare').onclick=async()=>{
   const url=inviteUrl(),text=inviteText();
@@ -4288,7 +4289,7 @@ const NTFY_TOPIC='kliffcatan-friends-4821';
 function pushNtfy(code,settings){
   try{
     const hn=($('#myNameIn').value.trim()||MP.name||'חבר').slice(0,14);
-    fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'קליפקאטן',message:`${hn} פתח משחק (${modeLabel(settings)}). לחץ כדי להצטרף`,click:location.origin+location.pathname+'?join='+code,tags:['game_die']})}).catch(()=>{});
+    fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:NTFY_TOPIC,title:'קליפקאטן',message:`${hn} פתח משחק (${modeLabel(settings)}). לחץ כדי להצטרף`,click:appUrl()+'?join='+code,tags:['game_die']})}).catch(()=>{});
   }catch(e){}
 }
 function startOpenWatch(){
