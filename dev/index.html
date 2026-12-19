@@ -733,7 +733,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.1';
+const APP_VERSION='3.2';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -3714,7 +3714,8 @@ const roadEdge=e=>e.hx.some(h=>h.t!=='sea');
 const shipEdge=e=>e.hx.some(h=>h.t==='sea');
 const pirateEdge=e=>G.pirate>=0&&e.hx.includes(G.hexes[G.pirate]);
 function ownShipAt(v,pi){return (G.players[pi].ships||[]).some(ei=>G.edges[ei].a===v||G.edges[ei].b===v);}
-function shipConnected(ei,pi){const e=G.edges[ei];return [e.a,e.b].some(x=>{const o=G.verts[x].owner;return o===pi||(o<0&&ownShipAt(x,pi));});}
+// Seafarers + Cities & Knights: every knight rule about roads applies to ships too, so an opponent's knight stops a ship line
+function shipConnected(ei,pi){const e=G.edges[ei];return [e.a,e.b].some(x=>{const o=G.verts[x].owner;return o===pi||(o<0&&!enemyKn(x,pi)&&ownShipAt(x,pi));});}
 function sfHome(i){return !G.sf||G.verts[i].hex.some(h=>h.isl>=0&&G.home.includes(h.isl));}
 function sfIslands(vi){return [...new Set(G.verts[vi].hex.filter(h=>h.t!=='sea'&&h.isl>=0).map(h=>h.isl))];}
 function sfHomeAdd(pi,vi){const p=G.players[pi];sfIslands(vi).forEach(k=>{if(!p.isl.includes(k))p.isl.push(k);});}
@@ -3729,6 +3730,7 @@ function shipOpenEnd(i,pi){
 function shipSafe(i,pi){
   if(!G.ck)return true;
   const e=G.edges[i];
+  if([e.a,e.b].some(u=>enemyKn(u,pi)))return false; // a ship touching an opponent's knight cannot be moved
   return [e.a,e.b].every(u=>{
     const k=kAt(u);if(!k||k.o!==pi)return true;
     if(G.verts[u].owner===pi)return true;
