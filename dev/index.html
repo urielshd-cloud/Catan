@@ -206,7 +206,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .err{color:#b02a1f;margin:0;font-size:13px}
 .fly{position:fixed;z-index:80;pointer-events:none;will-change:transform}
 :focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* animations follow only the game's own setting (Uriel, Dec 19): a phone or tablet asking for less motion does not turn them off */
 
 .tcards{display:flex;gap:6px;flex-wrap:wrap;min-height:44px;flex:1;align-items:center}
 .tlbl{font-weight:800;font-size:13px;color:#4a5b6c;white-space:nowrap}
@@ -559,7 +559,6 @@ body.noanim .seafx,body.noanim :is(#svg,#svgbg,.fxlay) .an,body.noanim :is(#svg,
 body.noanim .bat3{display:none!important}
 body.noanim :is(#svg,#svgbg,.fxlay) :is(.smoke,.fish,.tumble,.cloud){display:none}
 body.noanim #barb .bship{transition:none}
-@media (prefers-reduced-motion:reduce){:is(#svg,#svgbg) :is(.smoke,.fish,.tumble,.cloud){display:none}.seafx,:is(#svg,#svgbg,.fxlay) .an,:is(#svg,#svgbg,.fxlay) .fx,.dice .die,#barb .bship svg{animation:none!important}.bat3{display:none!important}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -734,7 +733,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1759,8 +1758,8 @@ const FX3={snap:null,key:'',ev:[],seen:{}};
    less) the small extras (smoke, fish, tumbleweed, clouds, sparks) fade away slowly; the rest keeps moving. */
 const fx3Weak=()=>{try{const c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;return c<=4||m<=2;}catch(e){return false;}};
 function fx3Lite(){if(document.body)document.body.classList.toggle('fxlite',fx3Weak());}
-const fx3RM=()=>!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-const fx3On=()=>PREF.anim&&!fx3RM();  // one switch for every animation in the game: the setting, or the phone asking for less motion
+const fx3RM=()=>false; // the device's "less motion" request no longer turns the game's animations off
+const fx3On=()=>PREF.anim;  // one switch for every animation in the game: the setting in the game
 function fx3Scan(){
   if(!G||!G.hexes)return;
   const now=performance.now();
@@ -5252,7 +5251,6 @@ async function wakeSync(){
 }
 document.addEventListener('visibilitychange',()=>{wakeSync();});
 function applyPrefs(){document.body.classList.toggle('noanim',!fx3On());fx3Lite();}
-try{matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',()=>{applyPrefs();if(G)render();});}catch(e){}
 function roomRulesHTML(){
   if(!G)return '';
   const yn=b=>b?'כן':'לא';

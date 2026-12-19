@@ -1,6 +1,11 @@
 // v3.0 living board: drawn models, short effects for what changed, nothing blocks the game. Run: node tests/run.js dev/index.html tests/t_fx3.js
 (async()=>{const out=[];let pass=true;try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra?' ('+extra+')':''));if(!c)pass=false;};
 const $$=q=>[...document.querySelectorAll(q)];
+{const mm=window.matchMedia;window.matchMedia=q=>({matches:/reduced-motion/.test(q),media:q,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
+ PREF.anim=true;applyPrefs();ok('a device asking for less motion still gets the animations (only the game setting turns them off)',fx3On()&&!document.body.classList.contains('noanim'));
+ window.__ua=Object.getOwnPropertyDescriptor(Navigator.prototype,'hardwareConcurrency');try{Object.defineProperty(navigator,'hardwareConcurrency',{configurable:true,get:()=>2});Object.defineProperty(navigator,'deviceMemory',{configurable:true,get:()=>1});}catch(e){}
+ applyPrefs();ok('a weak device keeps the animations on (only small extras fade)',fx3On()&&!document.body.classList.contains('noanim')&&document.body.classList.contains('fxlite'));
+ try{delete navigator.hardwareConcurrency;delete navigator.deviceMemory;}catch(e){}window.matchMedia=mm;}
 PREF.anim=true;applyPrefs();
 T.start(4,{});G.phase='main';G.turn=0;render();
 const bg=document.getElementById('svgbg'),mv=document.getElementById('fxbg');

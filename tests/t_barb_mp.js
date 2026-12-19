@@ -40,7 +40,7 @@ else ok('displaced knight moved (only one free path)',G.ck.kn.find(k=>k.id===2).
 MP.on=false;MP.seat=-1;
 // what's new: once per device, never over a game
 localStorage.removeItem('catanSeenVer');G=null;closeModal();show('home');whatsNew();
-ok("what's new opens after an update (first visit: newest only)",M&&$('#mbox').innerHTML.includes(APP_VERSION)&&!$('#mbox').innerHTML.includes('2.8'));
+ok("what's new opens after an update (first visit: newest only)",M&&$('#mbox').innerHTML.includes(Object.keys(WHATSNEW).sort((a,b)=>verCmp(b,a))[0])&&!$('#mbox').innerHTML.includes('2.8'));
 closeModal();whatsNew();ok("what's new only once",!M&&localStorage.getItem('catanSeenVer')===APP_VERSION);
 ok('room setup offers the scenario and labels it',(()=>{S.mp=false;show('room');return !!document.querySelector('[data-m="ba"]')&&modeLabel({ba:true,ck:true})==='התקפת הברברים + ערים ואבירים';})());
 ok('scenario cannot be mixed with Seafarers',(()=>{S.ba=false;S.sf='';document.querySelector('[data-m="ba"]').click();document.querySelector('[data-m="sf:new"]').click();const a=!S.ba&&S.sf==='new';document.querySelector('[data-m="ba"]').click();const b=S.ba&&!S.sf;S.ba=false;return a&&b;})());
