@@ -15,10 +15,11 @@ for(const tf of tests){
       w.__vib=[];w.navigator.vibrate=p=>{w.__vib.push(p);return true;};
     }});
   const w=dom.window;await new Promise(r=>setTimeout(r,200));
-  w.eval(`window.T={start(n,o){o=o||{};nPlayers=n;names=Array.from({length:n},(_,i)=>'P'+i);CFG.ck=!!o.ck;CFG.sf=o.sf||'';CFG.friendly=!!o.friendly;CFG.balanced=!!o.balanced;CFG.timer=o.timer||0;if('pass' in o)CFG.pass=!!o.pass;if(o.map)CFG.map=o.map;WIN_VP=o.win||10;HAND_LIMIT=7;MP.on=false;MP.seat=-1;lastVps=[];lastKey='';rolling=false;PASS.seat=-1;newGame();show('game');render();
+  w.eval(`window.T={start(n,o){o=o||{};nPlayers=n;names=Array.from({length:n},(_,i)=>'P'+i);CFG.ck=!!o.ck;CFG.sf=o.sf||'';CFG.ba=!!o.ba;CFG.friendly=!!o.friendly;CFG.balanced=!!o.balanced;CFG.timer=o.timer||0;if('pass' in o)CFG.pass=!!o.pass;if(o.map)CFG.map=o.map;WIN_VP=o.win||10;HAND_LIMIT=7;MP.on=false;MP.seat=-1;lastVps=[];lastKey='';rolling=false;PASS.seat=-1;newGame();show('game');render();
      if(o.raw)return;let g=0;while(G.phase==='setup'&&g++<300){const t=targets();const k=G.stage==='settle'?'v':'e';const s=[...t[k]];if(!s.length)break;sel={kind:k,id:s[0]};confirmMove();if(G.phase==='gold'){let q=0;while(G.phase==='gold'&&q++<8){if(!M)askGold();autoGold();}}}closeModal();},
    give(i,o){for(const k in o)G.players[i].res[k]=(G.players[i].res[k]||0)+o[k];},
    clr(i){for(const k in G.players[i].res)G.players[i].res[k]=0;}};`);;
+  try{w.eval(fs.readFileSync(require('path').join(__dirname,'fakedb.js'),'utf8'));}catch(e){}
   let out;try{out=await w.eval(fs.readFileSync(tf,'utf8'));}catch(e){out='ERR '+e.stack;}
   console.log('== '+tf+'\n'+out+(errs.length?'\n(page errors: '+errs.slice(0,5).join(' | ')+')':''));
   if(!/PASS=true/.test(String(out)))allPass=false;w.close();

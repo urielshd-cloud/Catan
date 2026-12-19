@@ -6,7 +6,7 @@ const sw=()=>document.querySelector('#setBody [data-s="notif"]');
 const setText=()=>$('#setBody').innerHTML;
 
 // A. without a server address nothing changes
-ok('version 1.2',APP_VERSION==='1.2');
+ok('version set',/^\d+\.\d$/.test(APP_VERSION));
 ok('push off without server address',!pushCan()&&PUSH.url==='');
 ok('no ntfy left',!document.documentElement.outerHTML.toLowerCase().includes('ntfy'));
 
