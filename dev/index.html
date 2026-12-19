@@ -5477,6 +5477,24 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   if(document.body)addBadge();else document.addEventListener('DOMContentLoaded',addBadge);
 })();
 </script>
+<script>
+/* test build only: when the app comes back to the screen and a newer test build is on the site, offer to reload it,
+   so a tab left open never tests old code */
+(function(){
+  let base=null,shown=false;
+  const get=()=>fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
+  get().then(t=>{base=t;});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible'||!base||shown)return;
+    get().then(t=>{
+      if(!t||t===base||shown)return;shown=true;
+      const d=document.createElement('button');d.id='devUpd';d.textContent='יש גרסת בדיקה חדשה · לחץ לרענון';
+      d.style.cssText='position:fixed;z-index:9600;left:50%;top:calc(env(safe-area-inset-top,0px) + 30px);transform:translateX(-50%);border:0;border-radius:12px;background:#f08a24;color:#1b1b1b;font:800 15px Heebo,Arial,sans-serif;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.4)';
+      d.onclick=()=>location.reload();document.body.appendChild(d);
+    });
+  });
+})();
+</script>
 <!--DEV:END-->
 </body>
 </html>
