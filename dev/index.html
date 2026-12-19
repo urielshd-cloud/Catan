@@ -292,6 +292,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .abtn svg{width:26px;height:26px}
 .abtn.wide{width:64px;height:64px}
 .acts.one{grid-template-columns:64px}
+.acts{min-height:106px;align-content:end} /* same height with one button or four, so the board doesn't jump when the turn changes */
 .note{top:56px}
 @media (max-height:760px){.pc .r2{display:none}.players{margin-bottom:22px}}
 
@@ -414,7 +415,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 @media (min-width:700px) and (min-height:900px){
  .hand .card,.hc{width:60px!important;height:84px!important}
  .hc svg{width:40px;height:40px}
- .acts{grid-template-columns:60px 60px}.abtn{width:60px;height:60px}
+ .acts{grid-template-columns:60px 60px;min-height:126px}.abtn{width:60px;height:60px}
 }
 /* settings page (v1.1) */
 .sset{text-align:start;font-weight:400}
@@ -1740,6 +1741,10 @@ function fx3Scan(){
   if(snap.xv&&snap.xv!==p.xv)(G.ba.xv.r||[]).forEach((r,j)=>{add({k:'bdie',id:r.h,die:r.die,ori:r.ori||baDieOri(r.die),j},3.4);(r.hit||[]).forEach(x=>add({k:'kg',...x,j},3.4));});
   if(snap.atk&&snap.atk!==p.atk)fx3Attack();
 }
+function fx3From(e,i){ // the end of edge i that joins its owner's building, road or ship (the end a new road grows from)
+  const own=v=>G.verts[v].owner===e.owner||G.edges.some((f,j)=>j!==i&&f.owner===e.owner&&(f.a===v||f.b===v));
+  const A=own(e.a),B=own(e.b);return A&&!B?e.a:B&&!A?e.b:A&&B?(G.verts[e.b].owner===e.owner&&G.verts[e.a].owner!==e.owner?e.b:e.a):e.a;
+}
 function fx3Get(k,test){const now=performance.now();const e=FX3.ev.find(e=>e.k===k&&(!test||test(e)));return e?((now-e.t)/1000):null;}
 const fx3Del=(s,extra)=>`animation-delay:${(-(s||0)+(extra||0)).toFixed(3)}s`;
 function fx3Dust(s,x,y,age){[[-9,0],[9,0],[0,-2],[-5,2],[5,2]].forEach(([dx],i)=>{const c=el('circle',{cx:0,cy:0,r:3+(i%2),fill:'#e9dcc2',class:'fx dust',style:`--dx:${dx}px;${fx3Del(age,.32)}`},el('g',{transform:`translate(${x+dx*.4},${y+8})`},s));c.setAttribute('pointer-events','none');});}
@@ -2063,7 +2068,10 @@ function drawBoard(){
     if(e.ship){drawShip(s,e,fx3Get('ship',x=>x.id===i));return;}
     const a=G.verts[e.a],b=G.verts[e.b],c=G.players[e.owner].color;
     const p1=pt([a.x,a.y],[b.x,b.y],.16),p2=pt([a.x,a.y],[b.x,b.y],.84);
-    drawRoadAt(s,p1[0],p1[1],p2[0],p2[1],c,false,fx3Get('e',x=>x.id===i));
+    const ra=fx3Get('e',x=>x.id===i);
+    // a new road grows out of its owner's building or road at one end, toward the other end
+    if(ra!=null&&fx3From(e,i)===e.b)drawRoadAt(s,p2[0],p2[1],p1[0],p1[1],c,false,ra);
+    else drawRoadAt(s,p1[0],p1[1],p2[0],p2[1],c,false,ra);
   });
   G.verts.forEach((v,i)=>{
     if(v.owner<0)return;
@@ -2511,15 +2519,31 @@ function doRoll(){
 /* ================= UI: wiring ================= */
 /* pan & pinch-zoom the board only; the rest of the UI never moves */
 const V={k:1,x:0,y:0};let BW=524,BH=496,BCX=0,BCY=0;
-function applyView(){
-  const w=BW/V.k,h=BH/V.k;
+/* While a finger pans or pinches, the two board layers only get a CSS transform, which the phone moves without
+   redrawing the drawn tiles (redrawing them on every move made the board flicker). The real view is set when the gesture ends. */
+const VLIVE={on:false,vb:null,t:0};
+function vbOf(){const w=BW/V.k,h=BH/V.k;return [BCX-BW/2+V.x+(BW-w)/2,BCY-BH/2+V.y+(BH-h)/2,w,h];}
+function applyView(live){
   V.x=Math.max(-BW/2*(1-1/V.k)-0,Math.min(BW/2*(1-1/V.k),V.x));
   V.y=Math.max(-BH/2*(1-1/V.k),Math.min(BH/2*(1-1/V.k),V.y));
-  const vb=`${BCX-BW/2+V.x+(BW-w)/2} ${BCY-BH/2+V.y+(BH-h)/2} ${w} ${h}`;$('#svg').setAttribute('viewBox',vb);const bg=$('#svgbg');if(bg)bg.setAttribute('viewBox',vb);
+  const v=vbOf(),s=$('#svg'),bg=$('#svgbg'),bw=$('#bw');
+  if(live===true&&VLIVE.vb&&bw){
+    // where the committed view and the wanted one put the board on screen ("meet": fit and centre)
+    const r=bw.getBoundingClientRect(),f=a=>Math.min(r.width/a[2],r.height/a[3]),o=VLIVE.vb,f0=f(o),f1=f(v);
+    if(!(f0>0&&f1>0))return applyView();
+    const k=f1/f0,dx=((o[0]+o[2]/2)-(v[0]+v[2]/2))*f1,dy=((o[1]+o[3]/2)-(v[1]+v[3]/2))*f1;
+    const tr=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${k.toFixed(4)})`;
+    [s,bg].forEach(e=>{if(!e)return;e.style.transformOrigin='50% 50%';e.style.willChange='transform';e.style.transform=tr;});
+    VLIVE.on=true;return;
+  }
+  const vb=v.join(' ');VLIVE.vb=v;VLIVE.on=false;
+  [s,bg].forEach(e=>{if(!e)return;e.setAttribute('viewBox',vb);e.style.transform='';e.style.willChange='';});
 }
+function viewLive(){if(!VLIVE.vb)applyView();applyView(true);}
+function viewCommit(){if(VLIVE.on)applyView();}
 const ptrs=new Map();let moved=0,lastD=0,lastC=null;
 const svgEl=$('#svg');
-const unitsPerPx=()=>{const r=svgEl.getBoundingClientRect();return Math.max((BW/V.k)/r.width,(BH/V.k)/r.height);};
+const unitsPerPx=()=>{const r=($('#bw')||svgEl).getBoundingClientRect();return Math.max((BW/V.k)/r.width,(BH/V.k)/r.height);};
 svgEl.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;lastD=0;lastC=null;});
 svgEl.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId))return;
@@ -2527,19 +2551,19 @@ svgEl.addEventListener('pointermove',e=>{
   const pts=[...ptrs.values()],u=unitsPerPx();
   if(pts.length===1){
     const dx=e.clientX-prev[0],dy=e.clientY-prev[1];moved+=Math.abs(dx)+Math.abs(dy);
-    if(moved>8&&V.k>1){V.x-=dx*u;V.y-=dy*u;applyView();}
+    if(moved>8&&V.k>1){V.x-=dx*u;V.y-=dy*u;viewLive();}
   }else if(pts.length>=2){
     moved+=20;
     const d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);
     const c=[(pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2];
     if(lastD){V.k=Math.max(1,Math.min(4,V.k*d/lastD));}
     if(lastC&&V.k>1){V.x-=(c[0]-lastC[0])*u;V.y-=(c[1]-lastC[1])*u;}
-    lastD=d;lastC=c;applyView();
+    lastD=d;lastC=c;viewLive();
   }
 });
-const endP=e=>{ptrs.delete(e.pointerId);lastD=0;lastC=null;};
+const endP=e=>{ptrs.delete(e.pointerId);lastD=0;lastC=null;if(!ptrs.size)viewCommit();};
 svgEl.addEventListener('pointerup',endP);svgEl.addEventListener('pointercancel',endP);
-svgEl.addEventListener('wheel',e=>{e.preventDefault();V.k=Math.max(1,Math.min(4,V.k*(e.deltaY<0?1.15:1/1.15)));applyView();},{passive:false});
+svgEl.addEventListener('wheel',e=>{e.preventDefault();V.k=Math.max(1,Math.min(4,V.k*(e.deltaY<0?1.15:1/1.15)));viewLive();clearTimeout(VLIVE.t);VLIVE.t=setTimeout(viewCommit,160);},{passive:false});
 svgEl.addEventListener('dblclick',()=>{V.k=1;V.x=0;V.y=0;applyView();});
 ['gesturestart','gesturechange'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});

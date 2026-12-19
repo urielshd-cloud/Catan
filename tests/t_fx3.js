@@ -19,6 +19,10 @@ render();ok('a redraw continues the same effect, not a new one',$$('#svg .fx.dro
 // road stretches
 const ei=G.edges.findIndex(e=>e.owner<0&&!e.ship);G.edges[ei].owner=1;render();
 ok('new road stretches along its edge',$$('#svg .fx.rdIn').length>=2);
+{const near=G.edges.map((e,i)=>i).find(i=>G.edges[i].owner<0&&!G.edges[i].ship&&(G.verts[G.edges[i].b].owner===0)&&G.verts[G.edges[i].a].owner<0&&!G.edges.some((f,j)=>j!==i&&f.owner===0&&(f.a===G.edges[i].a||f.b===G.edges[i].a)));
+ if(near!==undefined){FX3.ev=[];G.edges[near].owner=0;render();const ln=$$('#svg line.fx.rdIn')[0],e=G.edges[near],B=G.verts[e.b];
+  ok('new road grows out of the settlement',ln&&Math.hypot(+ln.getAttribute('x1')-B.x,+ln.getAttribute('y1')-B.y)<Math.hypot(+ln.getAttribute('x2')-B.x,+ln.getAttribute('y2')-B.y));}
+ else ok('new road grows out of the settlement (no test spot)',false);}
 // robber moves: lands and swings
 const old=G.robber;G.robber=(old+3)%G.hexes.length;render();
 ok('robber lands and swings the sword',$$('#svg .fx.robIn').length===1&&$$('#svg .fx.swing').length===1&&$$('#svg .fx.slash').length===1);
@@ -34,6 +38,16 @@ ok('lost city crumbles while the settlement rises',$$('#svg .fx.crumble').length
 PREF.anim=false;applyPrefs();FX3.ev=[];const vj=G.verts.findIndex(v=>v.owner<0);G.verts[vj].owner=2;render();
 ok('animations off: no new effects',FX3.ev.length===0&&$$('#svg .fx').length===0);
 PREF.anim=true;applyPrefs();
+// pan and pinch move the layers with a transform only; the view is set when the fingers lift (no flicker)
+T.start(4,{});G.phase='main';render();
+const bwEl=$('#bw');bwEl.getBoundingClientRect=()=>({left:0,top:0,width:400,height:400,right:400,bottom:400});
+applyView();const svgE=$('#svg'),vb0=svgE.getAttribute('viewBox');
+const pe=(t,id,x,y)=>{const e=new Event(t,{bubbles:true});e.pointerId=id;e.clientX=x;e.clientY=y;svgE.dispatchEvent(e);};
+pe('pointerdown',1,100,200);pe('pointerdown',2,300,200);pe('pointermove',2,330,200);pe('pointermove',2,360,200);
+ok('pinch: layers move by transform, the view waits',svgE.style.transform.includes('scale')&&$('#svgbg').style.transform===svgE.style.transform&&svgE.getAttribute('viewBox')===vb0,svgE.style.transform+' | '+$('#svgbg').style.transform+' | '+vb0+' | '+svgE.getAttribute('viewBox'));
+pe('pointerup',2,360,200);pe('pointerup',1,100,200);
+ok('fingers lift: view set, transform cleared, both layers agree',svgE.style.transform===''&&svgE.getAttribute('viewBox')!==vb0&&$('#svgbg').getAttribute('viewBox')===svgE.getAttribute('viewBox'));
+V.k=1;V.x=0;V.y=0;applyView();
 // development cards each have their own picture
 G.players[0].dev=[{t:'knight',no:0},{t:'mono',no:0},{t:'vp',no:0}];render();
 ok('dev cards have their own pictures',['knight','mono','vp'].every(t=>{const c=document.querySelector(`#hand [data-dev="${t}"]`);return c&&c.innerHTML.includes(ART[DVART[t]].slice(0,40));}));
