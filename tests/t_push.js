@@ -1,6 +1,8 @@
 // Push notifications (v1.2): settings switch, subscribe/unsubscribe with the server, room announcement, iPhone help, no ntfy.
-// Run: node tests/run.js index.html tests/t_push.js
-(async()=>{const out=[];let pass=true;try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra?' ('+extra+')':''));if(!c)pass=false;};
+// Run: node tests/run.js dev/index.html tests/t_push.js   (on index.html it is skipped until push is released)
+(async()=>{const out=[];let pass=true;
+if(typeof PUSH==='undefined')return 'skipped: push is in the test build (dev/index.html) and not released yet\nPASS=true';
+try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra?' ('+extra+')':''));if(!c)pass=false;};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const sw=()=>document.querySelector('#setBody [data-s="notif"]');
 const setText=()=>$('#setBody').innerHTML;
@@ -40,7 +42,8 @@ drawOpen();ok('home bell says phone alerts on',$('#openGames').innerHTML.include
 const realEnter=enterRoom;enterRoom=async()=>{};MP.db={doc:()=>({set:async()=>{}})};
 calls.length=0;S.priv=false;await createMpRoom();await wait(20);
 const nt=calls.find(c=>c.u.endsWith('/notify'));
-ok('room announced',nt&&/^[A-Z0-9]{5}$/.test(nt.body.code)&&nt.o.headers.Authorization==='Bearer TOKEN123');
+if(window.DEVBUILD)ok('test build never announces rooms',!nt);
+else ok('room announced',nt&&/^[A-Z0-9]{5}$/.test(nt.body.code)&&nt.o.headers.Authorization==='Bearer TOKEN123');
 calls.length=0;S.priv=true;await createMpRoom();await wait(20);
 ok('private room not announced',!calls.some(c=>c.u.endsWith('/notify')));
 S.priv=false;enterRoom=realEnter;
