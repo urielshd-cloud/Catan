@@ -11,7 +11,8 @@ self.addEventListener('notificationclick',e=>{
   e.notification.close();
   const code=e.notification.data&&e.notification.data.code;
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    cs=cs.filter(c=>!/\/dev\//.test(new URL(c.url).pathname));
     if(cs.length){const c=cs[0];if(code)c.postMessage({join:code});return c.focus();}
-    return self.clients.openWindow('./'+(code?'?join='+code:''));
+    return self.clients.openWindow('./index.html'+(code?'?join='+code:''));
   }));
 });
