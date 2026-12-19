@@ -39,10 +39,12 @@ const cv=G.verts.findIndex(v=>v.hex.length>0&&v.hex.every(h=>G.ba.coast.includes
 ok('improvements button on with a free city',impOK(p));
 G.verts[cv].hex.forEach(h=>{G.ba.b[h.ix]=3;});
 ok('improvements button off when every city is conquered',baVCq(cv)&&!impOK(p));
-// 5. what's new after a small fix release
-localStorage.setItem('catanSeenVer','2.8');G=null;closeModal();show('home');whatsNew();
-ok('saw 2.8: no popup on '+APP_VERSION,!M&&localStorage.getItem('catanSeenVer')===APP_VERSION);
+// 5. what's new: nothing again on the same version; every missed big update in one window
+localStorage.setItem('catanSeenVer',APP_VERSION);G=null;closeModal();show('home');whatsNew();
+ok('already saw '+APP_VERSION+': no popup',!M);
+localStorage.setItem('catanSeenVer','2.9');closeModal();whatsNew();
+ok('missed 3.0 only: sees 3.0, not 2.8',M&&$('#mbox').innerHTML.includes('3.0')&&!$('#mbox').innerHTML.includes('2.8'));closeModal();whatsNew();ok('then not again',!M);
 localStorage.setItem('catanSeenVer','2.7');closeModal();whatsNew();
-ok('missed 2.8: sees the 2.8 note once',M&&$('#mbox').innerHTML.includes('2.8'));closeModal();whatsNew();ok('then not again',!M);
+const mb=M?$('#mbox').innerHTML:'';ok('missed 2.8 and 3.0: both in one window, newest first',mb.includes('3.0')&&mb.includes('2.8')&&mb.indexOf('3.0')<mb.indexOf('2.8'));closeModal();whatsNew();ok('then not again (2)',!M);
 }catch(e){out.push('ERR '+e.stack);pass=false;}
 return out.join('\n')+'\nPASS='+pass;})()
