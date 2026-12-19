@@ -584,8 +584,11 @@ window.DEVBUILD=true;
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let done,allowed=new Promise(r=>{done=r;});
   try{
-    firebase.initializeApp({apiKey:"AIzaSyBewPWvjZ3NrneFqOjd9sE21dVKwHI0p-8",authDomain:"catan-server.firebaseapp.com",projectId:"catan-server",storageBucket:"catan-server.firebasestorage.app",messagingSenderId:"667938281426",appId:"1:667938281426:web:baf69189d25ffc7a719a0b"});
-    const fdb=firebase.firestore(),fauth=firebase.auth();
+    firebase.initializeApp({apiKey:"AIzaSyBewPWvjZ3NrneFqOjd9sE21dVKwHI0p-8",authDomain:"catan-server.firebaseapp.com",projectId:"catan-server",storageBucket:"catan-server.firebasestorage.app",messagingSenderId:"667938281426",appId:"1:667938281426:web:baf69189d25ffc7a719a0b"},'dev');
+    /* אפליקציה בשם נפרד (dev): הכניסה עם Google נשמרת במקום משלה בדפדפן. בלי זה האתר הפתוח, שמתחבר אנונימית
+       לאותו מקום, היה מחליף את הכניסה בכל פעם שנפתח, וגרסת הבדיקה הייתה מבקשת להתחבר שוב */
+    const fapp=firebase.app('dev'),fdb=fapp.firestore(),fauth=fapp.auth();DEV.signOut=()=>fauth.signOut();
+    try{fauth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);}catch(e){}
     const login=()=>{
       const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
       fauth.signInWithPopup(pr).catch(e=>{
@@ -5454,7 +5457,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
       if(a==='imp'){const t=document.getElementById('devTxt');if(!t.value.trim())return toastD('הדבק קודם מצב משחק בתיבה');importState(t.value.trim());D.open=false;drawPanel();toastD('מצב המשחק נטען');return;}
       if(a==='wn'){try{localStorage.removeItem('catanSeenVer');}catch(x){}D.open=false;drawPanel();whatsNew();return;}
       if(a==='clr'){try{Object.keys(window.localStorage).filter(k=>k.startsWith('dev:')&&k!=='dev:catanDevDevice').forEach(k=>window.localStorage.removeItem(k.slice(4)));}catch(x){}toastD('הגדרות המכשיר של גרסת הבדיקה אופסו');}
-      if(a==='out'){try{firebase.auth().signOut().then(()=>location.reload());}catch(x){}return;}
+      if(a==='out'){try{window.DEVAUTH.signOut().then(()=>location.reload());}catch(x){}return;}
     }catch(err){toastD('שגיאה: '+(err&&err.message||err));}
     drawPanel();
   });
