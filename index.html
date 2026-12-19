@@ -246,7 +246,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .pc.talk{outline:3px solid #21c04a;outline-offset:-1px;box-shadow:0 0 12px #21c04a}.fl.vcon{border-color:#21c04a;box-shadow:0 0 0 3px rgba(33,192,74,.45)}
 </style>
 <style>
-.chip i,.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+.chip i,.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.pc .pn.lt{color:#1d2633!important;text-shadow:none!important}.pc .pn.lt .pav svg{filter:invert(1) brightness(.25)}.pc .vpb.lt{color:#1d2633!important;text-shadow:none!important;border-color:#1d2633!important}
 .mbox{direction:rtl;text-align:right}
 .hint{color:#5b6b7c;font-size:13px}
 .rtl{direction:rtl}
@@ -629,7 +630,9 @@ body.noanim #barb .bship{transition:none}
 <button id="newGame" hidden></button>
 <script>
 /* ================= Constants ================= */
-const COLORS=['#d7263d','#1b6ef3','#2e9e44','#f08a24','#8e44ad','#e0509a'];
+const COLORS=['#d7263d','#1b6ef3','#2e9e44','#f08a24','#8e44ad','#f4f4ef']; // white took pink's place (Uriel, Dec 19); saved games keep their own colour
+// light player colours (white) get dark writing and a dark rim, so they read on light panels and on the board
+const lightCol=c=>{const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c||'');if(!m)return false;const [r,g,b]=[1,2,3].map(i=>parseInt(m[i],16));return (0.299*r+0.587*g+0.114*b)>200;};
 const RES={forest:'עץ',hills:'לבנים',pasture:'צמר',fields:'תבואה',mountains:'אבן',desert:'מדבר',paper:'נייר',cloth:'בד',coin:'מטבע'};
 const RCOL={forest:'#2f7d32',hills:'#c75a2c',pasture:'#9ccc4a',fields:'#e9b53a',mountains:'#8d98a6',desert:'#e2cf9b',paper:'#7fb08a',cloth:'#d878a8',coin:'#d9a521'};
 const RK=['forest','hills','pasture','fields','mountains'];
@@ -653,7 +656,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.3';
+const APP_VERSION='3.4';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1993,7 +1996,7 @@ function drawPlayers(){
     const pub=vp(i,false);
     const played=G.ck?ckLine(p,i):G.ba?baLine(p,i):p.knights?`${I.sword} ${p.knights}`:'אין קלפים ששוחקו';
     return `<div class="pc ${i===c?'active':''}" data-pi="${i}">
-      <div class="pn" style="background:${p.color}"><span class="vpb" style="background:${p.color}">${pub}</span><span class="pav">${I.avatar}</span><span>${esc(p.name)}</span></div>
+      <div class="pn${lightCol(p.color)?' lt':''}" style="background:${p.color}"><span class="vpb${lightCol(p.color)?' lt':''}" style="background:${p.color}">${pub}</span><span class="pav">${I.avatar}</span><span>${esc(p.name)}</span></div>
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${G.ba?miniHTML('gc'):miniHTML('dev')}<b>${G.ba?p.gc||0:dn}</b></div><div class="st" style="color:${G.army===i?'#ffd24a':'#fff'}">${G.ba?miniHTML('barb'):I.sword}<b>${G.ba?p.pr||0:p.knights}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div></div>
       <div class="r3">${played}</div>
@@ -3131,7 +3134,7 @@ function drawPlayersCK(){
     const wl=3-G.ck.walls.filter(v=>G.verts[v].owner===i).length;
     const trk=TRACKS.map(([k])=>{const m=G.ck.metro[k];return `<div class="trk" style="background:${TRCOL[k]}"><svg viewBox="0 0 24 24" width="14" height="14">${CASTLE}</svg><b>${p.imp[k]}</b>${m.o===i?'<i class="mstar">★</i>':''}</div>`;}).join('');
     return `<div class="pc ck ${i===c?'active':''}" data-pi="${i}">
-      <div class="pn" style="background:${p.color}"><span class="vpb" style="background:${p.color}">${pub}</span><span class="pav">${I.avatar}</span><span>${esc(p.name)}</span></div>
+      <div class="pn${lightCol(p.color)?' lt':''}" style="background:${p.color}"><span class="vpb${lightCol(p.color)?' lt':''}" style="background:${p.color}">${pub}</span><span class="pav">${I.avatar}</span><span>${esc(p.name)}</span></div>
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st"${progTitle(p)}>${progBacksHTML(p)}</div><div class="st" style="color:${act?'#ffd24a':'#fff'}">${I.sword}<b>${knStr(i)}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2 r2ck" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div><div class="st"><svg viewBox="0 0 24 24" width="15" height="15"><rect x="3" y="12" width="18" height="7" fill="#9aa3ad"/></svg><b>${wl}</b></div>${G.ba?`<div class="st">${miniHTML('gc')}<b>${p.gc||0}</b></div><div class="st">${miniHTML('barb')}<b>${p.pr||0}</b></div>`:''}</div>
       <div class="r3 r3ck">${trk}</div>
