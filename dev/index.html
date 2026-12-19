@@ -2520,24 +2520,32 @@ function doRoll(){
 /* pan & pinch-zoom the board only; the rest of the UI never moves */
 const V={k:1,x:0,y:0};let BW=524,BH=496,BCX=0,BCY=0;
 /* While a finger pans or pinches, the two board layers only get a CSS transform, which the phone moves without
-   redrawing the drawn tiles (redrawing them on every move made the board flicker). The real view is set when the gesture ends. */
-const VLIVE={on:false,vb:null,t:0};
+   redrawing the drawn tiles (redrawing them on every move made the board flicker). When the gesture starts, both
+   layers are laid out once at the size of the whole board at the current zoom, so the parts off screen are there
+   too when you zoom out. The real view is set again when the fingers lift. */
+const VLIVE={on:false,vb:null,t:0,big:null,cv:{k:1,x:0,y:0}};
 function vbOf(){const w=BW/V.k,h=BH/V.k;return [BCX-BW/2+V.x+(BW-w)/2,BCY-BH/2+V.y+(BH-h)/2,w,h];}
+const VLAYERS=()=>[$('#svg'),$('#svgbg')].filter(Boolean);
 function applyView(live){
   V.x=Math.max(-BW/2*(1-1/V.k)-0,Math.min(BW/2*(1-1/V.k),V.x));
   V.y=Math.max(-BH/2*(1-1/V.k),Math.min(BH/2*(1-1/V.k),V.y));
-  const v=vbOf(),s=$('#svg'),bg=$('#svgbg'),bw=$('#bw');
-  if(live===true&&VLIVE.vb&&bw){
-    // where the committed view and the wanted one put the board on screen ("meet": fit and centre)
-    const r=bw.getBoundingClientRect(),f=a=>Math.min(r.width/a[2],r.height/a[3]),o=VLIVE.vb,f0=f(o),f1=f(v);
-    if(!(f0>0&&f1>0))return applyView();
-    const k=f1/f0,dx=((o[0]+o[2]/2)-(v[0]+v[2]/2))*f1,dy=((o[1]+o[3]/2)-(v[1]+v[3]/2))*f1;
-    const tr=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${k.toFixed(4)})`;
-    [s,bg].forEach(e=>{if(!e)return;e.style.transformOrigin='50% 50%';e.style.willChange='transform';e.style.transform=tr;});
+  const v=vbOf(),bw=$('#bw');
+  if(live===true&&bw){
+    const r=bw.getBoundingClientRect(),W=r.width,H=r.height;
+    if(!(W>0&&H>0))return applyView();
+    const f1=Math.min(W/BW,H/BH),geo=(k,x,y)=>({w:W*k,h:H*k,l:W/2-W*k/2-x*f1*k,t:H/2-H*k/2-y*f1*k});
+    if(!VLIVE.big){
+      // the whole board, drawn once at the zoom the gesture starts from, placed so nothing moves on screen
+      const c=VLIVE.cv,g=geo(c.k,c.x,c.y),full=`${BCX-BW/2} ${BCY-BH/2} ${BW} ${BH}`;VLIVE.big=g;
+      VLAYERS().forEach(e=>{e.setAttribute('viewBox',full);Object.assign(e.style,{inset:'auto',left:g.l+'px',top:g.t+'px',width:g.w+'px',height:g.h+'px',transformOrigin:'0 0',willChange:'transform'});});
+    }
+    const B=VLIVE.big,g=geo(V.k,V.x,V.y),sc=g.w/B.w;
+    const tr=`translate(${(g.l-B.l).toFixed(2)}px,${(g.t-B.t).toFixed(2)}px) scale(${sc.toFixed(4)})`;
+    VLAYERS().forEach(e=>{e.style.transform=tr;});
     VLIVE.on=true;return;
   }
-  const vb=v.join(' ');VLIVE.vb=v;VLIVE.on=false;
-  [s,bg].forEach(e=>{if(!e)return;e.setAttribute('viewBox',vb);e.style.transform='';e.style.willChange='';});
+  const vb=v.join(' ');VLIVE.vb=v;VLIVE.on=false;VLIVE.big=null;VLIVE.cv={k:V.k,x:V.x,y:V.y};
+  VLAYERS().forEach(e=>{e.setAttribute('viewBox',vb);Object.assign(e.style,{inset:'',left:'',top:'',width:'',height:'',transform:'',transformOrigin:'',willChange:''});});
 }
 function viewLive(){if(!VLIVE.vb)applyView();applyView(true);}
 function viewCommit(){if(VLIVE.on)applyView();}

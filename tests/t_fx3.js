@@ -44,9 +44,9 @@ const bwEl=$('#bw');bwEl.getBoundingClientRect=()=>({left:0,top:0,width:400,heig
 applyView();const svgE=$('#svg'),vb0=svgE.getAttribute('viewBox');
 const pe=(t,id,x,y)=>{const e=new Event(t,{bubbles:true});e.pointerId=id;e.clientX=x;e.clientY=y;svgE.dispatchEvent(e);};
 pe('pointerdown',1,100,200);pe('pointerdown',2,300,200);pe('pointermove',2,330,200);pe('pointermove',2,360,200);
-ok('pinch: layers move by transform, the view waits',svgE.style.transform.includes('scale')&&$('#svgbg').style.transform===svgE.style.transform&&svgE.getAttribute('viewBox')===vb0,svgE.style.transform+' | '+$('#svgbg').style.transform+' | '+vb0+' | '+svgE.getAttribute('viewBox'));
+ok('pinch: layers move by transform over the whole board (nothing off screen goes missing)',svgE.style.transform.includes('scale')&&$('#svgbg').style.transform===svgE.style.transform&&svgE.getAttribute('viewBox')===`${BCX-BW/2} ${BCY-BH/2} ${BW} ${BH}`&&$('#svgbg').getAttribute('viewBox')===svgE.getAttribute('viewBox')&&svgE.style.width==='400px',svgE.style.transform+' | '+$('#svgbg').style.transform+' | '+vb0+' | '+svgE.getAttribute('viewBox'));
 pe('pointerup',2,360,200);pe('pointerup',1,100,200);
-ok('fingers lift: view set, transform cleared, both layers agree',svgE.style.transform===''&&svgE.getAttribute('viewBox')!==vb0&&$('#svgbg').getAttribute('viewBox')===svgE.getAttribute('viewBox'));
+ok('fingers lift: view set, transform and size cleared, both layers agree',svgE.style.transform===''&&svgE.style.width===''&&svgE.getAttribute('viewBox')!==vb0&&$('#svgbg').getAttribute('viewBox')===svgE.getAttribute('viewBox'));
 V.k=1;V.x=0;V.y=0;applyView();
 // development cards each have their own picture
 G.players[0].dev=[{t:'knight',no:0},{t:'mono',no:0},{t:'vp',no:0}];render();
