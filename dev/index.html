@@ -736,7 +736,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.5';
+const APP_VERSION='3.6';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -864,8 +864,8 @@ function buildPorts56(verts,edges){
 function newGame(){
   if(typeof sndReset==='function')sndReset();
   const big=nPlayers>=5, skey=CFG.sf?CFG.sf+(big?'5':''):'';
-  const SFX=CFG.sf?buildSf(skey):null;
-  const BA=CFG.ba&&!SFX;
+  const SFX=CFG.sf?buildSf(skey,baMix(CFG)):null;
+  const BA=CFG.ba&&(!SFX||SFX.ba);
   const hexes=SFX?SFX.hexes:BA?buildBA(big):(big?buildHexes56(CFG.map):buildHexes(CFG.map));
   const {verts,edges}=buildGraph(hexes);
   const ports=SFX?buildPortsSf(edges,skey):(big?buildPorts56(verts,edges):buildPorts(verts,edges));
@@ -891,12 +891,12 @@ function newGame(){
     G.log=['ערים ואבירים: כל שחקן מניח יישוב וכביש בסיבוב הראשון ועיר וכביש בשני'];
   }
   if(SFX){
-    G.sf=CFG.sf;G.sfk=skey;G.pirate=CFG.ck?-1:SFX.pirate;G.robStart=SFX.robStart;G.pirStart=SFX.pirate;G.home=SFX.home;G.gq=[];G.nsh=[];G.shm=false;G.mv=null;
+    G.sf=CFG.sf;G.sfk=skey;G.pirate=CFG.ck||BA?-1:SFX.pirate;G.robStart=BA?-1:SFX.robStart;G.pirStart=BA?-1:SFX.pirate;G.home=SFX.home;G.gq=[];G.nsh=[];G.shm=false;G.mv=null;
     G.players.forEach(p=>{p.ships=[];p.isl=[];p.ib=0;});
     G.log=['יורדי ים: '+SF[skey].name+'. מניחים יישוב וכביש (או ספינה) על אי הבית'];
   }
   G.big=big&&!SFX;G.pair=big;G.root=0;G.sub=false;
-  if(BA){G.deck=[];baInit(big);G.log.push('סוחרים וברברים: התקפת הברברים. ההנחה השנייה היא עיר');}
+  if(BA){G.deck=[];baInit(big);G.log.push(SFX?'התקפת הברברים על עולם חדש: הטירה על האי הגדול, ההנחה השנייה היא עיר':'סוחרים וברברים: התקפת הברברים. ההנחה השנייה היא עיר');}
   sel=null;M=null;note='';
 }
 const log=t=>G.log.push(t);
@@ -2758,8 +2758,8 @@ function drawRoom(){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
   $('#roomTitle').textContent=S.mp?'עריכת חדר':'הגדרות משחק';$('#createRoom').textContent=S.mp?'צור חדר':'המשך';
   const b=$('#roomBody');
-  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf&&!S.ba,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('סוחרים וברברים: התקפת הברברים',S.ba,false,'data-m="ba"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('יורדי ים: עולם חדש (מפה אקראית)',S.sf==='world',false,'data-m="sf:world"')}</div><p style="margin:10px 4px 0;opacity:.8;font-size:13px;line-height:1.4">${S.ba?`<b style="opacity:1">התקפת הברברים${S.ck?' עם ערים ואבירים (עד 13 נקודות)':' (עד 12 נקודות)'}.</b><br>`:S.ck&&S.sf?`<b style="opacity:1">מצב משולב: ערים ואבירים על ${esc(SF[S.sf].name)}.</b><br>`:'אפשר לבחור ערים ואבירים יחד עם מפה של יורדי ים, או יחד עם התקפת הברברים.<br>'}עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</p>`;
-  else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('לוח אקראי',S.map==='r',false,'data-mp="r"')}${opt('לוח מאוזן',S.map==='fair',false,'data-mp="fair"')}${opt('מפה קבועה',S.map==='fixed',false,'data-mp="fixed"')}</div><p style="margin:10px 4px 0;opacity:.85;font-size:13px;line-height:1.45">${S.ba?'בהתקפת הברברים המספרים, הטירה והמדבר במקומות קבועים לפי החוברת, והמשאבים מתערבבים בכל משחק. הבחירה כאן לא משפיעה.':S.sf?'במשחק יורדי ים המפה נקבעת לפי התרחיש, והבחירה כאן לא משפיעה.':'לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי. מפה קבועה: אותו לוח מאוזן בכל משחק, טוב למתחילים. עם 5–6 שחקנים המפה הקבועה מוחלפת בלוח מאוזן.'}</p>`;
+  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf&&!S.ba,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('סוחרים וברברים: התקפת הברברים',S.ba,false,'data-m="ba"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('יורדי ים: עולם חדש (מפה אקראית)',S.sf==='world',false,'data-m="sf:world"')}</div><p style="margin:10px 4px 0;opacity:.8;font-size:13px;line-height:1.4">${S.ba&&S.sf?`<b style="opacity:1">מצב משולב: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש (עד 15 נקודות).</b><br>`:S.ba?`<b style="opacity:1">התקפת הברברים${S.ck?' עם ערים ואבירים (עד 13 נקודות)':' (עד 12 נקודות)'}.</b><br>`:S.ck&&S.sf?`<b style="opacity:1">מצב משולב: ערים ואבירים על ${esc(SF[S.sf].name)}.</b><br>`:'אפשר לבחור ערים ואבירים יחד עם מפה של יורדי ים, או יחד עם התקפת הברברים, או את שלושתם יחד עם עולם חדש (מפה אקראית).<br>'}עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</p>`;
+  else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('לוח אקראי',S.map==='r',false,'data-mp="r"')}${opt('לוח מאוזן',S.map==='fair',false,'data-mp="fair"')}${opt('מפה קבועה',S.map==='fixed',false,'data-mp="fixed"')}</div><p style="margin:10px 4px 0;opacity:.85;font-size:13px;line-height:1.45">${S.ba&&S.sf?'המפה של עולם חדש נבנית באקראי בכל משחק, והטירה עומדת על האי הגדול. הבחירה כאן לא משפיעה.':S.ba?'בהתקפת הברברים המספרים, הטירה והמדבר במקומות קבועים לפי החוברת, והמשאבים מתערבבים בכל משחק. הבחירה כאן לא משפיעה.':S.sf?'במשחק יורדי ים המפה נקבעת לפי התרחיש, והבחירה כאן לא משפיעה.':'לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי. מפה קבועה: אותו לוח מאוזן בכל משחק, טוב למתחילים. עם 5–6 שחקנים המפה הקבועה מוחלפת בלוח מאוזן.'}</p>`;
   else{
     const rl=(k,l,on)=>`<button class="rule ${on?'on':''}" data-r="${k}">${l}</button>`;
     b.innerHTML=`<div class="rules">${rl('hide','הסתר קלפי בנק',S.hide)}${rl('friendly','שודד ידידותי',S.friendly)}${rl('balanced','קוביות מאוזנות',S.balanced)}${S.mp?rl('priv','חדר פרטי',S.priv):rl('pass','מסך העברת טלפון',S.pass)}</div>
@@ -2776,9 +2776,10 @@ $('#room').addEventListener('click',e=>{
   if(mb){const m=mb.dataset.m;
     if(m==='ck'){S.ck=!S.ck;}
     else if(m==='base'){S.ck=false;S.sf='';S.ba=false;}
-    else if(m==='ba'){S.ba=!S.ba;if(S.ba)S.sf='';}
-    else if(m.startsWith('sf:')){S.sf=S.sf===m.slice(3)?'':m.slice(3);if(S.sf)S.ba=false;}
+    else if(m==='ba'){S.ba=!S.ba;if(S.ba&&S.sf){if(S.sf==='world')S.ck=true;else S.sf='';}}
+    else if(m.startsWith('sf:')){S.sf=S.sf===m.slice(3)?'':m.slice(3);if(S.sf&&S.ba){if(S.sf==='world')S.ck=true;else S.ba=false;}}
     else return;
+    if(m==='ck'&&!S.ck&&S.ba&&S.sf)S.sf='';  // the three together need Cities & Knights: without it, Barbarian Attack stays on its own board
     S.win=S.sf?SF[S.sf].win+(S.ck?3:0):S.ba?(S.ck?13:12):S.ck?13:10;drawRoom();return;}
   const r=e.target.closest('[data-r]');if(r){S[r.dataset.r]=!S[r.dataset.r];drawRoom();return;}
   const st=e.target.closest('[data-st]');
@@ -2805,7 +2806,7 @@ $('#lobby').addEventListener('click',e=>{
 $('#startGame').onclick=()=>{
   names=S.players.map((p,i)=>p.name.trim()||'שחקן '+(i+1));nPlayers=names.length;
   WIN_VP=S.win;HAND_LIMIT=S.limit;
-  CFG.timer=S.timer;CFG.friendly=S.friendly;CFG.balanced=S.balanced;CFG.hideBank=S.hide;CFG.ck=!!S.ck;CFG.sf=S.sf||'';CFG.ba=!!S.ba&&!S.sf;CFG.map=S.map||'r';CFG.pass=!!S.pass;
+  CFG.timer=S.timer;CFG.friendly=S.friendly;CFG.balanced=S.balanced;CFG.hideBank=S.hide;CFG.ck=!!S.ck;CFG.sf=S.sf||'';CFG.ba=baMix(S);CFG.map=S.map||'r';CFG.pass=!!S.pass;
   lastVps=[];lastKey='';rolling=false;PASS.seat=-1;
   newGame();show('game');render();
 };
@@ -3305,7 +3306,7 @@ const PC_BA={
   taxation:'בחר משושה וקח קלף אקראי מכל שחקן עם יישוב או עיר לא כבושים לידו',
   treason:'יריב מסיר אביר, ואתה מציב אביר מאותה רמה באותו מקום שבו עמד'
 };
-const pcText=id=>(G&&G.ba&&PC_BA[id])||PC[id][3];
+const pcText=id=>(G&&G.ba&&!(G.sf&&id==='invention')&&PC_BA[id])||PC[id][3]; // S9: on New World the inventor keeps its C&K text
 const PVP=['printing','constitution'];
 function buildProgDecks(){
   const d={science:[],trade:[],politics:[]};
@@ -3573,7 +3574,7 @@ function askAuto(){
 }
 /* targets & confirms for progress modes */
 function ckTargets2(t,mode,pi,p){
-  if(mode==='inv'){G.hexes.forEach((h,i)=>{if(h.n&&![2,6,8,12].includes(h.n)&&G.ck.inv!==i&&!(G.ba&&G.ba.coast.includes(i)))t.h.add(i);});}
+  if(mode==='inv'){G.hexes.forEach((h,i)=>{if(h.n&&![2,6,8,12].includes(h.n)&&G.ck.inv!==i&&!(G.ba&&!G.sf&&G.ba.coast.includes(i)))t.h.add(i);});} // C16; S9: New World has no middle of the island, so the usual C&K rule
   else if(mode==='merch'){G.hexes.forEach((h,i)=>{if(h.t!=='desert'&&h.t!=='sea'&&h.t!=='gold'&&h.t!=='castle'&&!(G.ba&&G.ba.b[i]>=3)&&h.v.some(v=>G.verts[v].owner===pi))t.h.add(i);});}
   else if(mode==='dipl'){
     G.edges.forEach((e,i)=>{
@@ -3664,7 +3665,7 @@ function genWorld(def,big){
   def.nums=big?[2,3,4,5,5,5,5,4,4,2]:[1,3,3,3,2,2,3,3,2,1];
   def.spec=big?6:5;def.any=5;def.rob=big?'desert':'12';
 }
-function buildSf(key){
+function buildSf(key,ba){
   const def=SF[key];if(def.gen)def.gen(def,key.endsWith('5'));const rows=def.rows;
   const cells=[];
   rows.forEach((row,r)=>{for(let c=0;c<row.length;c++){
@@ -3673,16 +3674,23 @@ function buildSf(key){
   }});
   const find=(q,r)=>cells.find(h=>h.q===q&&h.r===r);
   const nbs=h=>DIRS.map(d=>find(h.q+d[0],h.r+d[1])).filter(Boolean);
-  const nums=mkNums(def.nums);
+  let nums=mkNums(def.nums),groups=def.groups;
+  if(ba){ // Barbarian Attack on New World (S1-S3): castle hexes replace land tiles, as the castle does on the scenario board
+    const big=key.endsWith('5'),cs=baSfCastles(cells,nbs,big);
+    cs.forEach(h=>{h.t='castle';});
+    const drop=big?['forest','pasture']:['forest'];                     // R2.1 / R2.11: the tiles the castles take
+    groups=groups.map(g=>{const pool={...g.pool};drop.forEach(k=>{if(pool[k]>0)pool[k]--;});return {...g,pool};});
+    (big?[2,12]:[11]).forEach(n=>{const i=nums.indexOf(n);if(i>=0)nums.splice(i,1);}); // R2.1 / R2.11: the discs the castles take
+  }
   let ok=false;
   for(let tries=0;tries<6000&&!ok;tries++){
-    for(const g of def.groups){
-      const gc=cells.filter(h=>h.t!=='sea'&&h.ch!=='D'&&g.ch.includes(h.ch));
+    for(const g of groups){
+      const gc=cells.filter(h=>h.t!=='sea'&&h.t!=='castle'&&h.ch!=='D'&&g.ch.includes(h.ch));
       const ty=[];for(const k in g.pool)for(let i=0;i<g.pool[k];i++)ty.push(k);
       shuffle(ty);gc.forEach((h,i)=>{h.t=ty[i];});
     }
     cells.forEach(h=>{h.n=null;});
-    const nl=cells.filter(h=>h.t!=='sea'&&h.t!=='desert');
+    const nl=cells.filter(h=>h.t!=='sea'&&h.t!=='desert'&&h.t!=='castle');
     const nn=shuffle(nums.slice());
     nl.forEach((h,i)=>{h.n=nn[i];});
     ok=!(def.rob==='12p'&&!nl.some(h=>h.n===12&&h.t==='pasture'))&&!nl.some(h=>{
@@ -3694,7 +3702,7 @@ function buildSf(key){
   }
   if(!ok){
     const red=n=>n===6||n===8;
-    const nl=cells.filter(h=>h.t!=='sea'&&h.t!=='desert');
+    const nl=cells.filter(h=>h.t!=='sea'&&h.t!=='desert'&&h.t!=='castle');
     const clash=h=>red(h.n)&&nbs(h).some(o=>red(o.n));
     const fine=(h,n)=>!(def.gr&&h.t==='gold'&&red(n));
     for(let it=0;it<20000;it++){
@@ -3714,12 +3722,33 @@ function buildSf(key){
   const pool=cand.length?cand:cells.filter(h=>h.t==='sea'&&nbs(h).some(o=>o.t!=='sea')).concat([]).length?cells.filter(h=>h.t==='sea'&&nbs(h).some(o=>o.t!=='sea')):cells.filter(h=>h.t==='sea');
   const pc=pool[Math.floor(Math.random()*pool.length)];
   const hexes=cells.map(({q,r,t,n,isl})=>({q,r,t,n,isl}));
-  return {hexes,pirate:cells.indexOf(pc),home:homeIds,robStart:rs};
+  return {hexes,pirate:ba?-1:cells.indexOf(pc),home:homeIds,robStart:ba?-1:rs,ba:!!ba};
+}
+/* S2: where the castles stand on a random New World map. 3-4 players: one castle on the biggest island.
+   5-6 players: a second castle on the second biggest island (5 hexes or more), otherwise far away on the biggest one.
+   A castle hex keeps 3 or more land neighbours (so knights can always leave it) and touches the sea, like the scenario's castle */
+function baSfCastles(cells,nbs,big){
+  const land=h=>h.t!=='sea'&&h.ch!=='D';
+  const isl={};cells.forEach(h=>{if(land(h))(isl[h.isl]=isl[h.isl]||[]).push(h);});
+  const order=Object.values(isl).sort((a,b)=>b.length-a.length);
+  const outside=h=>6-nbs(h).length;      // missing neighbours = the frame (sea)
+  const score=h=>{const ln=nbs(h).filter(o=>land(o)&&o.isl===h.isl).length,sea=nbs(h).filter(o=>o.t==='sea').length+outside(h);return ln>=3&&sea>0?ln:-1;};
+  const pick=(isl,away)=>{
+    let c=isl.filter(h=>score(h)>=0&&!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
+    if(!c.length)c=isl.filter(h=>!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
+    if(!c.length)c=isl.filter(h=>!away.includes(h));
+    if(away.length){const d=h=>Math.min(...away.map(a=>Math.abs(a.q-h.q)+Math.abs(a.r-h.r)+Math.abs((a.q+a.r)-(h.q+h.r))));const m=Math.max(...c.map(d));c=c.filter(h=>d(h)>=m-1);}
+    return c[Math.floor(Math.random()*c.length)];
+  };
+  const good=(isl,away)=>isl.some(h=>score(h)>=0&&!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
+  const out=[pick(order[0],[])];
+  if(big){const sec=order[1]&&order[1].length>=5&&good(order[1],out)?order[1]:order[0];out.push(pick(sec,out));}
+  return out.filter(Boolean);
 }
 function buildPortsSf(edges,key){
   const def=SF[key];
   const cand=[];
-  edges.forEach((e,i)=>{if(e.hx.length===2){const l=e.hx.filter(h=>h.t!=='sea'&&h.t!=='desert').length,s=e.hx.filter(h=>h.t==='sea').length;if(l===1&&s===1)cand.push(i);}else if(e.hx.length===1&&/^world/.test(key)&&e.hx[0].t!=='sea'&&e.hx[0].t!=='desert')cand.push(i);});
+  edges.forEach((e,i)=>{if(e.hx.some(h=>h.t==='castle'))return; /* no harbor on a castle */ if(e.hx.length===2){const l=e.hx.filter(h=>h.t!=='sea'&&h.t!=='desert').length,s=e.hx.filter(h=>h.t==='sea').length;if(l===1&&s===1)cand.push(i);}else if(e.hx.length===1&&/^world/.test(key)&&e.hx[0].t!=='sea'&&e.hx[0].t!=='desert')cand.push(i);});
   shuffle(cand);
   const spec=shuffle(RK.slice());while(spec.length<def.spec)spec.push(RK[Math.floor(Math.random()*5)]);
   const types=shuffle([...spec,...Array(def.any).fill('any')]);
@@ -3766,7 +3795,7 @@ function sfMovable(pi){
 }
 function sfTargets(t,mode,pi,p){
   const ships=p.ships||[];
-  const add=skip=>G.edges.forEach((e,i)=>{if(i!==skip&&e.owner<0&&shipEdge(e)&&!pirateEdge(e)&&shipConnected(i,pi))t.e.add(i);});
+  const add=skip=>G.edges.forEach((e,i)=>{if(i!==skip&&e.owner<0&&shipEdge(e)&&!pirateEdge(e)&&shipConnected(i,pi)&&!baEBlk(i))t.e.add(i);}); // R5.5: no ship on a conquered hex's edge either (S7)
   if(mode==='ship'){if(ships.length<15)add(-1);}
   else if(mode==='shipfrom'){
     if(!G.shm)ships.forEach(i=>{if(!(G.nsh||[]).includes(i)&&shipOpenEnd(i,pi)&&!pirateEdge(G.edges[i])&&shipSafe(i,pi))t.e.add(i);});
@@ -3893,7 +3922,7 @@ function baGraph(){
   G._ce=new Set(G.edges.map((e,i)=>i).filter(i=>G.edges[i].hx.some(h=>h.t==='castle')));
 }
 const baCq=h=>!!G.ba&&G.ba.b[typeof h==='number'?h:h.ix]>=3;            // R5.4 conquered hex
-const baAllCq=vi=>{const v=G.verts[vi];return v.hex.length>0&&v.hex.every(h=>baCq(h));};
+const baAllCq=vi=>{const hs=G.verts[vi].hex.filter(h=>h.t!=='sea');return hs.length>0&&hs.every(h=>baCq(h));}; // S10: the sea counts like the frame
 const baVCq=vi=>!!G.ba&&baAllCq(vi)&&!(G.ck&&nMetro(vi));              // R5.6 conquered building (C9: a metropolis never is)
 const baVBlk=vi=>!!G.ba&&G.verts[vi].hex.some(h=>baCq(h));              // R5.5 no building on a conquered hex's intersections
 const baEBlk=ei=>!!G.ba&&G.edges[ei].hx.some(h=>baCq(h));               // R5.5 ... or edges
@@ -3913,15 +3942,27 @@ const BA_ORI={p:['סגול','#6d32a8'],g:['ירוק','#1f9d55'],b:['חום','#8b
 const baR6=()=>(window.baDie&&window.baDie())||1+Math.floor(Math.random()*6);
 const baR2=()=>(window.baRoll&&window.baRoll())||(1+Math.floor(Math.random()*6))+(1+Math.floor(Math.random()*6));
 
+/* Barbarian Attack can join Cities & Knights, and with both, the random New World map of Seafarers */
+function baMix(c){return !!(c&&c.ba)&&(!c.sf||(c.sf==='world'&&!!c.ck));}
+/* S6: on a New World map a knight walks on paths that touch land, and may cross the sea only over its owner's own ships.
+   It always stops on a path that touches land */
+const baPass=(e,o)=>!G.sf||roadEdge(G.edges[e])||(!!G.edges[e].ship&&G.edges[e].owner===o);
+const baStop=e=>!G.sf||roadEdge(G.edges[e]);
 function baInit(big){
   const ba={big:!!big,b:G.hexes.map(()=>0),sup:G.ck?-1:(big?48:36),kn:[],nid:1,deck:[],disc:[],gb:0,pend:null,tr:null,ks:null,mv:[],end:false,ret:null,ev:null,xv:null};
   G.ba=ba;baGraph();
   // R7.6: coast hexes with a number, clockwise from the 4 (3-4) or the 5 next to the castle (5-6)
   let sx=0,sy=0;G.hexes.forEach(h=>{sx+=h.cx;sy+=h.cy;});sx/=G.hexes.length;sy/=G.hexes.length;
-  const coast=G.hexes.filter(h=>h.n&&G.edges.some(e=>e.n===1&&e.hx[0]===h)).map(h=>h.ix);
+  // S4 (New World): a coast hex is a land hex with a number that touches the sea or the edge of the map
+  const coast=G.hexes.filter(h=>h.n&&G.edges.some(e=>e.hx.includes(h)&&(e.n===1||(G.sf&&e.hx.some(x=>x.t==='sea'))))).map(h=>h.ix);
   coast.sort((a,b)=>Math.atan2(G.hexes[a].cy-sy,G.hexes[a].cx-sx)-Math.atan2(G.hexes[b].cy-sy,G.hexes[b].cx-sx));
   const nearCastle=i=>G.hexes[i].v.some(v=>G.verts[v].hex.some(h=>h.t==='castle'));
-  const st=coast.findIndex(i=>G.hexes[i].n===(big?5:4)&&nearCastle(i));
+  let st=coast.findIndex(i=>G.hexes[i].n===(big?5:4)&&nearCastle(i));
+  if(G.sf){ // S5: the check starts at the coast hex closest to a castle and goes clockwise around the map
+    const cas=G.hexes.filter(h=>h.t==='castle'),d=i=>Math.min(...cas.map(c=>Math.hypot(G.hexes[i].cx-c.cx,G.hexes[i].cy-c.cy)));
+    st=coast.reduce((b,i,j)=>b<0||d(i)<d(coast[b])-1e-6?j:b,-1);
+  }
+  if(st<0)st=0;
   ba.coast=coast.slice(st).concat(coast.slice(0,st));
   // R2.6 / D2: one barbarian on the 2 and one on the 12
   ba.coast.forEach(i=>{if(G.hexes[i].n===2||G.hexes[i].n===12){ba.b[i]=1;if(ba.sup>0)ba.sup--;}});
@@ -3933,7 +3974,11 @@ function baInit(big){
 
 /* ---- barbarians land on Catan (R5.1-R5.3b, C4, C8) ---- */
 function baPlaceOn(n,out){
-  const hs=G.ba.coast.filter(i=>G.hexes[i].n===n),r={n,put:[],full:[]};
+  let hs=G.ba.coast.filter(i=>G.hexes[i].n===n);const r={n,put:[],full:[]};
+  if(G.sf&&hs.length>1){ // S8: on New World a number sits on 2-3 coast hexes; one barbarian lands, on one of them with room (picked at random)
+    const room=hs.filter(i=>G.ba.b[i]<3);
+    hs=room.length?[room[Math.floor((window.baPick?window.baPick(room.length):Math.random()*room.length))]]:hs;
+  }
   hs.forEach(i=>{
     if(G.ba.b[i]>=3){r.full.push(i);return;}
     if(!baSupOK())return;
@@ -4034,15 +4079,15 @@ function baCancelPend(){ // an unfinished card (time ran out): barbarians alread
 const baTrDst=()=>G.ba.coast.filter(i=>G.ba.b[i]<3&&!G.ba.tr.s.includes(i)&&!G.ba.tr.d.includes(i));
 
 /* ---- knights move, then the barbarians are expelled (R7.1-R7.13, C10-C14) ---- */
-function baReach(k){ // edge -> distance, moving over any edge (R7.4)
+function baReach(k){ // edge -> distance, moving over any edge (R7.4); on New World only over land paths and own ships (S6)
   const d=new Map([[k.e,0]]),q=[k.e];
-  while(q.length){const e=q.shift(),de=d.get(e);if(de>=5)continue;for(const f of G._ea[e])if(!d.has(f)){d.set(f,de+1);q.push(f);}}
+  while(q.length){const e=q.shift(),de=d.get(e);if(de>=5)continue;for(const f of G._ea[e])if(!d.has(f)&&baPass(f,k.o)){d.set(f,de+1);q.push(f);}}
   return d;
 }
 function baMoveOpts(k){
   const p=G.players[k.o],d=baReach(k),out=new Map(); // edge -> {d, pay, disp}
   d.forEach((dist,e)=>{
-    if(e===k.e||G._ce.has(e)||dist<1)return;                              // R7.5
+    if(e===k.e||G._ce.has(e)||dist<1||!baStop(e))return;                  // R7.5, S6
     const o=baKAt(e);
     if(G.ck){
       const act=k.a&&!k.n;                                                    // a knight activated this turn can't act yet (C&K rule, as in the app's C&K mode)
@@ -4088,7 +4133,7 @@ function baMoveTo(e){
 }
 function baDisplace(o,e){ // K5: the owner moves it up to 3 paths to a free non-castle path, or it leaves the board
   const d=baReach({...o,e}),opts=[];
-  d.forEach((dist,f)=>{if(f!==e&&dist<=3&&!G._ce.has(f)&&!baKAt(f))opts.push(f);});
+  d.forEach((dist,f)=>{if(f!==e&&dist<=3&&!G._ce.has(f)&&!baKAt(f)&&baStop(f))opts.push(f);});
   o.e=-1;
   if(!opts.length){G.ck.kn=G.ck.kn.filter(x=>x!==o);log(`לאביר של ${G.players[o.o].name} אין לאן לזוז, הוא חוזר למלאי`);return;}
   if(opts.length===1){o.e=opts[0];return;}
@@ -4285,6 +4330,7 @@ function baSpotOpts(kind,id){
   if(G.ck&&!G.mode&&kind==='e'){
     const p=G.players[G.turn],o=[];
     if(afford(p,COST.road)&&p.roads.length<15&&targetsFor('road').e.has(id))o.push({m:'road',pc:'road'});
+    if(G.sf&&afford(p,COST.ship)&&(p.ships||[]).length<15&&targetsFor('ship').e.has(id))o.push({m:'ship',pc:'ship'});
     if(afford(p,{pasture:1,mountains:1})&&targetsFor('recruit').e.has(id))o.push({m:'recruit',pc:'recruit'});
     return o;
   }
@@ -4429,6 +4475,9 @@ function baHelp(){
 <li>בסוף התור כל אביר זז עד 3 שבילים, בלי תבואה. אביר פעיל יכול להמשיך עד 5 ואז הוא מושבת, או לדחוק אביר חלש ממנו עד 3 שבילים (שניהם מושבתים). אביר שהופעל באותו תור לא עושה את שני אלה.</li>
 <li>בקרב נלחמים רק אבירים פעילים, לפי העוצמה, והקרב משבית אותם. באבדות אביר חזק או אדיר יורד דרגה אם אפשר, אחרת חוזר למלאי, ומקבלים 3 זהב.</li>
 <li>מטרופולין לא נכבש, וחומה לא מגינה. זהב קונה רק משאבים, לא סחורות. המצאה, מיסוי, תככים, בגידה וסוחר עובדים קצת אחרת (ראו בקלף). כל 3 אסירים = נקודה, מנצחים ב־13.</li>
+<li><b>עם ערים ואבירים על עולם חדש (מפה אקראית):</b> הטירה עומדת על האי הגדול (ב־5–6 שחקנים יש שתי טירות). כל משושה עם מספר שנוגע בים הוא משושה חוף. אם המספר שיצא מופיע על כמה משושי חוף, נוחת ברבר אחד, על אחד מהם (באקראי).</li>
+<li>אבירים הולכים רק על שבילים ליד יבשה, ועוברים ים רק על הספינות של הבעלים שלהם. הם תמיד עוצרים על שביל ליד יבשה. אין שודד ואין שודד ים. אסור לבנות ספינה על צלע של משושה כבוש.</li>
+<li>יישוב על אי חדש נותן נקודה, והיא נשארת גם אם הבניין נכבש. בניין נכבש כשכל משושי היבשה שלו כבושים (הים נחשב כמו שפת הלוח). המצאה עובדת כמו בערים ואבירים הרגיל. מנצחים ב־15.</li>
 </ul></details>`;
 }
 
@@ -4440,7 +4489,11 @@ const addAmt=(p,r,n)=>{if(r==='gc')p.gc=(p.gc||0)+n;else p.res[r]+=n;};
 const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 
 /* ---- "what's new": once per device after a big update ---- */
-const WHATSNEW={'3.0':{t:'מה חדש בגרסה 3.0',l:[
+const WHATSNEW={'3.6':{t:'מה חדש בגרסה 3.6',l:[
+  'מצב משולב חדש: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש מיורדי ים. בוחרים את שלושתם בהגדרות המשחק, עד 6 שחקנים.',
+  'הטירה עומדת על האי הגדול, והברברים נוחתים על משושי החוף של כל האיים.',
+  'אבירים עוברים ים רק על הספינות שלך, כדי להגן על איים אחרים.',
+  'כל החוקים הקטנים של השילוב מופיעים בעזרה במשחק.']},'3.0':{t:'מה חדש בגרסה 3.0',l:[
   'לוח חי: עצים נעים ברוח, חיטה מתנופפת, כבשים אוכלות עשב, עשן עולה מהארובות והים זז עם גלים.',
   'כל הכלים קיבלו דמויות: שודד עם חרב, ספינות מפרש, ספינת פיראטים, אבירים לפי רמה, ברברים עם קסדות, וסוחר עם עגלה.',
   'אנימציות: בניין קופץ מהלוח עם אבק, כביש נמתח, השודד מניף חרב, המשושים שיצאו בקובייה נדלקים, וקוביות שמתגלגלות.',
@@ -4687,7 +4740,7 @@ function drawHome(){
 }
 async function createMpRoom(){
   const code=newCode();
-  const settings={win:S.win,limit:S.limit,timer:S.timer,friendly:S.friendly,balanced:S.balanced,hide:S.hide,ck:!!S.ck,sf:S.sf||'',ba:!!S.ba&&!S.sf,map:S.map||'r',priv:!!S.priv};
+  const settings={win:S.win,limit:S.limit,timer:S.timer,friendly:S.friendly,balanced:S.balanced,hide:S.hide,ck:!!S.ck,sf:S.sf||'',ba:baMix(S),map:S.map||'r',priv:!!S.priv};
   try{
     const hn=($('#myNameIn').value.trim()||MP.name||'שחקן').slice(0,14);
     await MP.db.doc('rooms/'+code).set({host:MP.uid,hostName:hn,players:[hn],status:'lobby',settings,created:Date.now()});
@@ -4761,7 +4814,7 @@ async function enterRoom(code){
 }
 function applySettings(s){
   WIN_VP=s.win;HAND_LIMIT=s.limit;
-  CFG.timer=s.timer;CFG.friendly=s.friendly;CFG.balanced=s.balanced;CFG.hideBank=s.hide;CFG.ck=!!s.ck;CFG.sf=s.sf||'';CFG.ba=!!s.ba&&!s.sf;CFG.map=['r','fair','fixed'].includes(s.map)?s.map:'r';CFG.pass=false;
+  CFG.timer=s.timer;CFG.friendly=s.friendly;CFG.balanced=s.balanced;CFG.hideBank=s.hide;CFG.ck=!!s.ck;CFG.sf=s.sf||'';CFG.ba=baMix(s);CFG.map=['r','fair','fixed'].includes(s.map)?s.map:'r';CFG.pass=false;
   lastVps=[];lastKey='';rolling=false;
 }
 function onRoom(s){
@@ -4840,7 +4893,7 @@ $('#homeLocal').onclick=()=>{S.mp=false;show('room');};
 
 /* ===== Open games + notifications ===== */
 const OG={list:[],play:[],unsub:null,unsub2:null,first:true,err:false};
-const modeLabel=s=>{if(!s)return 'בסיס';const a=[];if(s.sf&&SF[s.sf])a.push(SF[s.sf].name);if(s.ba&&!s.sf)a.push('התקפת הברברים');if(s.ck)a.push('ערים ואבירים');return a.join(' + ')||'בסיס';};
+const modeLabel=s=>{if(!s)return 'בסיס';const a=[];if(s.sf&&SF[s.sf])a.push(SF[s.sf].name);if(baMix(s))a.push('התקפת הברברים');if(s.ck)a.push('ערים ואבירים');return a.join(' + ')||'בסיס';};
 function notifOn(){try{return localStorage.getItem('catanNotif')==='1'&&window.Notification&&Notification.permission==='granted';}catch(e){return false;}}
 function toast(html,btns){
   const old=document.querySelector('.toast');if(old)old.remove();
@@ -5536,7 +5589,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     h+=`<h4>משחק מהיר על המכשיר הזה</h4><div class="row">
       <button data-dv="q" data-n="3" data-o='{}'>בסיס 3</button><button data-dv="q" data-n="4" data-o='{}'>בסיס 4</button><button data-dv="q" data-n="6" data-o='{}'>בסיס 6</button>
       <button data-dv="q" data-n="4" data-o='{"ck":1}'>ערים ואבירים</button><button data-dv="q" data-n="4" data-o='{"sf":"new"}'>יורדי ים</button>
-      <button data-dv="q" data-n="4" data-o='{"ba":1}'>ברברים</button><button data-dv="q" data-n="4" data-o='{"ba":1,"ck":1}'>ברברים + ע&א</button></div>
+      <button data-dv="q" data-n="4" data-o='{"ba":1}'>ברברים</button><button data-dv="q" data-n="4" data-o='{"ba":1,"ck":1}'>ברברים + ע&א</button>
+      <button data-dv="q" data-n="4" data-o='{"ba":1,"ck":1,"sf":"world","win":15}'>ברברים + ע&א + עולם חדש</button><button data-dv="q" data-n="6" data-o='{"ba":1,"ck":1,"sf":"world","win":15}'>משולב 6</button></div>
       <div class="row" style="margin-top:6px"><button data-dv="skipq" class="${D.skipQ?'on':''}">${D.skipQ?'✓ ':''}לדלג על ההנחה הראשונה במשחק מהיר</button></div>`;
     if(inG){
       h+=`<h4>קוביות</h4><div class="row">${dieBtns}</div>
