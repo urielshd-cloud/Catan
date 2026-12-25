@@ -11,12 +11,12 @@ ok('all edge directions and kinds covered',Object.keys(groups).length>=8,Object.
 picks.forEach((i,n)=>{const e=G.edges[i];e.owner=n%3;e.ship=true;G.players[n%3].ships.push(i);});
 const all=G.edges.map((e,i)=>i).filter(i=>G.edges[i].ship&&G.edges[i].owner>=0);
 render();
-const hulls=[...document.querySelectorAll('#svg path')].filter(p=>p.getAttribute('d')==='M-18 -3h36l-6.5 8.5h-23z');
+const hulls=[...document.querySelectorAll('#fxfg .fi path.hull')];
 ok('one ship drawn per ship edge',hulls.length===all.length&&all.length>picks.length-1,hulls.length+'/'+all.length);
+ok('ships ride in the moving layer, not the redrawn board',!document.querySelector('#svg path.hull'));
 let centred=true,aligned=true,upright=true,seaSide=true,portSide=true;
-hulls.forEach(h=>{const q=h.parentNode,g=q.parentNode;
-  const m=/translate\(([-\d.e]+),([-\d.e]+)\)/.exec(g.getAttribute('transform')),r=+/rotate\(([-\d.e]+)\)/.exec(q.getAttribute('transform'))[1];
-  const x=+m[1],y=+m[2];
+hulls.forEach(h=>{const f=h.closest('.fi');
+  const x=+f.dataset.x,y=+f.dataset.y,r=+f.dataset.r;
   const i=all.find(i=>{const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b];return Math.abs((a.x+b.x)/2-x)<.01&&Math.abs((a.y+b.y)/2-y)<.01;});
   if(i===undefined){centred=false;return;}
   const e=G.edges[i],ea=edgeAng(e),d=norm(r-ea);

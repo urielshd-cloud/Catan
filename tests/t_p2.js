@@ -39,7 +39,7 @@ T.start(3,{sf:'new'});G.phase='main';render();BW=600;BH=520;BCX=300;BCY=260;cons
 // 10 counter-offer (mock online)
 T.start(3);G.phase='main';G.turn=0;T.clr(0);T.clr(1);T.give(0,{forest:2,hills:1});T.give(1,{mountains:2});
 MP.on=true;MP.seat=0;MP.uid='u0';MP.order=['u0','u1','u2'];MP.code='ABCDE';MP.acc={};let w=[];
-MP.db={doc:p=>({set:async d=>{w.push([p,d]);},update:async()=>{}}),collection:()=>({add:async d=>{w.push(['add',d]);}}),tx:async()=>{}};
+MP.db={doc:p=>({set:async d=>{w.push([p,d]);},update:async()=>{}}),collection:()=>({add:async d=>{w.push(['add',d]);}}),tx:async()=>({ok:1,rev:(MP.rev||0)+1})};
 G.offer={id:111,from:0,give:{forest:2},want:{mountains:1}};TR.open=true;TR.sent=true;TR.mode='players';
 MP.acc.u1={offer:111,ok:'c',cg:{mountains:1},cw:{forest:1,hills:1}};MP.acc.u2={offer:111,ok:'c',cg:{mountains:'<b>'},cw:{forest:-3}};
 render();const co=counterOf(1),co2=counterOf(2);ok('counter read & cleaned',co&&co.g.mountains===1&&co.w.hills===1&&co2===null);

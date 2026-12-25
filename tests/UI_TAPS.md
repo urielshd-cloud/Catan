@@ -1,0 +1,43 @@
+# Tap test in a real browser (required before every merge to /dev)
+
+`tests/ui_taps.js` opens the game in headless Chromium at phone sizes (360, 393 and 412 px wide, touch on),
+in every game mode (base, Cities & Knights, Seafarers, C&K + New World, Barbarian Attack, the combined
+mode with 4 and 6 players). It taps the side buttons, the settings button, the action buttons (build,
+trade, city improvements), the build window, the board and the test-settings panel, and fails when:
+
+- a button or panel of the screen is removed or swapped for a new copy during a tap (MutationObserver),
+- a button that was on screen before the tap is not visible in any animation frame after it,
+- a redraw with nothing changed touches the top bar, player panels, side buttons, action buttons or hand,
+- the zoomed combined map needs more than 75 graphics layers or more than 10.5 screens of layer area
+  (too much for a phone's graphics memory; phones then drop layers for a frame and buttons blink).
+
+## Run it
+
+```
+cd tests && npm install          # once: jsdom and puppeteer (puppeteer downloads its own Chromium)
+cd ..
+node tests/ui_taps.js            # full run, about 6 minutes, tests dev/index.html
+node tests/ui_taps.js --quick    # 393 px only, base / C&K / combined, under a minute
+node tests/ui_taps.js index.html # another file, e.g. the open site
+```
+
+It prints `UI TAPS PASS` and exits 0 when everything holds. On failure it lists each failed check and
+saves a screenshot of the moment to `tests/out/` (not committed).
+
+## Rule
+
+A change merges to `/dev` only when the full run passes, next to the jsdom suite
+(`node tests/run.js dev/index.html tests/t_*.js`).
+
+## When you add screen parts
+
+Draw buttons and panels that are redrawn on every `render()` with `setHTML(el, html)`, not
+`el.innerHTML = html`. `setHTML` keeps the existing nodes and changes only the text and attributes that
+differ, so the phone never sees a frame without them. If you add a new button or window, add a tap for
+it in `tests/ui_taps.js`.
+
+## What it can't see
+
+Headless Chromium on a computer is not an iPhone. It catches buttons that are thrown away and rebuilt,
+and it measures graphics load, but a blink that happens only inside a phone's graphics chip can still
+pass here. A real-phone check stays part of testing.

@@ -8,8 +8,13 @@ function fakeFirebase(w,user,allowedUids){
   const auth={currentUser:user,onAuthStateChanged(cb){authCb=cb;setTimeout(()=>cb(user),10);},signInWithPopup:async()=>{},signInWithRedirect:async()=>{},getRedirectResult:async()=>null,signOut:async()=>{},signInAnonymously:async()=>{throw new Error('anonymous must not be used in dev');}};
   const db={doc:p=>{paths.push(p);return {path:p,get:async()=>({exists:p.startsWith('devs/')&&allowedUids.includes(p.slice(5)),data:()=>({})}),onSnapshot:()=>()=>{},set:async()=>{},update:async()=>{}};},
     collection:p=>{paths.push(p);const q={where:()=>q,orderBy:()=>q,limitToLast:()=>q,onSnapshot:()=>()=>{},get:async()=>({docs:[]}),add:async()=>({})};return q;},runTransaction:async f=>f({get:async()=>({exists:false}),update(){},set(){}})};
-  const fb={initializeApp(){},firestore:Object.assign(()=>db,{FieldValue:{arrayUnion:x=>x,serverTimestamp:()=>0}}),auth:Object.assign(()=>auth,{GoogleAuthProvider:class{setCustomParameters(){}}})};
-  w.firebase=fb;return {paths};
+  // the dev build must use its own named app, so its Google sign-in never shares the live site's anonymous sign-in slot
+  const apps=[],use={defaultAuth:0,defaultDb:0,persist:''};auth.setPersistence=p=>{use.persist=p;return Promise.resolve();};
+  const named={firestore:()=>db,auth:()=>auth};
+  const fb={initializeApp(cfg,name){apps.push(name||'[DEFAULT]');},app:n=>{if(!apps.includes(n||'[DEFAULT]'))throw new Error('no app '+n);return named;},
+    firestore:Object.assign(()=>{use.defaultDb++;return db;},{FieldValue:{arrayUnion:x=>x,serverTimestamp:()=>0}}),
+    auth:Object.assign(()=>{use.defaultAuth++;return auth;},{GoogleAuthProvider:class{setCustomParameters(){}},Auth:{Persistence:{LOCAL:'local'}}})};
+  w.firebase=fb;return {paths,apps,use};
 }
 async function page(user,allowed){
   const vc=new VirtualConsole();const errs=[];vc.on('jsdomError',e=>errs.push(String(e.message||e).slice(0,160)));
@@ -18,7 +23,7 @@ async function page(user,allowed){
   const dom=new JSDOM(src,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://example.test/Catan/dev/',virtualConsole:vc,
     beforeParse(w){fk=fakeFirebase(w,user,allowed);w.matchMedia=q=>({matches:false,media:q,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){}});w.Element.prototype.scrollIntoView=function(){};}});
   await new Promise(r=>setTimeout(r,400));
-  return {w:dom.window,paths:fk.paths,errs};
+  return {w:dom.window,paths:fk.paths,apps:fk.apps,use:fk.use,errs};
 }
 (async()=>{
   const out=[];let pass=true;const ok=(n,c,x)=>{out.push(n+'='+(c?'ok':'FAIL')+(x?' ('+x+')':''));if(!c)pass=false;};
@@ -44,6 +49,10 @@ async function page(user,allowed){
   ok('allowed: never touches live rooms',!p.paths.some(x=>/^rooms/.test(x)),p.paths.filter(x=>/^rooms/.test(x)).join(','));
   const uid=p.w.eval('MP.uid');
   ok('allowed: virtual player id per device',/^owner999xy-[a-z0-9]+$/.test(uid),uid);
+  ok('own Firebase app named dev, not the default one',p.apps.join()==='dev',p.apps.join());
+  ok('never uses the live sign-in slot',p.use.defaultAuth===0&&p.use.defaultDb===0,JSON.stringify(p.use));
+  ok('sign-in kept on this device',p.use.persist==='local',p.use.persist);
+  await p.w.DEVAUTH.signOut();ok('sign out goes through the dev app',p.use.defaultAuth===0);
   if(p.errs.length)out.push('(page errors: '+p.errs.slice(0,3).join(' | ')+')');
   p.w.close();
   console.log(out.join(' | ')+' | PASS='+pass);process.exit(pass?0:1);
