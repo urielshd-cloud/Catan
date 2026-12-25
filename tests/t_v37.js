@@ -97,8 +97,8 @@ T.start(3,{ck:true});closeModal();G.phase='main';G.turn=0;
 
 /* ---- 2. paved roads ---- */
 T.start(3,{});closeModal();render();
-{const r=[...document.querySelectorAll('#svg line[stroke="#4a5058"]')].length,c=[...document.querySelectorAll('#svg line[stroke-dasharray="3.2 2.6"]')].length;
- ok('2 every road: asphalt and a dashed centre line',r>=3&&c>=3,r+' '+c);}
+{const r=[...document.querySelectorAll('#svg line[stroke="#9a6b3f"]')].length,c=[...document.querySelectorAll('#svg line[stroke="#6e4a2a"]')].length,w=[...document.querySelectorAll('#svg line[stroke="#f4f1e6"],#svg line[stroke="#4a5058"]')].length;
+ ok('2 every road: a dirt track with two wheel ruts, no highway lines',r>=3&&c>=6&&!w,r+' '+c+' '+w);}
 
 /* ---- 3. lobby colour picker (local lobby) ---- */
 S.players=[{name:'A'},{name:'B'},{name:'C'}];show('lobby');drawLobby();
@@ -119,6 +119,6 @@ S.players=[{name:'A'},{name:'B'}];
  PREF.vib=false;vib=[];vmBuzz();ok('10 the turn-vibration setting does not switch it off',vib.length===1);PREF.vib=true;
  MP.on=false;navigator.vibrate=nv;}
 
-ok('version 3.7 with what\'s new',APP_VERSION==='3.7'&&WHATSNEW['3.7']&&WHATSNEW['3.7'].l.length>=8);
+ok('version 3.7 or later with what\'s new',verCmp(APP_VERSION,'3.7')>=0&&WHATSNEW['3.7']&&WHATSNEW['3.7'].l.length>=8);
 }catch(e){out.push('ERR '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' '));pass=false;}
 return out.join(' | ')+' | PASS='+pass;})()
