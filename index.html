@@ -698,7 +698,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,duo:true,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.7';
+const APP_VERSION='3.8';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1940,19 +1940,23 @@ function drawPieceAt(g,kind,c,sc,o){
     el('rect',{x:4.6,y:-12,width:2.8,height:4.6,fill:'#6b4a3a',stroke:'#141414','stroke-width':.9},q);
   }
 }
-/* a paved road: kerbs in the owner's colour, grey asphalt between them and a dashed white line down the middle */
+/* a medieval dirt track: edges in the owner's colour, packed brown earth between them, two worn wheel ruts and a few pebbles */
 function drawRoadAt(s,x1,y1,x2,y2,c,dash,age){
   const L=Math.hypot(x2-x1,y2-y1);
   const an=age!=null&&!dash?{class:'fx rdIn',style:`--L:${L.toFixed(1)};stroke-dasharray:${L.toFixed(1)};${fx3Del(age)}`}:{};
   const ln=(w,col,x)=>el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w,'stroke-linecap':'round',...x},s);
   ln(12,'#151515',an);                       // outline
-  ln(10,c,dash?{'stroke-dasharray':'7 5'}:an);// kerbs (owner's colour)
+  ln(10,c,dash?{'stroke-dasharray':'7 5'}:an);// edges (owner's colour)
   if(dash)return;
-  ln(5.6,'#4a5058',an);                      // asphalt
-  ln(1.4,'rgba(255,255,255,.10)',{...an,transform:'translate(0,-1.2)'});  // a little sheen on the asphalt
-  // dashed centre line, starting and ending a bit inside so it never touches the buildings; on a new road it shows once the road has grown
-  {const ux=(x2-x1)/L,uy=(y2-y1)/L,m=Math.min(6,L*.18);
-   el('line',{x1:x1+ux*m,y1:y1+uy*m,x2:x2-ux*m,y2:y2-uy*m,stroke:'#f4f1e6','stroke-width':1.1,'stroke-dasharray':'3.2 2.6',...(age!=null?{class:'fx rdC',style:fx3Del(age)}:{})},s);}
+  ln(6.2,'#9a6b3f',an);                      // packed earth
+  ln(3.2,'#b4824f',an);                      // lighter, worn middle
+  // wheel ruts and pebbles; on a new road they show once the road has grown
+  const ux=(x2-x1)/L,uy=(y2-y1)/L,nx=-uy,ny=ux,m=Math.min(5,L*.15),fx=age!=null?{class:'fx rdC',style:fx3Del(age)}:{};
+  const g=el('g',{...fx},s);
+  [-1.7,1.7].forEach(o=>el('line',{x1:x1+ux*m+nx*o,y1:y1+uy*m+ny*o,x2:x2-ux*m+nx*o,y2:y2-uy*m+ny*o,stroke:'#6e4a2a','stroke-width':.8,'stroke-linecap':'round','stroke-dasharray':'6 2.5',opacity:.8},g));
+  const n=Math.max(2,Math.round(L/9));let d='';
+  for(let i=0;i<n;i++){const t=(i+.5)/n,o=((i*37)%5-2)*.9,px=x1+(x2-x1)*t+nx*o,py=y1+(y2-y1)*t+ny*o;d+=`M${(px-.5).toFixed(1)} ${py.toFixed(1)}a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0-1.1 0`;}
+  el('path',{d,fill:'#d9c49c'},g);
 }
 function drawPort(s,pr){
   const e=G.edges[pr.edge],a=G.verts[e.a],b=G.verts[e.b];
@@ -2094,7 +2098,7 @@ function cardHTML(k,cls,cnt,extra){
 }
 const miniHTML=k=>`<span class="mini" style="background:${BG[k]}">${icon(k)}</span>`;
 const I={
-  road:'<svg viewBox="0 0 24 24" width="18" height="18"><g transform="rotate(-30 12 12)"><rect x="1.5" y="8.2" width="21" height="7.6" rx="2.2" fill="currentColor" stroke="#0b1424" stroke-width="1.4"/><rect x="2.6" y="10.2" width="18.8" height="3.6" rx="1" fill="#4a5058"/><path d="M4.5 12h3M10.5 12h3M16.5 12h3" stroke="#f4f1e6" stroke-width=".9"/></g></svg>',
+  road:'<svg viewBox="0 0 24 24" width="18" height="18"><g transform="rotate(-30 12 12)"><rect x="1.5" y="8.2" width="21" height="7.6" rx="2.2" fill="currentColor" stroke="#0b1424" stroke-width="1.4"/><rect x="2.6" y="10" width="18.8" height="4" rx="1.4" fill="#9a6b3f"/><path d="M4 11.1h16M4 12.9h16" stroke="#6e4a2a" stroke-width=".6" stroke-dasharray="3 1.4"/></g></svg>',
   house:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 21v-9l7-7 7 7v9z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" stroke-linejoin="round"/><path d="M18 12l3-2v9l-3 2z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" opacity=".75"/></svg>',
   city:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 21v-9h8v9zM10 21V8l4-4 4 4v13z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" stroke-linejoin="round"/><path d="M18 8l3-2v13l-3 2z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" opacity=".75"/></svg>',
   avatar:'<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="8" r="4.5" fill="#fff"/><path d="M3 22q1-8 9-8t9 8z" fill="#fff"/></svg>',
@@ -4694,7 +4698,7 @@ const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 /* ---- "what's new": once per device after a big update ---- */
 const WHATSNEW={'3.7':{t:'מה חדש בגרסה 3.7',l:[
   'עולם חדש (מפה אקראית): לפני ההנחה כל שחקן בתורו שולף נמל ומניח אותו על החוף, כמו בחוברת של יורדי ים.',
-  'דרכים חדשות: כביש סלול עם שוליים בצבע שלך וקו לבן באמצע.',
+  'דרכים חדשות: שביל עפר כמו בימי הביניים, עם שוליים בצבע שלך וחריצי גלגלים.',
   'בלובי לוחצים על העיגול ובוחרים צבע מתוך כל הצבעים.',
   'אביר פעיל זוהר בצהוב ועם כתר זהב קטן שמרחף מעליו. הפעלת אביר: לוחצים עליו ואז על הבועה.',
   'בהנחה הראשונה הבועה מראה עיר כשמניחים עיר.',
