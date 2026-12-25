@@ -2,7 +2,7 @@
 
 `tests/ui_taps.js` opens the game in headless Chromium at phone sizes (360, 393 and 412 px wide, touch on),
 in every game mode (base, Cities & Knights, Seafarers, C&K + New World, Barbarian Attack, the combined
-mode with 4 and 6 players). It taps the side buttons, the settings button, the action buttons (build,
+mode with 4 and 6 players, and 2 players with CATAN for Two in base, C&K, Barbarian Attack and the combined mode). It taps the side buttons, the settings button, the action buttons (build,
 trade, city improvements), the build window, the board and the test-settings panel, and fails when:
 
 - a button or panel of the screen is removed or swapped for a new copy during a tap (MutationObserver),

@@ -24,6 +24,10 @@ const MODES={
   barbarians:{n:4,o:{ba:true,ck:true}},
   combined:{n:4,o:{ba:true,ck:true,sf:'world',win:15}},
   combined6:{n:6,o:{ba:true,ck:true,sf:'world',win:15}},
+  duo:{n:2,o:{duo:true}},                                  // CATAN for Two: 2 players + 2 neutral players, token button
+  duock:{n:2,o:{duo:true,ck:true}},
+  duobarb:{n:2,o:{duo:true,ba:true}},
+  duocombined:{n:2,o:{duo:true,ba:true,ck:true,sf:'world',win:15}},
 };
 const WIDTHS=QUICK?[[393,852]]:[[360,780],[393,852],[412,915]];
 const LAYER_MAX=75,AREA_MAX=10.5; // drawing layers and their area in screens, combined map zoomed in (3.6.3 had 104 and 11.3)
@@ -79,7 +83,7 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
   if(!fs.existsSync(FILE)){console.log('no such file',FILE);process.exit(2);}
   const b=await puppeteer.launch({args:['--no-sandbox']});
   for(const [w,h] of WIDTHS)for(const mode of Object.keys(MODES)){
-    if(QUICK&&!['base','ck','combined'].includes(mode))continue;
+    if(QUICK&&!['base','ck','combined','duo'].includes(mode))continue;
     const tag=`${w}px ${mode}`;console.log(tag);
     const {p,errs}=await setup(b,w,h,mode);
     // a redraw with nothing changed must not touch the screen's buttons
