@@ -581,7 +581,7 @@ body.noanim #barb .bship{transition:none}
 </style>
 <script>
 window.DEVBUILD=true;
-window.DEV_BUILD='3.6.3'; // test build number: goes up with every merge to the test build, shown on the orange tag
+window.DEV_BUILD='3.6.4'; // test build number: goes up with every merge to the test build, shown on the orange tag
 /* גרסת בדיקה: ההגדרות במכשיר נשמרות בנפרד מהאתר הפתוח (קידומת dev:), כדי שבדיקות לא ישנו את המשחק הרגיל באותו דפדפן */
 (function(){
   try{
@@ -1608,9 +1608,14 @@ function fxBox(inner){
     if(r&&r.width>0&&r.height>0)b=[Math.floor(r.x)-3,Math.floor(r.y)-3,Math.ceil(r.width)+6,Math.ceil(r.height)+6];g.innerHTML='';}catch(e){}
   if(FXBB.size>600)FXBB.clear();FXBB.set(inner,b);return b;
 }
+/* Each moving item (tree, sheep, wave, flag) becomes its own picture layer on the phone's graphics chip. A big map has 80+ of them,
+   and with the board zoomed in that ran past what a phone keeps in its graphics memory: the phone then dropped other parts of
+   the screen for a moment on a tap (the action buttons and the test panel blinked). So at most FXMAX items move, spread evenly
+   over the map; the others are drawn still. */
+const FXMAX=16;
 function fxHTML(items){
-  const X0=BCX-BW/2,Y0=BCY-BH/2;
-  return items.map(it=>{const [bx,by,bw,bh]=fxBox(it.inner);return `<div class="fi" data-x="${it.x.toFixed(2)}" data-y="${it.y.toFixed(2)}" data-r="${(it.rot||0).toFixed(2)}" style="left:${(it.x-X0).toFixed(1)}px;top:${(it.y-Y0).toFixed(1)}px;transform:${it.rot?`rotate(${it.rot.toFixed(1)}deg) `:''}scale(${it.s||1})"><div class="an ${it.cls}" style="--o:${(+it.o||0).toFixed(2)}s"><svg style="left:${bx}px;top:${by}px" width="${bw}" height="${bh}" viewBox="${bx} ${by} ${bw} ${bh}">${it.inner}</svg></div></div>`;}).join('');
+  const X0=BCX-BW/2,Y0=BCY-BH/2,n=items.length,keep=n<=FXMAX?null:new Set(Array.from({length:FXMAX},(_,i)=>Math.floor(i*n/FXMAX)));
+  return items.map((it,ix)=>{if(keep&&!keep.has(ix))it={...it,cls:'still'};const [bx,by,bw,bh]=fxBox(it.inner);return `<div class="fi" data-x="${it.x.toFixed(2)}" data-y="${it.y.toFixed(2)}" data-r="${(it.rot||0).toFixed(2)}" style="left:${(it.x-X0).toFixed(1)}px;top:${(it.y-Y0).toFixed(1)}px;transform:${it.rot?`rotate(${it.rot.toFixed(1)}deg) `:''}scale(${it.s||1})"><div class="an ${it.cls}" style="--o:${(+it.o||0).toFixed(2)}s"><svg style="left:${bx}px;top:${by}px" width="${bw}" height="${bh}" viewBox="${bx} ${by} ${bw} ${bh}">${it.inner}</svg></div></div>`;}).join('');
 }
 function fxFill(id,items){const e=$(id);if(!e)return;e.innerHTML=fxHTML(items);e.style.setProperty('--ph',(-(performance.now()/1000)%3600).toFixed(2)+'s');}
 const A3={
@@ -2071,13 +2076,13 @@ const dieHTML=(v,red)=>`<div class="die big${red?' red':''}">${PIPS[v].map(p=>`<
 
 function drawBank(){
   const b=$('#bank');
-  b.innerHTML=HK().map(r=>`<div class="bs" style="background:${BG[r]}">${icon(r)}${CFG.hideBank?'':`<b>${G.bank[r]}</b>`}</div>`).join('')+(G.ck?'':`<div class="bs" style="background:${BG.dev}">${icon('dev')}<b>${G.ba?G.ba.deck.length:G.deck.length}</b></div>`)+(G.ba?`<div class="bs" style="background:${BG.barb}" title="ברברים במלאי">${icon('barb')}<b>${G.ba.sup<0?'∞':G.ba.sup}</b></div>`:'');
+  setHTML(b,HK().map(r=>`<div class="bs" style="background:${BG[r]}">${icon(r)}${CFG.hideBank?'':`<b>${G.bank[r]}</b>`}</div>`).join('')+(G.ck?'':`<div class="bs" style="background:${BG.dev}">${icon('dev')}<b>${G.ba?G.ba.deck.length:G.deck.length}</b></div>`)+(G.ba?`<div class="bs" style="background:${BG.barb}" title="ברברים במלאי">${icon('barb')}<b>${G.ba.sup<0?'∞':G.ba.sup}</b></div>`:''));
 }
 function drawPlayers(){
   $('#players').classList.toggle('many',G.players.length>4);
   if(G.ck)return drawPlayersCK();
   const c=cur();
-  $('#players').innerHTML=G.players.map((p,i)=>{
+  setHTML($('#players'),G.players.map((p,i)=>{
     const dn=p.dev.length;
     const pub=vp(i,false);
     const played=G.ck?ckLine(p,i):G.ba?baLine(p,i):p.knights?`${I.sword} ${p.knights}`:'אין קלפים ששוחקו';
@@ -2088,7 +2093,7 @@ function drawPlayers(){
       <div class="r3">${played}</div>
       ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
     </div>`;
-  }).join('');
+  }).join(''));
   G.players.forEach((p,i)=>{
     const v=vp(i,false);
     if(lastVps[i]!==undefined&&v>lastVps[i]){
@@ -2250,9 +2255,9 @@ function drawHand(){
   });
   if(G.ck&&p.prog&&p.prog.length)d+=handProgHTML(p);
   const H=$('#hand');
-  if(MP.on&&MP.seat<0){H.classList.remove('two');H.innerHTML=`<div class="specbar">👁 מצב צפייה<button class="ghostbtn" style="width:auto;margin:0;padding:0 14px" data-spexit="1">יציאה</button>${rxBarHTML()}</div>`;return;}
+  if(MP.on&&MP.seat<0){H.classList.remove('two');setHTML(H,`<div class="specbar">👁 מצב צפייה<button class="ghostbtn" style="width:auto;margin:0;padding:0 14px" data-spexit="1">יציאה</button>${rxBarHTML()}</div>`);return;}
   H.classList.toggle('two',!!d);
-  H.innerHTML=`<div class="hcw">${h||'<span class="hint" style="color:#cfe0f3">אין קלפים</span>'}</div>${d?`<div class="hcw">${d}</div>`:''}`;
+  setHTML(H,`<div class="hcw">${h||'<span class="hint" style="color:#cfe0f3">אין קלפים</span>'}</div>${d?`<div class="hcw">${d}</div>`:''}`);
   fitHand();
 }
 function fitHand(){
@@ -2267,15 +2272,36 @@ function fitHand(){
   });
 }
 addEventListener('resize',()=>{if(G)fitHand();});
+// Redraw a screen part without throwing its buttons away: only text and attributes that changed are touched, and nodes are added or
+// removed only where the layout itself changed. Rebuilding everything with innerHTML on every redraw made phones blank the buttons for a frame.
+function syncAttrs(x,y){
+  for(const at of [...x.attributes]){if(!(at.namespaceURI?y.hasAttributeNS(at.namespaceURI,at.localName):y.hasAttribute(at.name)))at.namespaceURI?x.removeAttributeNS(at.namespaceURI,at.localName):x.removeAttribute(at.name);}
+  for(const at of y.attributes){const v=at.namespaceURI?x.getAttributeNS(at.namespaceURI,at.localName):x.getAttribute(at.name);if(v!==at.value)at.namespaceURI?x.setAttributeNS(at.namespaceURI,at.name,at.value):x.setAttribute(at.name,at.value);}
+}
+function morphKids(a,b){
+  const bn=[...b.childNodes];
+  for(let i=0;i<bn.length;i++){
+    const x=a.childNodes[i],y=bn[i];
+    if(!x){a.appendChild(y);continue;}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y,x);continue;}
+    if(x.nodeType===1){syncAttrs(x,y);if(x.tagName!=='TEXTAREA')morphKids(x,y);}
+    else if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;
+  }
+  while(a.childNodes.length>bn.length)a.removeChild(a.lastChild);
+}
+function setHTML(el,h){
+  if(!el||el.__h===h)return false;
+  const t=document.createElement('template');t.innerHTML=h;morphKids(el,t.content);el.__h=h;return true;
+}
 function btn(cls,html,act,dis,label){return `<button class="abtn ${cls||''}" data-act="${act}" ${dis?'disabled':''} aria-label="${label}">${html}</button>`;}
 function drawActs(){
   const a=$('#acts'),p=G.players[viewSeat()];
   a.classList.remove('one');
-  if(!mine()){a.innerHTML=btn('',I.build,'',true,'בנייה')+btn('',I.trade,'',true,'מסחר')+btn('',G.ck?'<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>':miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'',true,'קלף פיתוח')+btn('go',I.hour,'',true,'ממתין');return;}
-  if(G.phase==='roll'){a.classList.add('one');a.innerHTML=btn('go wide','<svg viewBox="0 0 24 24" width="38" height="38"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><g fill="#4dc24a"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="16" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="8" cy="16" r="1.8"/></g></svg>','roll',rolling,'גלגל קוביות');}
+  if(!mine()){setHTML(a,btn('',I.build,'',true,'בנייה')+btn('',I.trade,'',true,'מסחר')+btn('',G.ck?'<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>':miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'',true,'קלף פיתוח')+btn('go',I.hour,'',true,'ממתין'));return;}
+  if(G.phase==='roll'){a.classList.add('one');setHTML(a,btn('go wide','<svg viewBox="0 0 24 24" width="38" height="38"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><g fill="#4dc24a"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="16" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="8" cy="16" r="1.8"/></g></svg>','roll',rolling,'גלגל קוביות'));}
   else if(G.phase==='main'){
-    a.innerHTML=btn('',I.build,'build',!!(G.ba&&G.ba.pend),'בנייה')+btn('',I.trade,'trade',!!(G.ba&&G.ba.pend),'מסחר')+(G.ck?btn('','<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>','improve',!impOK(p),'שיפורי עיר'):btn('',miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'buydev',!afford(p,COST.dev)||(G.ba?!baDevLeft()||!!G.ba.pend:!G.deck.length),'קנה קלף פיתוח'))+btn('go',I.ff,'end',!!(G.ba&&G.ba.pend),'סיים תור');
-  }else if(G.phase==='bend'){a.classList.add('one');const mm=baMustMove(G.turn).length;a.innerHTML=btn('go wide',`<span style="font-size:15px;font-weight:800">${mm?'אביר בטירה חייב לזוז':'גרש ברברים וסיים תור'}</span>`,'bfin',mm>0,'גרש ברברים וסיים תור');}else{a.classList.add('one');a.innerHTML=btn('wide',I.hour,'',true,'ממתין');}
+    setHTML(a,btn('',I.build,'build',!!(G.ba&&G.ba.pend),'בנייה')+btn('',I.trade,'trade',!!(G.ba&&G.ba.pend),'מסחר')+(G.ck?btn('','<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>','improve',!impOK(p),'שיפורי עיר'):btn('',miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'buydev',!afford(p,COST.dev)||(G.ba?!baDevLeft()||!!G.ba.pend:!G.deck.length),'קנה קלף פיתוח'))+btn('go',I.ff,'end',!!(G.ba&&G.ba.pend),'סיים תור'));
+  }else if(G.phase==='bend'){a.classList.add('one');const mm=baMustMove(G.turn).length;setHTML(a,btn('go wide',`<span style="font-size:15px;font-weight:800">${mm?'אביר בטירה חייב לזוז':'גרש ברברים וסיים תור'}</span>`,'bfin',mm>0,'גרש ברברים וסיים תור'));}else{a.classList.add('one');setHTML(a,btn('wide',I.hour,'',true,'ממתין'));}
 }
 function drawSel(){
   const sb=$('#selbar');
@@ -2638,7 +2664,7 @@ function applyView(live){
   if(!(W>0&&H>0)){B.style.transform='';return;}
   const f1=Math.min(W/BW,H/BH),gl=W/2-W*V.k/2-V.x*f1*V.k,gt=H/2-H*V.k/2-V.y*f1*V.k,L=VLIVE.L,key=full;
   // the layer is drawn at most at twice the screen's size (a bigger picture made zooming out slow); past that it is enlarged
-  const kL=Math.min(V.k,2);
+  const kL=Math.min(V.k,1.5); // drawn at most 1.5x the screen: 2x took too much of a phone's graphics memory on big maps
   if(live===true&&L.k){B.style.transform=`translate(${gl.toFixed(2)}px,${gt.toFixed(2)}px) scale(${(V.k/L.k).toFixed(4)})`;VLIVE.on=Math.abs(kL-L.k)>1e-6;return;}
   if(L.k!==kL||L.W!==W||L.H!==H||L.key!==key){
     B.style.width=(W*kL)+'px';B.style.height=(H*kL)+'px';VLIVE.L={k:kL,W,H,key};
@@ -3249,7 +3275,7 @@ function progBacksHTML(p){
 function drawPlayersCK(){
   $('#players').classList.toggle('many',G.players.length>4);
   const c=cur();
-  $('#players').innerHTML=G.players.map((p,i)=>{
+  setHTML($('#players'),G.players.map((p,i)=>{
     const pub=vp(i,false),kn=G.ck.kn.filter(k=>k.o===i),act=kn.filter(k=>k.a).length;
     const wl=3-G.ck.walls.filter(v=>G.verts[v].owner===i).length;
     const trk=TRACKS.map(([k])=>{const m=G.ck.metro[k];return `<div class="trk" style="background:${TRCOL[k]}"><svg viewBox="0 0 24 24" width="14" height="14">${CASTLE}</svg><b>${p.imp[k]}</b>${m.o===i?'<i class="mstar">★</i>':''}</div>`;}).join('');
@@ -3260,7 +3286,7 @@ function drawPlayersCK(){
       <div class="r3 r3ck">${trk}</div>
       ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
     </div>`;
-  }).join('');
+  }).join(''));
   G.players.forEach((p,i)=>{
     const v=vp(i,false);
     if(lastVps[i]!==undefined&&v>lastVps[i]){
@@ -5509,6 +5535,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 <!-- גרסת בדיקה: כלי מפתח. נמחקים בשחרור לאתר הפתוח -->
 <style>
 #devBadge{position:fixed;z-index:9000;top:calc(env(safe-area-inset-top,0px) + 2px);left:50%;transform:translateX(-50%);border:0;border-radius:0 0 10px 10px;background:#f08a24;color:#1b1b1b;font:800 11px Heebo,Arial,sans-serif;padding:1px 10px 2px;opacity:.92;direction:rtl;min-height:0;line-height:1.4}
+body.devquiet .seafx,body.devquiet :is(#svg,#svgbg,.fxlay) .an,body.devquiet .dice .die,body.devquiet #barb .bship svg{animation:none!important}
 #devPanel{position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;direction:rtl;font-family:Heebo,Arial,sans-serif}
 #devPanel .dp{background:#123f6e;color:#fff;width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.4)}
 #devPanel h3{margin:4px 0 8px;font-size:18px;display:flex;align-items:center;gap:8px}#devPanel h3 span{flex:1}
@@ -5631,6 +5658,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   let pT=0;function drawPanelSoon(){clearTimeout(pT);pT=setTimeout(drawPanel,60);}
   function drawPanel(){
     let w=document.getElementById('devPanel');
+    // while the panel covers the screen the board's moving decoration pauses, so the phone's graphics memory goes to the panel
+    document.body.classList.toggle('devquiet',!!D.open);
     if(!D.open){if(w)w.remove();return;}
     if(!w){w=document.createElement('div');w.id='devPanel';document.body.appendChild(w);}
     const inG=!!(G&&!$('#game').hidden);
@@ -5664,9 +5693,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     }
     h+=`<h4>מצב משחק</h4><div class="row">${inG?'<button data-dv="exp">העתק מצב משחק</button>':''}<button data-dv="imp">טען מצב משחק</button><button data-dv="wn">הצג חלון "מה חדש"</button><button data-dv="clr">אפס הגדרות מכשיר לבדיקה</button><button data-dv="out">התנתק</button></div>
       <textarea id="devTxt" placeholder="כאן מופיע מצב המשחק שהועתק, או מדביקים מצב כדי לטעון אותו"></textarea></div>`;
-    const keep=document.getElementById('devTxt');const kv=keep?keep.value:'';const sc=w.querySelector('.dp')?w.querySelector('.dp').scrollTop:0;
-    w.innerHTML=h;
-    const t=document.getElementById('devTxt');if(t)t.value=kv;const dp=w.querySelector('.dp');if(dp)dp.scrollTop=sc;
+    setHTML(w,h); // keeps the panel's buttons, its scroll and the text box; rewriting it all on every redraw made it blink on phones
   }
   let lpT=0,lpFired=false;
   document.addEventListener('pointerdown',e=>{const b=e.target.closest('#devPanel [data-dv="g"]');if(!b)return;lpFired=false;lpT=setTimeout(()=>{lpFired=true;give(+b.dataset.p,b.dataset.r,-1);},500);});
