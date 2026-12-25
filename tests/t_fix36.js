@@ -10,21 +10,28 @@ const keepB=bw.getBoundingClientRect,keepF=fl.getBoundingClientRect;
 Object.defineProperty(bw,'clientWidth',{configurable:true,get:()=>390});Object.defineProperty(bw,'clientHeight',{configurable:true,get:()=>560});
 bw.getBoundingClientRect=rect(0,200,390,560);fl.getBoundingClientRect=rect(4,500,44,250);   // a phone: buttons down the left side
 const hud=$('#barb');if(hud)hud.getBoundingClientRect=rect(2,204,40,180);
+const sb=$('#selbar'),keepS=sb.getBoundingClientRect;sb.getBoundingClientRect=rect(0,700,390,60);   // the action bar at the bottom
 applyView();
-const B=$('#board3'),tx=+(B.style.transform.match(/translate\(([-\d.]+)px/)||[0,0])[1],w=parseFloat(B.style.width);
-ok('1 the board starts right of the buttons and the barbarian track',tx>=54-0.5,tx);
-ok('1 the board is fitted in the space left beside them',Math.abs(w-(390-54))<1,w);
-const f1=Math.min(w/BW,560/BH),left=tx+(w-BW*f1)/2;
-ok('1 no tile reaches under a button at normal zoom',left>=48,left.toFixed(1));
+const C=$('#bclip'),B=$('#board3'),px=x=>parseFloat(C.style[x])||0,w=parseFloat(B.style.width),h=parseFloat(B.style.height);
+ok('1 the board box starts right of the buttons and the barbarian track',px('left')>=51.5,px('left'));
+ok('1 the board box ends above the action bar',px('bottom')>=60,px('bottom'));
+ok('1 the board is fitted in that box',Math.abs(w-(390-px('left')-px('right')))<1&&Math.abs(h-(560-px('top')-px('bottom')))<1,w+'x'+h);
+ok('1 the box clips the board, so zooming in never shows tiles under a button',getComputedStyle(C).overflow==='hidden'&&B.parentNode===C);
+V.k=2.2;applyView();ok('1 zoomed in: the same box',px('left')>=51.5&&px('bottom')>=60);V.k=1;V.x=0;V.y=0;applyView();
 fl.getBoundingClientRect=rect(342,500,44,250);if(hud)hud.getBoundingClientRect=rect(0,0,0,0);applyView();     // buttons on the right side
-const tx2=+(B.style.transform.match(/translate\(([-\d.]+)px/)||[0,0])[1],w2=parseFloat(B.style.width);
-ok('1 buttons on the other side: the space is kept on that side',tx2<1&&Math.abs(w2-(390-54))<1,tx2+' '+w2);
+ok('1 buttons on the other side: the space is kept on that side',px('left')<1&&px('right')>=51.5,px('left')+' '+px('right'));
 fl.getBoundingClientRect=rect(0,0,0,0);applyView();
-ok('1 no buttons: the whole width again',Math.abs(parseFloat(B.style.width)-390)<1);
-// the Seafarers map focuses on the land inside the same space
+ok('1 no side buttons: the whole width again',px('left')<1&&px('right')<1);
 T.start(4,OPT);G.phase='main';closeModal();fl.getBoundingClientRect=rect(4,500,44,250);render();applyView();
-ok('1 also in the combined mode',+(B.style.transform.match(/translate\(([-\d.]+)px/)||[0,0])[1]>=53.5);
+ok('1 also in the combined mode (map starts zoomed on the land)',px('left')>=51.5);
+sb.getBoundingClientRect=keepS;
 bw.getBoundingClientRect=keepB;fl.getBoundingClientRect=keepF;delete bw.clientWidth;delete bw.clientHeight;
+/* ---- build sheet: all choices show (C&K + Seafarers has 7) ---- */
+T.start(1,OPT);G.phase='main';closeModal();T.give(0,{forest:9,hills:9,pasture:9,fields:9,mountains:9});render();toggleBuild();
+ok('2 the build sheet puts the 7 choices 4 to a row, recruit included',$('#sheet .buildrow').classList.contains('many')&&$('#sheet').querySelectorAll('[data-b]').length===7&&!!$('#sheet [data-b="recruit"]'));
+$('#sheet [data-b="recruit"]').click();ok('2 recruit from the sheet starts picking a castle path',G.mode==='recruit');G.mode=null;
+T.start(4,{ck:true,win:13});G.phase='main';closeModal();render();toggleBuild();ok('2 five choices stay 3 to a row',!$('#sheet .buildrow').classList.contains('many'));$('#sheet').hidden=true;
+ok('test build number on the tag',typeof window.DEV_BUILD==='string'&&/^3\.6\.\d+$/.test(window.DEV_BUILD));
 /* ---- 2. a single choice keeps ✓, and the recruit button shows a knight ---- */
 T.start(1,OPT);G.phase='main';closeModal();T.give(0,{pasture:5,mountains:5,fields:5});render();
 startBuild('recruit');render();
