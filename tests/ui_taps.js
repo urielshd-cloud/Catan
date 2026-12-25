@@ -68,11 +68,12 @@ async function tapSel(p,sel){
   const r=await p.evaluate(s=>{const e=document.querySelector(s);if(!e||!window.__vis(e))return null;e.scrollIntoView({block:'nearest'});const q=e.getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2];},sel);
   if(!r)return false;await p.touchscreen.tap(r[0],r[1]);return true;
 }
-async function step(p,tag,label,fn,keepPanel){
+async function step(p,tag,label,fn,keepPanel,allow){
   const n=await p.evaluate(k=>window.__arm(k),!!keepPanel);
   const did=await fn();await wait(650);
   const res=await p.evaluate(()=>{window.__on=false;return {rm:window.__rm.slice(0,6),bad:[...new Set(window.__bad)].slice(0,6),frames:window.__frames};});
   if(did===false)return;
+  if(allow)res.rm=res.rm.filter(x=>!allow.test(x));
   ok(`${tag} ${label}: nothing on screen removed or rebuilt`,!res.rm.length,res.rm.join(', '));
   ok(`${tag} ${label}: every button stays visible in all ${res.frames} frames (${n} watched)`,!res.bad.length,res.bad.join(', '));
   if(res.rm.length||res.bad.length){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,(tag+'_'+label).replace(/[^\w]+/g,'_')+'.png')});}
@@ -118,6 +119,28 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
       ok(`${tag} redraw with test settings open leaves the panel in place`,!pr.length,pr.join(', '));
       await tapSel(p,'#devPanel [data-dv="close"]');await wait(200);
     }
+    ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+    await p.close();
+  }
+  // 3.7: harbor round (tap a coast edge, then the harbor bubble) and knight activation (tap, then the bubble)
+  for(const [w,h] of WIDTHS.slice(0,QUICK?1:2)){
+    const tag=`${w}px v3.7`;console.log(tag);
+    const {p,errs}=await setup(b,w,h,'combined');
+    await p.evaluate(()=>{T.start(4,{ba:true,ck:true,sf:'world',win:15,raw:true,pass:false});closeModal();render();});await wait(400);
+    const tapEdge=async()=>{const r=await p.evaluate(()=>{const i=[...targets().e].find(i=>{const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b],m=document.getElementById('svg').getScreenCTM(),pt=new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(m),q=document.getElementById('bclip').getBoundingClientRect();return pt.x>q.left+40&&pt.x<q.right-40&&pt.y>q.top+90&&pt.y<q.bottom-30;});if(i==null)return null;const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b],pt=new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(document.getElementById('svg').getScreenCTM());return [pt.x,pt.y];});if(!r)return false;await p.touchscreen.tap(r[0],r[1]);return true;};
+    const n0=await p.evaluate(()=>G.ports.length);
+    await step(p,tag,'harbor: tap a coast edge',tapEdge);
+    const hasB=await p.evaluate(()=>!!(sel&&sel.opts&&sel.opts[0].pc==='port'));ok(`${tag} harbor bubble shows`,hasB);
+    await step(p,tag,'harbor: tap the bubble',()=>tapSel(p,'#svg [data-fl="0"]'),false,/^#players > div\.tag$/); // the turn label moves to the next player: expected
+    ok(`${tag} harbor placed by the two taps`,await p.evaluate(n=>G.ports.length===n+1,n0));
+    await p.evaluate(()=>{T.start(3,{ck:true,pass:false});closeModal();G.phase='main';G.turn=0;T.clr(0);T.give(0,{fields:3});const v=[...recruitTargets(0)][0];G.ck.kn.push({v,o:0,l:1,a:false,n:false,p:false});render();});await wait(300);
+    await step(p,tag,'knight: first tap opens the bubble',()=>tapSel(p,'#svg [data-k="kact"]'));
+    ok(`${tag} first tap does not activate`,await p.evaluate(()=>!G.ck.kn.find(k=>k.o===0).a&&!!(sel&&sel.kact)));
+    await step(p,tag,'knight: tap the bubble',()=>tapSel(p,'#svg [data-fl="0"]'));
+    ok(`${tag} second tap activates`,await p.evaluate(()=>G.ck.kn.find(k=>k.o===0).a));
+    await p.evaluate(()=>{G.discardQ=[1];G.phase='discard';render();});await p.evaluate(()=>window.__arm(false));
+    const dr=await p.evaluate(()=>{render();render();return new Promise(r=>setTimeout(()=>{window.__on=false;r(window.__rm.slice(0,6));},80));});
+    ok(`${tag} discard label: unchanged redraw leaves every button in place`,!dr.length,dr.join(', '));
     ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
     await p.close();
   }

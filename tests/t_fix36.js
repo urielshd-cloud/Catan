@@ -31,7 +31,7 @@ T.start(1,OPT);G.phase='main';closeModal();T.give(0,{forest:9,hills:9,pasture:9,
 ok('2 the build sheet puts the 7 choices 4 to a row, recruit included',$('#sheet .buildrow').classList.contains('many')&&$('#sheet').querySelectorAll('[data-b]').length===7&&!!$('#sheet [data-b="recruit"]'));
 $('#sheet [data-b="recruit"]').click();ok('2 recruit from the sheet starts picking a castle path',G.mode==='recruit');G.mode=null;
 T.start(4,{ck:true,win:13});G.phase='main';closeModal();render();toggleBuild();ok('2 five choices stay 3 to a row',!$('#sheet .buildrow').classList.contains('many'));$('#sheet').hidden=true;
-ok('test build number on the tag',typeof window.DEV_BUILD==='string'&&/^3\.6\.\d+$/.test(window.DEV_BUILD));
+ok('test build number on the tag',typeof window.DEV_BUILD==='string'&&/^\d+\.\d+(\.\d+)?$/.test(window.DEV_BUILD));
 /* ---- 2. a single choice keeps ✓, and the recruit button shows a knight ---- */
 T.start(1,OPT);G.phase='main';closeModal();T.give(0,{pasture:5,mountains:5,fields:5});render();
 startBuild('recruit');render();

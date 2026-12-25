@@ -75,7 +75,16 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .plslot .sw{display:flex;gap:6px;align-items:center;background:var(--sea2);padding:8px;border-radius:8px}
 .ready{margin-inline-start:auto;color:#3dff3d;font-weight:800}
 .rdy{margin-inline-start:auto;border:2px solid #fff;border-radius:10px;background:transparent;color:#fff;font-weight:800;min-height:40px;padding:0 12px}.rdy.on{background:#25b01f;border-color:#25b01f}
-[data-col]{cursor:pointer}
+[data-col],[data-lcol]{cursor:pointer}
+.colpick{position:fixed;inset:0;z-index:300;background:rgba(5,15,30,.6);display:grid;place-items:center;padding:16px}
+.colpick .cpbox{background:#0f2a4c;border:3px solid #fff;border-radius:14px;padding:14px 14px 10px;width:min(340px,100%);box-shadow:0 10px 30px rgba(0,0,0,.45);color:#fff;text-align:center}
+.colpick h3{margin:0 0 10px}
+.colpick .cpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px}
+.colpick .cpc{background:none;border:0;padding:4px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;cursor:pointer;font:inherit}
+.colpick .cpc span{width:56px;height:56px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font-size:26px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.colpick .cpc.on span{box-shadow:0 0 0 4px #ffd640,0 3px 6px rgba(0,0,0,.4)}
+.colpick .cpc:disabled{cursor:default}.colpick .cpc:disabled span{opacity:.3}
+.colpick .cpc small{min-height:15px;font-size:12px;opacity:.9;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .addp{border:0;border-radius:10px;background:var(--green);color:#fff;font-weight:800;font-size:19px;width:62%;min-height:52px;margin:6px auto;display:block}
 .delp{border:0;background:transparent;color:#fff;font-size:22px;width:40px;height:40px}
 .chatbox{background:#1673cd;border-radius:8px;min-height:110px;padding:10px;margin:6px 0 10px;display:flex;align-items:flex-end}
@@ -175,6 +184,23 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .sheet{position:absolute;inset-inline:0;bottom:0;max-height:60%;overflow:auto;background:var(--cream);color:var(--ink);border-radius:12px 12px 0 0;padding:12px;z-index:7;box-shadow:0 -6px 14px rgba(0,0,0,.3)}
 .sheet h3{margin:0 0 8px;font-size:17px}
 .sheet ol{margin:0;padding-inline-start:22px;display:grid;gap:4px;font-size:14px}
+.logv{display:grid;gap:8px}
+.logv .lgr{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.18);overflow:hidden}
+.logv .lgr.now{box-shadow:0 0 0 2px #1e7be0,0 1px 3px rgba(0,0,0,.18)}
+.logv header{display:flex;align-items:center;gap:8px;padding:5px 10px;background:#e9eef4;font-weight:800;font-size:13px;color:#1d2633}
+.logv .lgno{opacity:.65;font-weight:700}
+.logv .lgp{display:inline-flex;align-items:center;gap:5px}.logv .lgp i{width:12px;height:12px;border-radius:50%;background:var(--c);border:1.5px solid #1d2633;display:inline-block}
+.logv .lgsub{font-size:11px;background:#1e7be0;color:#fff;border-radius:6px;padding:0 5px}
+.logv ol{list-style:none;margin:0;padding:4px 8px 6px;display:grid;gap:3px;font-size:14px}
+.logv li{display:flex;gap:7px;align-items:flex-start;line-height:1.35}
+.logv .lgi{flex:none;width:20px;text-align:center}
+.logv .lgt{min-width:0}
+.logv .lgn{color:#1d2633;border-bottom:3px solid var(--c);padding-bottom:0}
+.logv .lgd{display:inline-grid;place-items:center;min-width:22px;height:20px;border-radius:5px;background:#fbf6e6;border:1.5px solid #1d2633;font-size:13px}
+.logv .lgs{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px;font-size:13px}
+.logv .lgx{display:inline-block;background:#e9eef4;border-radius:6px;padding:0 5px;font-size:12px;font-weight:800}
+.logv .mini{vertical-align:middle;transform:scale(.8)}
+.logv .lgc{display:inline-flex;align-items:center;direction:ltr;gap:1px}.logv .lgc i{font-style:normal;font-weight:800;font-size:12px}
 .buildrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bopt{border:0;border-radius:10px;background:var(--btn);color:#103f6a;padding:10px 4px;display:grid;gap:4px;place-items:center;font-weight:800}
 .bopt:disabled{opacity:.4}
@@ -322,6 +348,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .pc .r2 svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.4))}
 .pc.active{box-shadow:0 0 0 2.5px #fff,0 4px 12px rgba(0,0,0,.45)!important}
 .tag{background:linear-gradient(180deg,#3aa0ff,#1e7be0)!important;font-weight:800;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.tag.dtag{background:linear-gradient(180deg,#ff6b5a,#d7263d)!important}.tag.dtag.two{top:calc(100% + 20px);border-radius:8px}
 .abtn,.fl{background:linear-gradient(180deg,#d6f0fd,#a9daf4)!important;border:2.5px solid #fff!important;box-shadow:0 3px 0 #5c9cc9,0 5px 8px rgba(0,0,0,.3)!important;color:#174a80!important}
 .abtn.go{background:linear-gradient(180deg,#7ee07a,#3fb83c)!important;box-shadow:0 3px 0 #2a8a28,0 5px 8px rgba(0,0,0,.3)!important;color:#fff!important}
 .abtn:active,.fl:active{transform:translateY(2px);box-shadow:0 1px 0 #5c9cc9!important}
@@ -478,6 +505,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 :is(#svg,#svgbg,.fxlay) .fish{animation-name:fish;animation-duration:11s;animation-timing-function:ease-in-out}
 :is(#svg,#svgbg,.fxlay) .blink{animation-name:blink;animation-duration:5s;animation-timing-function:linear}
 :is(#svg,#svgbg,.fxlay) .glow{animation-name:glow;animation-duration:1.8s;animation-timing-function:ease-in-out}
+:is(#svg,#svgbg,.fxlay) .hover{animation-name:khover;animation-duration:2.4s;animation-timing-function:ease-in-out}
 :is(#svg,#svgbg,.fxlay) .tail{animation-name:tail;animation-duration:2.6s;animation-timing-function:ease-in-out}
 @keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.4deg)}}
 @keyframes wheat{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(8deg)}}
@@ -496,12 +524,14 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 @keyframes fish{0%,80%{transform:translate(-9px,6px) rotate(-70deg);opacity:0}82%{opacity:1}89%{transform:translate(0,-9px) rotate(0)}96%{transform:translate(9px,6px) rotate(70deg);opacity:1}97%,100%{opacity:0}}
 @keyframes blink{0%,92%,100%{transform:scale(1,1)}95%{transform:scale(1,.1)}}
 @keyframes glow{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes khover{0%,100%{transform:translate(0,0) rotate(-5deg)}50%{transform:translate(0,-3px) rotate(5deg)}}
 @keyframes tail{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
 /* one-shot board effects (built, robbed, rolled, attacked). Started with a negative delay so a redraw continues them */
 :is(#svg,#svgbg,.fxlay) .fx{transform-box:view-box;transform-origin:0 0;animation-fill-mode:both;animation-iteration-count:1}
 :is(#svg,#svgbg,.fxlay) .dropIn{animation-name:dropIn;animation-duration:.7s;animation-timing-function:cubic-bezier(.3,.8,.4,1)}
 :is(#svg,#svgbg,.fxlay) .dust{animation-name:dust;animation-duration:.9s;animation-timing-function:ease-out}
 :is(#svg,#svgbg,.fxlay) .rdIn{animation-name:rdIn;animation-duration:.75s;animation-timing-function:ease-out}
+:is(#svg,#svgbg,.fxlay) .rdC{animation-name:rdC;animation-duration:.75s;animation-timing-function:linear}
 :is(#svg,#svgbg,.fxlay) .robIn{animation-name:robIn;animation-duration:.6s;animation-timing-function:cubic-bezier(.3,.8,.4,1)}
 :is(#svg,#svgbg,.fxlay) .swing{animation-name:swing;animation-duration:.9s;animation-timing-function:ease-in-out}
 :is(#svg,#svgbg,.fxlay) .slash{animation-name:slash;animation-duration:.9s;animation-timing-function:ease-out}
@@ -520,6 +550,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 @keyframes dropIn{0%{transform:translate(0,-30px) scale(.55);opacity:0}50%{transform:translate(0,1px) scale(1.1,.86);opacity:1}70%{transform:translate(0,-3px) scale(.96,1.05)}100%{transform:none;opacity:1}}
 @keyframes dust{0%{transform:translate(0,0) scale(.3);opacity:0}25%{opacity:.85}100%{transform:translate(var(--dx,0),-5px) scale(1.5);opacity:0}}
 @keyframes rdIn{from{stroke-dashoffset:var(--L,60)}to{stroke-dashoffset:0}}
+@keyframes rdC{0%,80%{opacity:0}100%{opacity:1}}
 @keyframes robIn{0%{transform:translate(0,-36px);opacity:0}45%{transform:translate(0,0);opacity:1}55%{transform:scale(1.12,.86)}70%{transform:scale(.97,1.04)}100%{transform:none;opacity:1}}
 @keyframes swing{0%,30%{transform:rotate(0)}48%{transform:rotate(-75deg)}64%{transform:rotate(70deg)}76%{transform:rotate(55deg)}100%{transform:rotate(0)}}
 @keyframes slash{0%,55%{opacity:0;stroke-dashoffset:40}65%{opacity:1}85%{opacity:.9;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
@@ -667,7 +698,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,duo:true,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.6';
+const APP_VERSION='3.7';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -799,7 +830,8 @@ function newGame(){
   const BA=CFG.ba&&(!SFX||SFX.ba);
   const hexes=SFX?SFX.hexes:BA?buildBA(big):(big?buildHexes56(CFG.map):buildHexes(CFG.map));
   const {verts,edges}=buildGraph(hexes);
-  const ports=SFX?buildPortsSf(edges,skey):(big?buildPorts56(verts,edges):buildPorts(verts,edges));
+  const HBP=!!(SFX&&/^world/.test(skey));   // random New World map: the players place the harbors themselves (Seafarers rulebook, New World)
+  const ports=HBP?[]:SFX?buildPortsSf(edges,skey):(big?buildPorts56(verts,edges):buildPorts(verts,edges));
   const portAt={};
   ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   const order=[...Array(nPlayers).keys()];
@@ -829,10 +861,14 @@ function newGame(){
   G.big=big&&!SFX;G.pair=big;G.root=0;G.sub=false;
   if(BA){G.deck=[];baInit(big);G.log.push(SFX?'התקפת הברברים על עולם חדש: הטירה על האי הגדול, ההנחה השנייה היא עיר':'סוחרים וברברים: התקפת הברברים. ההנחה השנייה היא עיר');}
   if(G.players.some(p=>p.neu))duoInit();
+  if(HBP)hbInit(skey);
   sel=null;M=null;note='';
 }
-const log=t=>G.log.push(t);
-const cur=()=>G.phase==='setup'?G.seq[G.step]:G.turn;
+// each log line starts with a hidden mark of when it happened ([[r:k_turn_player]], k_s first placement, k_h harbors), so the log can show
+// it by turn. Written as a [[r:..]] tag, older versions of the game (a player who hasn't updated yet) just leave it out
+const logKey=()=>G.phase==='harbor'?'h':G.phase==='setup'?'s':`${G.turnNo}_${G.turn}${G.sub?'b':''}`;
+const log=t=>G.log.push(`[[r:k_${logKey()}]]${t}`);
+const cur=()=>G.phase==='setup'?G.seq[G.step]:G.phase==='harbor'?hbWho():G.turn;
 const total=p=>sum(p.res);
 const nSet=p=>p.settle.filter(i=>!G.verts[i].city).length;
 const nCity=p=>p.settle.filter(i=>G.verts[i].city).length;
@@ -896,6 +932,7 @@ function targets(){
   if(G.phase==='over')return t;
   const pi=cur(), p=G.players[pi];
   if(G.phase==='ask'){const a=G.askq[0];if(G.ba&&a&&baAskTargets(t,a))return t;if(a&&(a.k==='kdisp'||a.k==='pill'||a.k==='metro'))a.opts.forEach(v=>t.v.add(v));if(a&&a.k==='ktr')G.ck.kn.forEach(k=>{if(k.o===a.pi)t.v.add(k.v);});return t;}
+  if(G.phase==='harbor'){hbLegal().forEach(i=>t.e.add(i));return t;}
   if(G.phase==='setup'){
     if(G.stage==='settle')G.verts.forEach((v,i)=>{if(legalSettleDist(i)&&sfHome(i))t.v.add(i);});
     else G.edges.forEach((e,i)=>{if(e.owner<0&&(e.a===G.last||e.b===G.last))t.e.add(i);});
@@ -1028,6 +1065,7 @@ function confirmMove(){
   const ok=(sel.kind==='v'&&t.v.has(sel.id))||(sel.kind==='e'&&t.e.has(sel.id))||(sel.kind==='h'&&t.h.has(sel.id));
   if(!ok){sel=null;render();return;}
   if(G.phase==='setup')return confirmSetup();
+  if(G.phase==='harbor')return hbConfirm();
   if(G.phase==='ask'){askBoard(sel.id);return;}
   if(G.duo&&G.mode==='nb'){duoConfirm();return;}
   if(G.duo&&['drob','dbar','dkrm'].includes(G.mode)){duoModeConfirm();return;}
@@ -1264,8 +1302,48 @@ const STEAL_RE=/\[\[r:st_(\d+)_(\d+)_([a-z0-9]+)\]\]/g;
 function stealTags(lines){const out=[];(lines||[]).forEach(t=>{String(t).replace(STEAL_RE,(m,a,b,id)=>{out.push({a:+a,b:+b,id});return m;});});return out;}
 /* steals that came in a remote update and weren't in the old state */
 function newSteals(o,n){if(!o||!n)return [];const seen=new Set(stealTags(o.log).map(x=>x.id));return stealTags(n.log).filter(x=>!seen.has(x.id));}
+/* game log, tidy: grouped by turn (newest turn on top) under the player's name and colour, one line per thing that happened,
+   a roll and what everyone got from it in one line, the same line repeated shown once with ×n */
+const LOGK=/^\[\[r:k_([a-z0-9_]+)\]\]/;
+function logSheetHTML(){
+  const ent=[];let lk='start';
+  G.log.slice(-80).forEach(t=>{t=String(t);const m=t.match(LOGK);if(m){lk=m[1];t=t.slice(m[0].length);}ent.push({k:lk,t});});
+  const groups=[];ent.forEach(e=>{const g=groups[groups.length-1];if(g&&g.k===e.k)g.l.push(e.t);else groups.push({k:e.k,l:[e.t]});});
+  const pcol=n=>{const i=G.players.findIndex(p=>p.name===n);return i>=0?G.players[i].color:null;};
+  const nameHTML=n=>{const c=pcol(n);return c?`<b class="lgn" style="--c:${c}">${esc(n)}</b>`:esc(n);};
+  const lead=t=>{const ps=G.players.map(p=>p.name).filter(Boolean).sort((a,b)=>b.length-a.length);for(const n of ps)if(t.startsWith(n+' ')||t===n)return n;return null;};
+  const ICONS=[[/גלגל/,'🎲'],[/ניצח/,'🏆'],[/גנב|שודד/,'🦹'],[/ברבר/,'🛡️'],[/אביר/,'⚔️'],[/נמל/,'⚓'],[/ספינה/,'⛵'],[/עיר|מטרופולין/,'🏰'],[/יישוב/,'🏠'],[/כביש|הדרך/,'🛣️'],[/החליף|מסחר|נתן/,'🔄'],[/זרק/,'🗑️'],[/קלף|שיחק/,'🃏'],[/קיבל|לקח/,'🎁'],[/שיפר/,'📈'],[/נקודות|נקודת/,'⭐']];
+  const icon=t=>{for(const [re,i] of ICONS)if(re.test(t))return i;return '•';};
+  // "2×[[r:hills]]" as the card with ×2 after it, kept left-to-right so the count stays by its card in the Hebrew line
+  const resHTML=x=>x.split(/\s+/).map(tok=>{const m=tok.match(/^(?:(\d+)×)?\[\[r:(\w+)\]\]$/);return m&&BG[m[2]]?`<span class="lgc">${miniHTML(m[2])}${m[1]?`<i>×${m[1]}</i>`:''}</span>`:logHTML(tok);}).join(' ');
+  const lineHTML=t=>{const n=lead(t);const body=n?nameHTML(n)+logHTML(t.slice(n.length)):logHTML(t);return body;};
+  const items=l=>{
+    const out=[];
+    for(let i=0;i<l.length;i++){
+      const t=l[i],m=t.match(/^(.+) גלגל (\d+)$/);
+      if(m){ // the roll and the lines that follow it about who got what
+        const got=[];let j=i+1;
+        while(j<l.length&&(/ קיבל .*\[\[r:/.test(l[j])||/^אף אחד לא קיבל משאבים$/.test(l[j])||/^אין מספיק .* בבנק/.test(l[j]))){got.push(l[j]);j++;}
+        const g=got.map(x=>{const q=x.match(/^(.+) קיבל (.+)$/);return q&&/\[\[r:/.test(q[2])?`<span class="lgg">${nameHTML(q[1])} ${resHTML(q[2])}</span>`:`<span class="lgg">${logHTML(x)}</span>`;}).join('');
+        out.push({ic:'🎲',h:`${nameHTML(m[1])} גלגל <b class="lgd">${m[2]}</b>${g?`<div class="lgs">${g}</div>`:''}`,t});i=j-1;continue;
+      }
+      const prev=out[out.length-1];
+      if(prev&&prev.t===t){prev.n=(prev.n||1)+1;continue;}
+      out.push({ic:icon(t),h:lineHTML(t),t});
+    }
+    return out.map(o=>`<li><span class="lgi">${o.ic}</span><span class="lgt">${o.h}${o.n>1?` <span class="lgx">×${o.n}</span>`:''}</span></li>`).join('');
+  };
+  const head=k=>{
+    if(k==='start')return '<span>תחילת המשחק</span>';
+    if(k==='s')return '<span>🏁 הצבה ראשונה</span>';
+    if(k==='h')return '<span>⚓ הנחת הנמלים</span>';
+    const [tn,rest]=k.split('_'),pi=parseInt(rest,10),p=G.players[pi];
+    return `<span class="lgno">תור ${esc(tn)}</span>${p?`<span class="lgp" style="--c:${p.color}"><i></i>${esc(p.name)}</span>`:''}${/b$/.test(rest||'')?'<span class="lgsub">תור זוגי</span>':''}`;
+  };
+  return '<h3 class="rtl">יומן משחק</h3><div class="logv rtl">'+groups.reverse().map((g,ix)=>`<section class="lgr${ix===0?' now':''}"><header>${head(g.k)}</header><ol>${items(g.l)}</ol></section>`).join('')+'</div>';
+}
 function logHTML(t){
-  return esc(t).replace(STEAL_RE,(m,a,b,id)=>{const s=STL.get(id),me=meSeat();return s&&(me===+a||me===+b)?`: ${miniHTML(s.r)} ${RES[s.r]}`:'';})
+  return esc(String(t).replace(LOGK,'')).replace(STEAL_RE,(m,a,b,id)=>{const s=STL.get(id),me=meSeat();return s&&(me===+a||me===+b)?`: ${miniHTML(s.r)} ${RES[s.r]}`:'';})
     .replace(/\[\[r:(\w+)\]\]/g,(m,k)=>BG[k]?miniHTML(k):'');
 }
 function finishRobber(){G.stv=null;G.phase=G.afterRobber;G.mode=null;sel=null;render();}
@@ -1503,7 +1581,7 @@ function helpHTML(){
 <details><summary>ערים ואבירים</summary><ul><li>עיר על יער, מרעה או הרים נותנת משאב אחד וסחורה אחת: נייר, בד או מטבע.</li><li>עם סחורות משפרים את העיר בשלושה מסלולים. ברמה 3 מקבלים יכולת מיוחדת, ומי שמגיע ראשון לרמה 4 מקבל מטרופולין (2 נקודות).</li><li>הברברים מתקדמים לפי קוביית האירוע. כשהם מגיעים, עוצמת האבירים הפעילים של כולם נמדדת מול מספר הערים. אם ההגנה נכשלה, השחקן החלש ביותר מאבד עיר.</li><li>השודד נכנס למשחק רק אחרי ההתקפה הראשונה. חומה מעלה את מגבלת הקלפים ב־2.</li><li>אפשר להחזיק עד 4 קלפי התקדמות. לחיצה על קלף ביד מראה מה הוא עושה, גם כשזה לא התור שלך.</li></ul></details>
 <details><summary>קלפי התקדמות</summary>${TRACKS.map(([k,l])=>`<p style="margin:6px 0 2px;font-weight:800;color:${TRCOL[k]}">${l}</p><ul>${Object.keys(PC).filter(id=>PC[id][0]===k).map(id=>`<li><b>${PC[id][1]}:</b> ${pcText(id)}</li>`).join('')}</ul>`).join('')}</details>
 <details><summary>קאטן לשניים (2 שחקנים)</summary><ul><li>עם בדיוק 2 שחקנים (אפשר לכבות בהגדרות החדר) נוספים שני שחקנים ניטרליים. לכל אחד יישוב אחד מעל ומתחת למרכז הלוח. אין להם תור, והם לא מקבלים משאבים.</li><li>כל כביש שאתה בונה: אתה בונה מיד כביש חינם לאחד הניטרליים. כל יישוב: יישוב חינם לניטרלי (אם אין מקום, כביש במקום). ספינה לא נותנת כלום לניטרליים. ניטרלי יכול לקבל את הדרך הארוכה.</li><li>בכל תור יש שני שלבי ייצור, אחד אחרי השני. בגלגול השני המספר חייב להיות שונה מהראשון, אחרת מגלגלים שוב.</li><li>אסימוני מסחר (כפתור המטבע בצד): 5 לכל שחקן בהתחלה. מקבלים 2 על יישוב ליד המדבר ו־1 על יישוב על החוף (גם בהצבה), ו־2 על החזרת קלף אביר ששוחק (פעם בתור).</li><li>פעם בתור, לפני הגלגול או בשלב הפעולות, משלמים אסימון 1 (או 2 אם יש לך יותר נקודות מהיריב) על סחר בכוח: לוקחים 2 קלפים באקראי מהיריב ונותנים לו 2 לבחירתך. או מזיזים את השודד למדבר בלי לגנוב.</li><li>ערים ואבירים: כל גיוס אביר נותן אביר חינם לניטרלי, וקידום לאביר חזק מקדם גם אביר ניטרלי. אבירים ניטרליים לא מופעלים ולא מגינים. הסרת אביר שלך מהלוח נותנת 1, 2 או 3 אסימונים. סחר בכוח רק על משאבים, או במחיר כפול גם על סחורות. אלכימיה רק לפני הגלגול הראשון.</li><li>התקפת הברברים: האביר הראשון במשחק מביא אביר ניטרלי אחד, שכל שחקן מזיז בסוף התור שלו אחרי האבירים שלו. יישוב + יישוב ניטרלי = שתי התקפות. מי שמעורב ולא מקבל אסיר מקבל 2 זהב ואסימון, וכך גם על כל אביר שלך שהוסר. במקום השודד מזיזים ברבר בין משושי חוף.</li></ul></details>
-${baHelp()}<details><summary>יורדי ים</summary><ul><li>ספינות עולות כמו כביש ונבנות על הים. ספינה בקצה פתוח אפשר להזיז פעם בתור.</li><li>יישוב ראשון באי חדש נותן נקודות בונוס, לפי התרחיש.</li><li>אריח זהב נותן משאב לבחירתך. שודד הים חוסם ספינות וגונב כמו השודד.</li><li>אפשר לשלב ערים ואבירים עם מפה של יורדי ים.</li></ul></details>
+${baHelp()}<details><summary>יורדי ים</summary><ul><li>עולם חדש (מפה אקראית): לפני ההנחה הראשונה כל שחקן בתורו שולף נמל מערימה מעורבבת ומניח אותו על צלע בין יבשה לים (או למסגרת), לפחות צלע אחת מנמל אחר, עד שכל הנמלים על הלוח. כך בחוברת של יורדי ים, תרחיש עולם חדש.</li><li>ספינות עולות כמו כביש ונבנות על הים. ספינה בקצה פתוח אפשר להזיז פעם בתור.</li><li>יישוב ראשון באי חדש נותן נקודות בונוס, לפי התרחיש.</li><li>אריח זהב נותן משאב לבחירתך. שודד הים חוסם ספינות וגונב כמו השודד.</li><li>אפשר לשלב ערים ואבירים עם מפה של יורדי ים.</li></ul></details>
 <details><summary>אפשרויות חדר</summary><ul><li>קוביות מאוזנות: הקוביות נשלפות משקית של כל 36 הצירופים, שמתמלאת מחדש כשנשארים 12. תוצאה שחוזרת פעמיים ברצף פחות סבירה.</li><li>לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי.</li><li>מסך העברת טלפון: במשחק על מכשיר אחד, הקלפים מוסתרים עד שהשחקן הבא מאשר שהטלפון אצלו.</li></ul></details>
 </div><button class="primary" data-do="mclose">סגור</button>`;
 }
@@ -1558,9 +1636,19 @@ function fxBox(inner){
    the screen for a moment on a tap (the action buttons and the test panel blinked). So at most FXMAX items move, spread evenly
    over the map; the others are drawn still. */
 const FXMAX=16;
+/* which items move when there are more than FXMAX: a few fish always get a place (they used to land on still spots only, so no fish
+   ever jumped), the rest are spread evenly over the map. A fish that doesn't move isn't drawn at all (a fish lying on the water looked odd) */
+const FXRES={fish:3},FXSKIP=new Set(['fish']);
+function fxKeep(items){
+  const keep=new Set();
+  for(const c in FXRES){const ix=items.map((it,j)=>it.cls===c?j:-1).filter(j=>j>=0),m=Math.min(FXRES[c],ix.length);for(let k=0;k<m;k++)keep.add(ix[Math.floor(k*ix.length/m)]);}
+  const rest=items.map((it,ix)=>ix).filter(ix=>!keep.has(ix)&&!FXSKIP.has(items[ix].cls)),m=Math.max(0,FXMAX-keep.size);
+  for(let i=0;i<m&&rest.length;i++)keep.add(rest[Math.floor(i*rest.length/m)]);
+  return keep;
+}
 function fxHTML(items){
-  const X0=BCX-BW/2,Y0=BCY-BH/2,n=items.length,keep=n<=FXMAX?null:new Set(Array.from({length:FXMAX},(_,i)=>Math.floor(i*n/FXMAX)));
-  return items.map((it,ix)=>{if(keep&&!keep.has(ix))it={...it,cls:'still'};const [bx,by,bw,bh]=fxBox(it.inner);return `<div class="fi" data-x="${it.x.toFixed(2)}" data-y="${it.y.toFixed(2)}" data-r="${(it.rot||0).toFixed(2)}" style="left:${(it.x-X0).toFixed(1)}px;top:${(it.y-Y0).toFixed(1)}px;transform:${it.rot?`rotate(${it.rot.toFixed(1)}deg) `:''}scale(${it.s||1})"><div class="an ${it.cls}" style="--o:${(+it.o||0).toFixed(2)}s"><svg style="left:${bx}px;top:${by}px" width="${bw}" height="${bh}" viewBox="${bx} ${by} ${bw} ${bh}">${it.inner}</svg></div></div>`;}).join('');
+  const X0=BCX-BW/2,Y0=BCY-BH/2,n=items.length,keep=n<=FXMAX?null:fxKeep(items);
+  return items.map((it,ix)=>{if(keep&&!keep.has(ix)){if(FXSKIP.has(it.cls))return '';it={...it,cls:'still'};}const [bx,by,bw,bh]=fxBox(it.inner);return `<div class="fi" data-x="${it.x.toFixed(2)}" data-y="${it.y.toFixed(2)}" data-r="${(it.rot||0).toFixed(2)}" style="left:${(it.x-X0).toFixed(1)}px;top:${(it.y-Y0).toFixed(1)}px;transform:${it.rot?`rotate(${it.rot.toFixed(1)}deg) `:''}scale(${it.s||1})"><div class="an ${it.cls}" style="--o:${(+it.o||0).toFixed(2)}s"><svg style="left:${bx}px;top:${by}px" width="${bw}" height="${bh}" viewBox="${bx} ${by} ${bw} ${bh}">${it.inner}</svg></div></div>`;}).join('');
 }
 function fxFill(id,items){const e=$(id);if(!e)return;e.innerHTML=fxHTML(items);e.style.setProperty('--ph',(-(performance.now()/1000)%3600).toFixed(2)+'s');}
 const A3={
@@ -1654,11 +1742,15 @@ function hexScene(t,k){
 /* ---- pieces ---- */
 // knight by level: 1 foot soldier with sword and wooden shield, 2 armoured with a steel helmet, 3 rider on a horse with a lance and banner.
 // Active: standing in full colour, weapon up. Inactive: grey and kneeling. Stripes on the shield show the level at a glance.
+const KGLOW='<circle r="16" fill="rgba(255,214,64,.22)"/><circle r="15.5" fill="none" stroke="#ffd640" stroke-width="2.8"/><circle r="18" fill="none" stroke="rgba(255,225,90,.45)" stroke-width="2"/>';
+const KCROWN='<g stroke="#7a5200" stroke-width=".8" stroke-linejoin="round"><path d="M-5.5 2.2L-6.2 -3.6L-3 -1L0 -5L3 -1L6.2 -3.6L5.5 2.2Z" fill="#ffcf33"/><rect x="-5.6" y="1.6" width="11.2" height="2.2" rx=".6" fill="#e5a812"/></g><circle cx="0" cy="-5.4" r="1" fill="#fff6c8"/><circle cx="-6.2" cy="-4" r=".8" fill="#fff6c8"/><circle cx="6.2" cy="-4" r=".8" fill="#fff6c8"/><circle cx="0" cy="2.7" r=".75" fill="#d7263d"/>';
 function knight3(g,c,o){
   o=o||{};const L=Math.max(1,Math.min(3,o.l||1)),act=!!o.a,dim=!act,col=dim?'#7d8590':c,dk=shade(c,-.35),st={stroke:'#141414','stroke-width':1.1,'stroke-linejoin':'round'};
   const q=el('g',{},g);
   el('ellipse',{cx:0,cy:11,rx:L===3?13:9,ry:3,fill:'rgba(0,0,0,.3)'},q);
-  if(o.ring!==undefined?o.ring:act){if(o.at)FXI.fg.push({x:o.at[0],y:o.at[1],s:1,cls:'glow',o:(o.o||0)%2,inner:'<circle r="15.5" fill="none" stroke="#fff" stroke-width="2.4"/>'});else el('circle',{r:15.5,fill:'none',stroke:'#fff','stroke-width':2.4,opacity:.8},q);}
+  // active knight: a yellow glow around it and a small gold crown hovering over its head (both decoration only)
+  const lit=o.ring!==undefined?o.ring:act;
+  if(lit){if(o.at)FXI.fg.push({x:o.at[0],y:o.at[1],s:1,cls:'glow',o:(o.o||0)%2,inner:KGLOW});else el('g',{},q).innerHTML=KGLOW;}
   // colour disc under the figure so the owner is clear from far
   if(dim){el('circle',{cx:0,cy:5,r:10.5,fill:c,stroke:'#0b2f5b','stroke-width':1.2},q);el('circle',{cx:0,cy:5,r:7,fill:'#5b6571',opacity:.85},q);}
   else el('circle',{cx:0,cy:5,r:10,fill:c,stroke:'#0b2f5b','stroke-width':1.6,opacity:.95},q);
@@ -1693,6 +1785,7 @@ function knight3(g,c,o){
   const sx=-6.5,sy=by-1;
   el('path',{d:`M${sx-4.5} ${sy-3}h9v5q0 4.5-4.5 6.5q-4.5-2-4.5-6.5z`,fill:L===1?'#a8743f':col,stroke:'#141414','stroke-width':1.1},f);
   for(let i=0;i<L;i++){const yy=sy-1+i*2.4;el('path',{d:`M${sx-3.2} ${yy}h6.4`,stroke:L===1?'#f3e3c0':'#fff','stroke-width':1.2},f);}
+  if(lit&&o.crown!==false){const cy=L===3?-27:L===2?-21:-19;if(o.at)FXI.fg.push({x:o.at[0],y:o.at[1]+cy,s:1,cls:'hover',o:(o.o||0)%2.4,inner:KCROWN});else el('g',{transform:`translate(0,${cy})`},q).innerHTML=KCROWN;}
   if(o.drop!=null){q.setAttribute('class','fx dropIn');q.setAttribute('style',fx3Del(o.drop));}
   if(o.lv!=null){el('circle',{r:13,fill:'none',stroke:'#ffe14a','stroke-width':3,class:'fx flash',style:fx3Del(o.lv)},q);q.setAttribute('class','fx lvUp');q.setAttribute('style',fx3Del(o.lv));}
   return q;
@@ -1847,15 +1940,19 @@ function drawPieceAt(g,kind,c,sc,o){
     el('rect',{x:4.6,y:-12,width:2.8,height:4.6,fill:'#6b4a3a',stroke:'#141414','stroke-width':.9},q);
   }
 }
+/* a paved road: kerbs in the owner's colour, grey asphalt between them and a dashed white line down the middle */
 function drawRoadAt(s,x1,y1,x2,y2,c,dash,age){
   const L=Math.hypot(x2-x1,y2-y1);
   const an=age!=null&&!dash?{class:'fx rdIn',style:`--L:${L.toFixed(1)};stroke-dasharray:${L.toFixed(1)};${fx3Del(age)}`}:{};
-  el('line',{x1,y1,x2,y2,stroke:'#151515','stroke-width':10.5,'stroke-linecap':'round',...an},s);
-  el('line',{x1,y1,x2,y2,stroke:c,'stroke-width':7,'stroke-linecap':'round',...(dash?{'stroke-dasharray':'7 5'}:an)},s);
-  // paving: short dark cross lines, like stones laid on the road
-  if(!dash&&age==null){const n=Math.max(2,Math.round(L/7)),ux=(x2-x1)/L,uy=(y2-y1)/L;let p='';for(let i=1;i<n;i++){const t=i/n,mx=x1+(x2-x1)*t,my=y1+(y2-y1)*t;p+=`M${(mx-uy*2.6).toFixed(1)} ${(my+ux*2.6).toFixed(1)}L${(mx+uy*2.6).toFixed(1)} ${(my-ux*2.6).toFixed(1)}`;}
-    el('path',{d:p,stroke:'rgba(0,0,0,.28)','stroke-width':1},s);}
-  el('line',{x1,y1,x2,y2,stroke:'rgba(255,255,255,.35)','stroke-width':1.6,'stroke-linecap':'round',transform:'translate(0,-1.6)',...an},s);
+  const ln=(w,col,x)=>el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':w,'stroke-linecap':'round',...x},s);
+  ln(12,'#151515',an);                       // outline
+  ln(10,c,dash?{'stroke-dasharray':'7 5'}:an);// kerbs (owner's colour)
+  if(dash)return;
+  ln(5.6,'#4a5058',an);                      // asphalt
+  ln(1.4,'rgba(255,255,255,.10)',{...an,transform:'translate(0,-1.2)'});  // a little sheen on the asphalt
+  // dashed centre line, starting and ending a bit inside so it never touches the buildings; on a new road it shows once the road has grown
+  {const ux=(x2-x1)/L,uy=(y2-y1)/L,m=Math.min(6,L*.18);
+   el('line',{x1:x1+ux*m,y1:y1+uy*m,x2:x2-ux*m,y2:y2-uy*m,stroke:'#f4f1e6','stroke-width':1.1,'stroke-dasharray':'3.2 2.6',...(age!=null?{class:'fx rdC',style:fx3Del(age)}:{})},s);}
 }
 function drawPort(s,pr){
   const e=G.edges[pr.edge],a=G.verts[e.a],b=G.verts[e.b];
@@ -1997,7 +2094,7 @@ function cardHTML(k,cls,cnt,extra){
 }
 const miniHTML=k=>`<span class="mini" style="background:${BG[k]}">${icon(k)}</span>`;
 const I={
-  road:'<svg viewBox="0 0 24 24" width="18" height="18"><rect x="2" y="9" width="20" height="6" rx="2" transform="rotate(-30 12 12)" fill="currentColor" stroke="#0b1424" stroke-width="1.4"/></svg>',
+  road:'<svg viewBox="0 0 24 24" width="18" height="18"><g transform="rotate(-30 12 12)"><rect x="1.5" y="8.2" width="21" height="7.6" rx="2.2" fill="currentColor" stroke="#0b1424" stroke-width="1.4"/><rect x="2.6" y="10.2" width="18.8" height="3.6" rx="1" fill="#4a5058"/><path d="M4.5 12h3M10.5 12h3M16.5 12h3" stroke="#f4f1e6" stroke-width=".9"/></g></svg>',
   house:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 21v-9l7-7 7 7v9z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" stroke-linejoin="round"/><path d="M18 12l3-2v9l-3 2z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" opacity=".75"/></svg>',
   city:'<svg viewBox="0 0 24 24" width="18" height="18"><path d="M2 21v-9h8v9zM10 21V8l4-4 4 4v13z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" stroke-linejoin="round"/><path d="M18 8l3-2v13l-3 2z" fill="currentColor" stroke="#0b1424" stroke-width="1.4" opacity=".75"/></svg>',
   avatar:'<svg viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="8" r="4.5" fill="#fff"/><path d="M3 22q1-8 9-8t9 8z" fill="#fff"/></svg>',
@@ -2037,7 +2134,7 @@ function drawPlayers(){
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${G.ba?miniHTML('gc'):miniHTML('dev')}<b>${G.ba?p.gc||0:dn}</b></div><div class="st" style="color:${G.army===i?'#ffd24a':'#fff'}">${G.ba?miniHTML('barb'):I.sword}<b>${G.ba?p.pr||0:p.knights}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div></div>
       <div class="r3">${played}</div>
-      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
+      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':G.phase==='harbor'?'נמל':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}${discTag(i,c)}
     </div>`;
   }).join('')+(G.duo?duoNeuHTML():''));
   G.players.forEach((p,i)=>{
@@ -2048,6 +2145,12 @@ function drawPlayers(){
     }
     lastVps[i]=v;
   });
+}
+/* 7 rolled: the players who still have to throw away cards get a red label under their box until they finish */
+function discTag(i,c){
+  if(G.phase!=='discard'||!(G.discardQ||[]).includes(i))return '';
+  const p=G.players[i],n=G.dqk&&G.dqk.k==='wed'?Math.min(2,total(p)):Math.floor(total(p)/2);
+  return `<div class="tag dtag${i===c&&G.phase!=='over'?' two':''}">${G.dqk&&G.dqk.k==='wed'?'נותן':G.discardQ[0]===i?'זורק':'יזרוק'} ${n} קלפים</div>`;
 }
 function drawDice(){
   const d=$('#dice');
@@ -2137,7 +2240,7 @@ function drawBoard(){
       const n=sel.opts.length;let bx,by;
       if(sel.kind==='v'){const v=G.verts[sel.id];bx=v.x;by=v.y-36;}
       else{const e=G.edges[sel.id],a=G.verts[e.a],b=G.verts[e.b];bx=(a.x+b.x)/2;by=(a.y+b.y)/2-34;}
-      sel.opts.forEach((op,i)=>drawFloat(s,bx+(i-(n-1)/2)*50*Math.max(1,BW/524),by,op.pc,i,op.col||G.players[cur()].color));
+      sel.opts.forEach((op,i)=>drawFloat(s,bx+(i-(n-1)/2)*50*Math.max(1,BW/524),by,op.pc==='port'?'port:'+op.pt:op.pc,i,op.col||G.players[cur()].color));
     }
   }
 }
@@ -2151,6 +2254,8 @@ function drawFloat(s,x,y,pc,i,c){
   else if(pc==='road')drawRoadAt(q,-13,7,13,-7,c);
   else if(pc==='ship'){el('path',{d:'M-15 2h30l-5 9h-20z',...st,stroke:'#151515'},q);el('path',{d:'M0 2v-17',stroke:'#4a2c12','stroke-width':1.6},q);el('path',{d:'M1 -15q9 7 0 15z',fill:'#fffbe9',stroke:'#151515','stroke-width':1},q);}
   else if(pc==='wall'){el('rect',{x:-13,y:-8,width:26,height:16,rx:2,fill:'#b9754a',stroke:'#0b2f5b','stroke-width':2},q);}
+  else if(pc.startsWith('port:'))q.innerHTML=hbIcon(pc.slice(5),1);
+  else if(pc==='kact'){const kq=el('g',{transform:'translate(0,6) scale(.85)'},q);knight3(kq,c,{a:true,l:1,ring:false});el('g',{transform:'translate(0,-13) scale(1.1)'},q).innerHTML=KCROWN;}  // activate: the knight with its crown
   else if(pc==='recruit'){const kq=el('g',{transform:'translate(0,2) scale(.95)'},q);knight3(kq,c,{a:false,l:1,ring:false});} // a new knight, not an arrow
   else{el('circle',{cx:0,cy:0,r:11,...st},q);el('path',{d:'M-5 5 L5 -5 M2 -5 L5 -5 L5 -2',stroke:'#fff','stroke-width':2,fill:'none','stroke-linecap':'round'},q);}
 }
@@ -2159,8 +2264,9 @@ function spotOpts(kind,id){
   if(G.duo&&G.mode==='nb')return duoSpotOpts(kind,id);
   if(G.ba){const o=baSpotOpts(kind,id);if(o!==undefined)return o;}
   const pi=cur(),p=G.players[pi];
+  if(G.phase==='harbor')return kind==='e'?[{m:null,pc:'port',pt:G.hb.left[0]}]:null;
   if(G.phase==='setup'){
-    if(kind==='v')return [{m:null,pc:'settle'}];
+    if(kind==='v')return [{m:null,pc:(G.ck||G.ba)&&p.settle.length>=1?'city':'settle'}];  // C&K and Barbarian Attack: the second building is a city
     const ed=G.edges[id],o=[];
     if(!G.sf||roadEdge(ed))o.push({m:null,pc:'road'});
     if(G.sf&&shipEdge(ed))o.push({m:null,pc:'ship',ship:true});
@@ -2254,7 +2360,8 @@ function drawActs(){
 function drawSel(){
   const sb=$('#selbar');
   let hint='';
-  if(G.phase==='setup')hint=G.stage==='settle'?'בחר מקום ליישוב':'בחר מקום לכביש';
+  if(G.phase==='harbor')hint=hbHint();
+  else if(G.phase==='setup')hint=G.stage==='settle'?((G.ck||G.ba)&&G.players[cur()].settle.length>=1?'בחר מקום לעיר':'בחר מקום ליישוב'):'בחר מקום לכביש';
   else if(G.mode==='nb')hint=duoHint();
   else if(G.mode==='drob')hint='בחר מדבר לשודד';
   else if(G.mode==='dbar')hint=G.duo.bs<0?'בחר משושה חוף לקחת ממנו ברבר':'בחר משושה חוף אחר להניח עליו את הברבר';
@@ -2293,7 +2400,7 @@ function drawSel(){
   $('#selOk').style.visibility=$('#selNo').style.visibility=wait?'hidden':'';
   // one choice on the spot: ✓ stays and confirms it, like the floating button does (it used to vanish, which looked stuck)
   $('#selOk').disabled=!sel;$('#selOk').hidden=!!(sel&&sel.opts&&sel.opts.length>1);
-  $('#selNo').disabled=(G.phase==='setup'||G.mode==='robber'||G.mode==='nb'||G.freeRoads>0||(G.ba&&(G.ba.pend||(G.phase==='bend'&&G.mode!=='bmv'))))&&!sel;
+  $('#selNo').disabled=(G.phase==='setup'||G.phase==='harbor'||G.mode==='robber'||G.mode==='nb'||G.freeRoads>0||(G.ba&&(G.ba.pend||(G.phase==='bend'&&G.mode!=='bmv'))))&&!sel;
   $('#lower').hidden=!!hint&&G.phase!=='main'&&false;
 }
 function drawNote(){const n=$('#noteEl');n.hidden=!note;n.textContent=note;}
@@ -2446,6 +2553,7 @@ function render(){
 function dkey(){
   if(!G)return '';const ph=G.phase;
   if(ph==='setup')return 's:'+G.step+':'+G.stage;
+  if(ph==='harbor')return 'hb:'+(G.hb?G.hb.i:0);
   if(ph==='roll'||ph==='main'||ph==='bend')return 't:'+G.turnNo+':'+G.turn+':'+(G.sub?1:0);
   return ph.slice(0,2)+':'+G.turnNo+':'+(ph==='discard'?(G.discardQ||[]).length:ph==='gold'?(G.gq||[]).length:ph==='ask'?(G.askq||[]).length:0);
 }
@@ -2490,6 +2598,7 @@ function proxyAct(){
   sel=null;const pick=s=>s[Math.floor(Math.random()*s.length)];
   switch(G.phase){
     case 'setup':{const t=targets(),k=G.stage==='settle'?'v':'e',arr=[...t[k]];if(!arr.length){render();return;}sel={kind:k,id:pick(arr)};confirmMove();return;}
+    case 'harbor':{const arr=hbLegal();if(!arr.length){hbEnd();render();return;}sel={kind:'e',id:pick(arr)};confirmMove();return;}
     case 'roll':rollDice();return;
     case 'main':G.mode=null;G.offer=null;trReset();G.freeRoads=0;if(G.ck){G.ck.pend=null;G.ck.inv=null;G.ck.tl=null;G.ck.te=null;}if(G.ba)baCancelPend();endTurn();render();return;
     case 'bend':baAutoEnd();render();return;
@@ -2662,20 +2771,20 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
 $('#svg').addEventListener('click',e=>{
   if(moved>8)return;
   const fl=e.target.closest('[data-fl]');
-  if(fl&&sel&&sel.opts&&G&&!M&&mine()){const o=sel.opts[+fl.dataset.fl];if(o){if(o.m)G.mode=o.m;sel.ship=!!o.ship;sel.nn=o.nn;confirmMove();}return;}
+  if(fl&&sel&&sel.opts&&G&&!M&&mine()){const o=sel.opts[+fl.dataset.fl];if(o&&o.kact){G.ck.ks=sel.id;sel=null;knAction('act');return;}if(o){if(o.m)G.mode=o.m;sel.ship=!!o.ship;sel.nn=o.nn;confirmMove();}return;}
   const t=e.target.closest('[data-k]');
   if(!t&&sel&&sel.opts&&G&&!M){sel=null;render();return;}
   if(!t||!G||M||G.phase==='over'||!mine())return;
   if(t.dataset.k==='bk'){baPickKnight(+t.dataset.id);return;}
   if(t.dataset.k==='kn'){openKnightSheet(+t.dataset.id);return;}
-  if(t.dataset.k==='kact'){G.ck.ks=+t.dataset.id;knAction('act');return;}
+  if(t.dataset.k==='kact'){const id=+t.dataset.id;sel=sel&&sel.kact&&sel.id===id?null:{kind:'v',id,kact:true,opts:[{pc:'kact',kact:true}]};render();return;}  // a bubble first, a second tap on it activates (one tap was easy to hit by mistake)
   sel={kind:t.dataset.k,id:+t.dataset.id};
   const op=spotOpts(sel.kind,sel.id);
   if(op&&op.length)sel.opts=op;
   else if(t.dataset.m&&G.phase==='main')G.mode=t.dataset.m;
   render();
 });
-$('#selOk').onclick=()=>{if(!sel||!mine())return;if(sel.opts&&sel.opts.length===1){const o=sel.opts[0];if(o.m)G.mode=o.m;sel.ship=!!o.ship;sel.nn=o.nn;}confirmMove();};
+$('#selOk').onclick=()=>{if(!sel||!mine())return;if(sel.kact){G.ck.ks=sel.id;sel=null;knAction('act');return;}if(sel.opts&&sel.opts.length===1){const o=sel.opts[0];if(o.m)G.mode=o.m;sel.ship=!!o.ship;sel.nn=o.nn;}confirmMove();};
 $('#selNo').onclick=()=>{
   if(G&&G.duo&&['drob','dbar','dkrm'].includes(G.mode)){sel=null;duoModeCancel();render();return;}
   const had=!!sel;sel=null;
@@ -2753,7 +2862,7 @@ $('#logBtn').onclick=()=>{
   const s=$('#sheet');
   if(!s.hidden){s.hidden=true;return;}
   s.className='sheet';
-  s.innerHTML='<h3 class="rtl">יומן משחק</h3><ol class="rtl">'+G.log.slice(-40).reverse().map(t=>`<li>${logHTML(t)}</li>`).join('')+'</ol>';
+  s.innerHTML=logSheetHTML();
   s.hidden=false;
 };
 $('#gear').onclick=()=>{
@@ -2815,7 +2924,8 @@ $('#createRoom').onclick=()=>S.mp?createMpRoom():show('lobby');
 $('#lobbyBack').onclick=()=>show('room');
 function drawLobby(){
   const pl=S.players;
-  $('#lobbyBody').innerHTML=pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[i]};border:3px solid #fff"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="ready">מוכן</span>${pl.length>1?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
+  const lc=seatCols(pl);
+  $('#lobbyBody').innerHTML=pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[lc[i]]};border:3px solid #fff" data-lcol="${i}" role="button" tabindex="0" aria-label="החלף צבע"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="ready">מוכן</span>${pl.length>1?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
    +(pl.length<6?'<button class="addp" id="addp">הוסף שחקן</button>':'')
    +`<p class="hint" style="color:#cfe0f3;text-align:center">${pl.length} מתוך 6 שחקנים. כל השחקנים על אותו מכשיר.</p>`;
   $('#startGame').disabled=pl.length<1;
@@ -2824,13 +2934,27 @@ $('#lobby').addEventListener('input',e=>{if(e.target.dataset.n!==undefined)S.pla
 $('#lobby').addEventListener('click',e=>{
   if(e.target.id==='addp'){S.players.push({name:'שחקן '+(S.players.length+1)});drawLobby();}
   const d=e.target.closest('[data-del]');if(d){S.players.splice(+d.dataset.del,1);drawLobby();}
+  const lc=e.target.closest('[data-lcol]');
+  if(lc){const i=+lc.dataset.lcol,cols=seatCols(S.players),taken=new Map();cols.forEach((c,j)=>{if(j!==i)taken.set(c,S.players[j].name);});colPick(cols[i],taken,c=>{S.players[i].c=c;drawLobby();});}
 });
+/* colour picker for the lobby: every colour at once, one tap picks it (it used to step through the colours one tap at a time) */
+function colPick(cur,taken,cb){
+  const old=document.getElementById('colpick');if(old)old.remove();
+  const d=document.createElement('div');d.id='colpick';d.className='colpick rtl';
+  d.innerHTML=`<div class="cpbox"><h3>בחר צבע</h3><div class="cpgrid">${COLORS.map((c,i)=>{const t=taken.has(i);return `<button class="cpc${i===cur?' on':''}" data-cp="${i}" ${t?'disabled':''} aria-label="${t?'תפוס':'צבע '+(i+1)}"><span style="background:${c}">${i===cur?'✓':''}</span><small>${t?esc(taken.get(i)||'תפוס'):i===cur?'הצבע שלך':''}</small></button>`;}).join('')}</div><button class="ghostbtn" data-cpx="1">סגור</button></div>`;
+  d.addEventListener('click',e=>{
+    const b=e.target.closest('[data-cp]');
+    if(b&&!b.disabled){const i=+b.dataset.cp;d.remove();if(i!==cur)cb(i);return;}
+    if(e.target===d||e.target.closest('[data-cpx]'))d.remove();
+  });
+  document.body.appendChild(d);
+}
 $('#startGame').onclick=()=>{
   names=S.players.map((p,i)=>p.name.trim()||'שחקן '+(i+1));nPlayers=names.length;
   WIN_VP=S.win;HAND_LIMIT=S.limit;
   CFG.timer=S.timer;CFG.friendly=S.friendly;CFG.balanced=S.balanced;CFG.hideBank=S.hide;CFG.ck=!!S.ck;CFG.sf=S.sf||'';CFG.ba=baMix(S);CFG.duo=S.duo!==false;CFG.map=S.map||'r';CFG.pass=!!S.pass;
   lastVps=[];lastKey='';rolling=false;PASS.seat=-1;
-  newGame();show('game');render();
+  newGame();{const sc=seatCols(S.players);G.players.forEach((p,i)=>{if(!p.neu&&COLORS[sc[i]])p.color=COLORS[sc[i]];});}show('game');render();
 };
 
 
@@ -3242,7 +3366,7 @@ function drawPlayersCK(){
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st"${progTitle(p)}>${progBacksHTML(p)}</div><div class="st" style="color:${act?'#ffd24a':'#fff'}">${I.sword}<b>${knStr(i)}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2 r2ck" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div><div class="st"><svg viewBox="0 0 24 24" width="15" height="15"><rect x="3" y="12" width="18" height="7" fill="#9aa3ad"/></svg><b>${wl}</b></div>${G.ba?`<div class="st">${miniHTML('gc')}<b>${p.gc||0}</b></div><div class="st">${miniHTML('barb')}<b>${p.pr||0}</b></div>`:''}</div>
       <div class="r3 r3ck">${trk}</div>
-      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}
+      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':G.phase==='harbor'?'נמל':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}${discTag(i,c)}
     </div>`;
   }).join('')+(G.duo?duoNeuHTML():''));
   G.players.forEach((p,i)=>{
@@ -3790,6 +3914,40 @@ function buildPortsSf(edges,key){
   }
   return ports;
 }
+/* Harbors on a random New World map, as the Seafarers rulebook's New World scenario says: before the first settlements, starting with
+   the first player and going round, each player takes the top harbor of a shuffled stack and places it on an edge between land and sea
+   (or land and the frame). The newer rulebook adds: at least one edge away from every other harbor. Every harbor in the stack is placed. */
+function hbCand(i){const e=G.edges[i];if(e.hx.some(h=>h.t==='castle'))return false;
+  if(e.hx.length===2){const l=e.hx.filter(h=>h.t!=='sea'&&h.t!=='desert').length,sa=e.hx.filter(h=>h.t==='sea').length;return l===1&&sa===1;}
+  return e.hx.length===1&&e.hx[0].t!=='sea'&&e.hx[0].t!=='desert';}
+function hbInit(key){
+  const def=SF[key],spec=shuffle(RK.slice());while(spec.length<def.spec)spec.push(RK[Math.floor(Math.random()*5)]);
+  const left=shuffle([...spec,...Array(def.any).fill('any')]);
+  const real=G.players.map((p,i)=>p.neu?-1:i).filter(i=>i>=0);
+  G.hb={left,seq:left.map((t,k)=>real[k%real.length]),i:0};
+  G.phase='harbor';
+  log('עולם חדש: לפני ההנחה כל שחקן בתורו שולף נמל ומניח אותו על החוף, עד שכל הנמלים על הלוח');
+}
+const hbWho=()=>G.hb&&G.hb.seq[G.hb.i]!=null?G.hb.seq[G.hb.i]:0;
+function hbLegal(){
+  const used=new Set();(G.ports||[]).forEach(p=>{const e=G.edges[p.edge];used.add(e.a);used.add(e.b);});
+  const taken=new Set((G.ports||[]).map(p=>p.edge));
+  const all=G.edges.map((e,i)=>i).filter(i=>!taken.has(i)&&hbCand(i));
+  const spaced=all.filter(i=>!used.has(G.edges[i].a)&&!used.has(G.edges[i].b));
+  return spaced.length?spaced:all;   // no spaced edge left (tiny coast): any free coast edge
+}
+const hbName=t=>t==='any'?'נמל 3:1 (כל משאב)':`נמל 2:1 (${RES[t]})`;
+function hbHint(){if(!G.hb||!G.hb.left.length)return '';return `${mine()?'שלפת':G.players[cur()].name+' שלף'} ${hbName(G.hb.left[0])}. ${mine()?'בחר מקום על החוף':'ממתינים להנחה'} (נשארו ${G.hb.left.length})`;}
+function hbIcon(t,big){const c=t==='any'?'#2f6fd6':BG[t];return `<rect x="-14" y="-14" width="28" height="28" rx="6" fill="#fbf6e6" stroke="#2b2b2b" stroke-width="1.3"/><rect x="-14" y="-14" width="28" height="11" rx="6" fill="${c}"/><rect x="-14" y="-8" width="28" height="5" fill="${c}"/><text x="0" y="9" text-anchor="middle" font-size="10" font-weight="900" fill="#1d2633">${t==='any'?'3:1':'2:1'}</text>`;}
+function hbConfirm(){
+  const pi=cur(),p=G.players[pi],t=G.hb.left.shift(),e=G.edges[sel.id];
+  G.ports.push({edge:sel.id,type:t});G.portAt[e.a]=t;G.portAt[e.b]=t;G.hb.i++;
+  log(`${p.name} הניח ${hbName(t)}`);
+  sel=null;
+  if(!G.hb.left.length||!hbLegal().length)hbEnd();
+  render();
+}
+function hbEnd(){G.hb.left=[];G.phase='setup';log('כל הנמלים על הלוח. עכשיו ההנחה: יישוב וכביש (או ספינה)');}
 const roadEdge=e=>e.hx.some(h=>h.t!=='sea');
 const shipEdge=e=>e.hx.some(h=>h.t==='sea');
 const pirateEdge=e=>G.pirate>=0&&e.hx.includes(G.hexes[G.pirate]);
@@ -4534,7 +4692,15 @@ const addAmt=(p,r,n)=>{if(r==='gc')p.gc=(p.gc||0)+n;else p.res[r]+=n;};
 const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 
 /* ---- "what's new": once per device after a big update ---- */
-const WHATSNEW={'3.6':{t:'מה חדש בגרסה 3.6',l:[
+const WHATSNEW={'3.7':{t:'מה חדש בגרסה 3.7',l:[
+  'עולם חדש (מפה אקראית): לפני ההנחה כל שחקן בתורו שולף נמל ומניח אותו על החוף, כמו בחוברת של יורדי ים.',
+  'דרכים חדשות: כביש סלול עם שוליים בצבע שלך וקו לבן באמצע.',
+  'בלובי לוחצים על העיגול ובוחרים צבע מתוך כל הצבעים.',
+  'אביר פעיל זוהר בצהוב ועם כתר זהב קטן שמרחף מעליו. הפעלת אביר: לוחצים עליו ואז על הבועה.',
+  'בהנחה הראשונה הבועה מראה עיר כשמניחים עיר.',
+  'כשיוצא 7, מתחת לריבוע של מי שצריך לזרוק קלפים כתוב שהוא זורק.',
+  'יומן המשחק מסודר לפי תורות, עם צבע השחקן, וכל גלגול בשורה אחת עם מה שכל אחד קיבל.',
+  'הדגים בים קופצים שוב.']},'3.6':{t:'מה חדש בגרסה 3.6',l:[
   'מצב משולב חדש: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש מיורדי ים. בוחרים את שלושתם בהגדרות המשחק, עד 6 שחקנים.',
   'הטירה עומדת על האי הגדול, והברברים נוחתים על משושי החוף של כל האיים.',
   'אבירים עוברים ים רק על הספינות שלך, כדי להגן על איים אחרים.',
@@ -4880,7 +5046,7 @@ function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n,h.isl==null?-1:h.isl]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
     players:G.players,bank:G.bank,deck:G.deck,robber:G.robber,seq:G.seq,step:G.step,stage:G.stage,last:G.last,phase:G.phase,turn:G.turn,turnNo:G.turnNo,
     dice:G.dice,mode:G.mode,afterRobber:G.afterRobber,discardQ:G.discardQ,devPlayed:G.devPlayed,bag:G.bag,lastSum:G.lastSum,freeRoads:G.freeRoads,
-    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-40),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,askq:G.askq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart,stats:G.stats||null,dl:G.dl||null,stv:G.stv||null,gn:G.goldNext||null,ba:G.ba||null,duo:G.duo||null});
+    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-80),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,askq:G.askq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart,stats:G.stats||null,dl:G.dl||null,stv:G.stv||null,gn:G.goldNext||null,ba:G.ba||null,duo:G.duo||null,hb:G.hb||null});
 }
 /* server state is untrusted: strip markup from every string, check the shape, fix colors and names */
 const BAD_KEYS={__proto__:1,constructor:1,prototype:1};
@@ -4921,7 +5087,7 @@ function loadState(str){
   const portAt={};o.ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   G={hexes,verts,edges,ports:o.ports,portAt,deck:o.deck,robber:o.robber,seq:o.seq,step:o.step,stage:o.stage,last:o.last,players:o.players,bank:o.bank,
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
-    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,askq:o.askq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart,stats:(o.stats&&typeof o.stats==='object'&&Array.isArray(o.stats.dice))?o.stats:null,dl:(o.dl&&typeof o.dl==='object'&&typeof o.dl.k==='string'&&Number.isFinite(+o.dl.t))?{k:o.dl.k.slice(0,40),t:+o.dl.t}:null,stv:Array.isArray(o.stv)?o.stv.filter(i=>Number.isInteger(i)&&i>=0&&i<o.players.length).slice(0,6):null,goldNext:o.gn==='roll'?'roll':null,ba:(o.ba&&typeof o.ba==='object'&&Array.isArray(o.ba.b))?o.ba:undefined,duo:(o.duo&&typeof o.duo==='object'&&Array.isArray(o.duo.tk)&&Array.isArray(o.duo.q))?o.duo:undefined};
+    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,askq:o.askq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart,stats:(o.stats&&typeof o.stats==='object'&&Array.isArray(o.stats.dice))?o.stats:null,dl:(o.dl&&typeof o.dl==='object'&&typeof o.dl.k==='string'&&Number.isFinite(+o.dl.t))?{k:o.dl.k.slice(0,40),t:+o.dl.t}:null,stv:Array.isArray(o.stv)?o.stv.filter(i=>Number.isInteger(i)&&i>=0&&i<o.players.length).slice(0,6):null,goldNext:o.gn==='roll'?'roll':null,ba:(o.ba&&typeof o.ba==='object'&&Array.isArray(o.ba.b))?o.ba:undefined,duo:(o.duo&&typeof o.duo==='object'&&Array.isArray(o.duo.tk)&&Array.isArray(o.duo.q))?o.duo:undefined,hb:(o.hb&&typeof o.hb==='object'&&Array.isArray(o.hb.left)&&Array.isArray(o.hb.seq))?o.hb:undefined};
   baGraph();
 }
 function diffFX(o,n,mask){
@@ -5204,9 +5370,8 @@ $('#mplobby').addEventListener('click',async e=>{
   const me=MP.seats.find(p=>p.uid===MP.uid);if(!me)return;
   const ref=MP.db.doc(`rooms/${MP.code}/seats/${MP.uid}`);
   if(e.target.closest('[data-col]')){
-    const cols=seatCols(MP.seats),mi=MP.seats.indexOf(me),taken=new Set(cols.filter((c,i)=>i!==mi));
-    let c=cols[mi];for(let k=1;k<=COLORS.length;k++){const n=(cols[mi]+k)%COLORS.length;if(!taken.has(n)){c=n;break;}}
-    try{await ref.update({c});}catch(x){$('#mpHint').textContent='לא הצלחתי להחליף צבע, נסה שוב';}
+    const cols=seatCols(MP.seats),mi=MP.seats.indexOf(me),taken=new Map();cols.forEach((c,i)=>{if(i!==mi)taken.set(c,MP.seats[i].name);});
+    colPick(cols[mi],taken,async c=>{try{await ref.update({c});}catch(x){$('#mpHint').textContent='לא הצלחתי להחליף צבע, נסה שוב';}});
   }else if(e.target.closest('[data-rdy]')){
     try{await ref.update({r:!me.r});}catch(x){$('#mpHint').textContent='לא הצלחתי לעדכן, נסה שוב';}
   }
@@ -5505,7 +5670,7 @@ function vmGo(){
   if(VM.live||!VM.rec)return;
   VM.live=true;VM.t0=Date.now();
   clearInterval(VM.timer);vmTick();VM.timer=setInterval(vmTick,200);
-  buzz(20);vmBtns();
+  vmBtns();
 }
 async function vmStart(){
   if(VM.rec||VM.want||!MP.on||MP.spect)return;
@@ -5565,7 +5730,10 @@ function vmSend(){
   };
   fr.readAsDataURL(blob);
 }
-document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pttb');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}vmStart();});
+/* the buzz comes the moment the button is pressed, inside the tap itself and before the microphone opens: called later (once the
+   recorder had started) Android often dropped it, and 20 ms was too short for many phones. The turn-vibration setting doesn't cover this */
+const vmBuzz=()=>{try{if(navigator.vibrate&&MP.on&&!MP.spect&&!VM.rec&&!VM.want)navigator.vibrate(45);}catch(e){}};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.pttb');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}vmBuzz();vmStart();});
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,e=>{if(VM.want||VM.rec)vmStop();}));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.pttb'))e.preventDefault();});
 document.addEventListener('click',e=>{
@@ -5580,7 +5748,7 @@ document.addEventListener('click',e=>{
 const PASS={seat:-1,pend:-1};
 function passCheck(){
   const c=$('#passCover');if(!c)return;
-  const on=G&&!MP.on&&CFG.pass&&G.players.length>1&&G.phase!=='setup'&&G.phase!=='over'&&!$('#game').hidden;
+  const on=G&&!MP.on&&CFG.pass&&G.players.length>1&&G.phase!=='setup'&&G.phase!=='harbor'&&G.phase!=='over'&&!$('#game').hidden;
   if(!on){c.hidden=true;return;}
   const s=viewSeat(),p=G.players[s];
   if(s===PASS.seat||!p){c.hidden=true;return;}
