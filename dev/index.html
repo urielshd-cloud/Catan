@@ -2194,6 +2194,7 @@ function drawFloat(s,x,y,pc,i,c){
   else if(pc==='road')drawRoadAt(q,-13,7,13,-7,c);
   else if(pc==='ship'){el('path',{d:'M-15 2h30l-5 9h-20z',...st,stroke:'#151515'},q);el('path',{d:'M0 2v-17',stroke:'#4a2c12','stroke-width':1.6},q);el('path',{d:'M1 -15q9 7 0 15z',fill:'#fffbe9',stroke:'#151515','stroke-width':1},q);}
   else if(pc==='wall'){el('rect',{x:-13,y:-8,width:26,height:16,rx:2,fill:'#b9754a',stroke:'#0b2f5b','stroke-width':2},q);}
+  else if(pc==='recruit'){const kq=el('g',{transform:'translate(0,2) scale(.95)'},q);knight3(kq,c,{a:false,l:1,ring:false});} // a new knight, not an arrow
   else{el('circle',{cx:0,cy:0,r:11,...st},q);el('path',{d:'M-5 5 L5 -5 M2 -5 L5 -5 L5 -2',stroke:'#fff','stroke-width':2,fill:'none','stroke-linecap':'round'},q);}
 }
 function spotOpts(kind,id){
@@ -2306,7 +2307,8 @@ function drawSel(){
   if(!mine()&&!wait)hint='';
   sb.hidden=!hint;$('#selhint').textContent=hint;
   $('#selOk').style.visibility=$('#selNo').style.visibility=wait?'hidden':'';
-  $('#selOk').disabled=!sel;$('#selOk').hidden=!!(sel&&sel.opts&&sel.opts.length);
+  // one choice on the spot: ✓ stays and confirms it, like the floating button does (it used to vanish, which looked stuck)
+  $('#selOk').disabled=!sel;$('#selOk').hidden=!!(sel&&sel.opts&&sel.opts.length>1);
   $('#selNo').disabled=(G.phase==='setup'||G.mode==='robber'||G.freeRoads>0||(G.ba&&(G.ba.pend||(G.phase==='bend'&&G.mode!=='bmv'))))&&!sel;
   $('#lower').hidden=!!hint&&G.phase!=='main'&&false;
 }
@@ -2591,15 +2593,28 @@ const V={k:1,x:0,y:0};let BW=524,BH=496,BCX=0,BCY=0;
    again at the new zoom only when the fingers lift. */
 const VLIVE={on:false,t:0,L:{k:0,W:0,H:0,key:''}};
 function vbOf(){const w=BW/V.k,h=BH/V.k;return [BCX-BW/2+V.x+(BW-w)/2,BCY-BH/2+V.y+(BH-h)/2,w,h];}
+/* the side buttons (log, voice, sound, chat...) and the C&K barbarian track stand over the board's edge: the whole board is
+   fitted in the space beside them, so at normal zoom no tile lies under a button (on any phone size and in every mode) */
+const BPAD={l:0,r:0,key:''};
+function boardPad(){
+  const bw=$('#bw');let l=0,r=0;if(!bw)return {l,r};
+  const R=bw.getBoundingClientRect();if(!(R.width>0))return {l,r};
+  [bw.querySelector('.floaters'),$('#barb')].forEach(e=>{
+    if(!e||e.hidden)return;const q=e.getBoundingClientRect();if(!(q.width>0&&q.height>0))return;
+    if(q.left+q.width/2<R.left+R.width/2)l=Math.max(l,q.right-R.left+6);else r=Math.max(r,R.right-q.left+6);
+  });
+  const cap=R.width*0.3;return {l:Math.min(l,cap),r:Math.min(r,cap)};
+}
 function applyView(live){
   V.x=Math.max(-BW/2*(1-1/V.k)-0,Math.min(BW/2*(1-1/V.k),V.x));
   V.y=Math.max(-BH/2*(1-1/V.k),Math.min(BH/2*(1-1/V.k),V.y));
   const bw=$('#bw'),B=$('#board3'),full=`${BCX-BW/2} ${BCY-BH/2} ${BW} ${BH}`;
   [$('#svg'),$('#svgbg')].forEach(e=>{if(e&&e.getAttribute('viewBox')!==full)e.setAttribute('viewBox',full);});
   if(!bw||!B)return;
-  const W=bw.clientWidth,H=bw.clientHeight;
+  if(live!==true){const pd=boardPad();BPAD.l=pd.l;BPAD.r=pd.r;BPAD.key=pd.l.toFixed(0)+'|'+pd.r.toFixed(0);}
+  const W=bw.clientWidth-BPAD.l-BPAD.r,H=bw.clientHeight;
   if(!(W>0&&H>0)){B.style.transform='';return;}
-  const f1=Math.min(W/BW,H/BH),gl=W/2-W*V.k/2-V.x*f1*V.k,gt=H/2-H*V.k/2-V.y*f1*V.k,L=VLIVE.L,key=full;
+  const f1=Math.min(W/BW,H/BH),gl=BPAD.l+W/2-W*V.k/2-V.x*f1*V.k,gt=H/2-H*V.k/2-V.y*f1*V.k,L=VLIVE.L,key=full;
   // the layer is drawn at most at twice the screen's size (a bigger picture made zooming out slow); past that it is enlarged
   const kL=Math.min(V.k,2);
   if(live===true&&L.k){B.style.transform=`translate(${gl.toFixed(2)}px,${gt.toFixed(2)}px) scale(${(V.k/L.k).toFixed(4)})`;VLIVE.on=Math.abs(kL-L.k)>1e-6;return;}
@@ -2616,7 +2631,7 @@ function viewCommit(){applyView();}
 try{new ResizeObserver(()=>{if(G)applyView();}).observe($('#bw'));}catch(e){}
 const ptrs=new Map();let moved=0,lastD=0,lastC=null;
 const svgEl=$('#svg');
-const unitsPerPx=()=>{const r=($('#bw')||svgEl).getBoundingClientRect();return Math.max((BW/V.k)/r.width,(BH/V.k)/r.height);};
+const unitsPerPx=()=>{const r=($('#bw')||svgEl).getBoundingClientRect();return Math.max((BW/V.k)/Math.max(1,r.width-BPAD.l-BPAD.r),(BH/V.k)/r.height);};
 svgEl.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;lastD=0;lastC=null;});
 svgEl.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId))return;
@@ -2656,7 +2671,7 @@ $('#svg').addEventListener('click',e=>{
   else if(t.dataset.m&&G.phase==='main')G.mode=t.dataset.m;
   render();
 });
-$('#selOk').onclick=()=>{if(sel&&mine())confirmMove();};
+$('#selOk').onclick=()=>{if(!sel||!mine())return;if(sel.opts&&sel.opts.length===1){const o=sel.opts[0];if(o.m)G.mode=o.m;sel.ship=!!o.ship;}confirmMove();};
 $('#selNo').onclick=()=>{
   const had=!!sel;sel=null;
   // a picked spot during free roads (or a C&K card in progress) is only un-picked, so the free roads aren't lost
@@ -3732,17 +3747,21 @@ function baSfCastles(cells,nbs,big){
   const isl={};cells.forEach(h=>{if(land(h))(isl[h.isl]=isl[h.isl]||[]).push(h);});
   const order=Object.values(isl).sort((a,b)=>b.length-a.length);
   const outside=h=>6-nbs(h).length;      // missing neighbours = the frame (sea)
-  const score=h=>{const ln=nbs(h).filter(o=>land(o)&&o.isl===h.isl).length,sea=nbs(h).filter(o=>o.t==='sea').length+outside(h);return ln>=3&&sea>0?ln:-1;};
+  const lnOf=h=>nbs(h).filter(o=>land(o)&&o.isl===h.isl).length,seaOf=h=>nbs(h).filter(o=>o.t==='sea').length+outside(h);
+  const rank=h=>{const ln=lnOf(h);return ln>=3&&seaOf(h)>0?2:ln>=3?1:0;};    // 2: by the sea with 3+ land neighbours (best)
+  const free=(isl,away)=>isl.filter(h=>!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
+  const best=(isl,away)=>{const c=free(isl,away);return c.length?Math.max(...c.map(rank)):-1;};
   const pick=(isl,away)=>{
-    let c=isl.filter(h=>score(h)>=0&&!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
-    if(!c.length)c=isl.filter(h=>!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
-    if(!c.length)c=isl.filter(h=>!away.includes(h));
+    let c=free(isl,away);if(!c.length)c=isl.filter(h=>!away.includes(h));
+    const top=Math.max(...c.map(rank));c=c.filter(h=>rank(h)===top);
+    if(top<2){const m=Math.max(...c.map(lnOf));c=c.filter(h=>lnOf(h)===m);}     // no ideal spot: the most land neighbours
     if(away.length){const d=h=>Math.min(...away.map(a=>Math.abs(a.q-h.q)+Math.abs(a.r-h.r)+Math.abs((a.q+a.r)-(h.q+h.r))));const m=Math.max(...c.map(d));c=c.filter(h=>d(h)>=m-1);}
     return c[Math.floor(Math.random()*c.length)];
   };
-  const good=(isl,away)=>isl.some(h=>score(h)>=0&&!away.includes(h)&&!away.some(a=>nbs(a).includes(h)));
   const out=[pick(order[0],[])];
-  if(big){const sec=order[1]&&order[1].length>=5&&good(order[1],out)?order[1]:order[0];out.push(pick(sec,out));}
+  if(big){ // the second biggest island if it has a good spot, otherwise the biggest island with the better spot
+    const sec=order[1]&&order[1].length>=5&&best(order[1],out)===2?order[1]:best(order[0],out)>=best(order[1]||[],out)?order[0]:order[1];
+    out.push(pick(sec,out));}
   return out.filter(Boolean);
 }
 function buildPortsSf(edges,key){
@@ -3826,6 +3845,7 @@ function fitBoard(){
     BCEN=[sx/G.hexes.length,sy/G.hexes.length];
   }
   if(nb[0]!==BW||nb[1]!==BH||nb[2]!==BCX||nb[3]!==BCY){BW=nb[0];BH=nb[1];BCX=nb[2];BCY=nb[3];V.k=1;V.x=0;V.y=0;if(!focusLand())applyView();}
+  else{const pd=boardPad();if(pd.l.toFixed(0)+'|'+pd.r.toFixed(0)!==BPAD.key)applyView();} // a side button appeared or went
 }
 /* seafarers maps are mostly sea: start zoomed on the land. Pinch, drag or ⤢ shows the rest */
 function landView(){
@@ -4170,12 +4190,19 @@ function baRollOff(ids){ // R7.9/R7.10: roll the dice, re-roll ties, highest fir
   return order;
 }
 function baExpel(){
-  const ba=G.ba,res=[];
+  const ba=G.ba,res=[],nf=[];
   for(const hi of ba.coast){                                                   // R7.6
     const b=ba.b[hi];if(b<1)continue;
     const ks=baKn().filter(k=>k.e>=0&&G.edges[k.e].hx.some(h=>h.ix===hi)&&baKStr(k)>0);
     const str=ks.reduce((a,k)=>a+baKStr(k),0);
-    if(str<=b)continue;                                                         // R7.7 / C12
+    if(str<=b){                                                                 // R7.7 / C12
+      // say why knights next to barbarians did not fight, so nobody thinks it is a bug
+      const near=baKn().filter(k=>k.e>=0&&G.edges[k.e].hx.some(h=>h.ix===hi));
+      if(near.length){const off=G.ck?near.filter(k=>!k.a).length:0;
+        log(`משושה ${G.hexes[hi].n}: ${b} ${b===1?'ברבר':'ברברים'}, כוח האבירים ${str}. צריך יותר כוח מברברים`+(off?` (${off===1?'אביר אחד לא פעיל ולא נלחם':off+' אבירים לא פעילים ולא נלחמים'}; מפעילים אביר בתבואה)`:''));
+        if(off)nf.push(G.hexes[hi].n);}
+      continue;
+    }
     const inv=[...new Set(ks.map(k=>k.o))],pw={};ks.forEach(k=>{pw[k.o]=(pw[k.o]||0)+baKStr(k);});
     const got={},gold={};
     const give=(i,n)=>{got[i]=(got[i]||0)+n;G.players[i].pr=(G.players[i].pr||0)+n;};
@@ -4214,6 +4241,7 @@ function baExpel(){
     res.push({h:hi,n:h.n,got,gold,die,ori,hit,lost:lost.map(x=>x[0])});
   }
   if(res.length)ba.xv={k:baEvId(),t:Date.now(),r:res};
+  if(nf.length&&(!MP.on||MP.seat===G.turn)){note=`האבירים ליד ${nf.length===1?'משושה '+nf[0]:'משושים '+nf.join(', ')} לא פעילים ולכן לא גירשו. רק אביר פעיל נלחם (מפעילים בתבואה)`;clearTimeout(noteTimer);noteTimer=setTimeout(()=>{note='';render();},7000);}
 }
 
 /* ---- board targets & confirms for this scenario ---- */

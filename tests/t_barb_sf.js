@@ -34,7 +34,11 @@ for(let g=0;g<25;g++){
   const sizes={};G.hexes.forEach(h=>{if(h.t!=='sea'&&h.t!=='desert')sizes[h.isl]=(sizes[h.isl]||0)+1;});
   const big=Object.keys(sizes).sort((a,b)=>sizes[b]-sizes[a])[0];
   if(!cas.some(c=>sizes[c.isl]===sizes[big]))bad.push('no castle on the biggest island');
-  cas.forEach(c=>{const nb=hexNbs(c),ln=nb.filter(o=>o.t!=='sea'&&o.t!=='desert'&&o.isl===c.isl).length;if(ln<3)bad.push('castle with '+ln+' land neighbours');if(nb.length===6&&!nb.some(o=>o.t==='sea'))bad.push('castle away from the sea');});
+  // a castle stands by the sea with 3+ land neighbours whenever its island has such a spot free (S2)
+  const lnC=c=>hexNbs(c).filter(o=>o.t!=='sea'&&o.t!=='desert'&&o.isl===c.isl).length,seaC=c=>hexNbs(c).length<6||hexNbs(c).some(o=>o.t==='sea');
+  cas.forEach(c=>{const other=cas.filter(x=>x!==c),cand=G.hexes.filter(h=>h.isl===c.isl&&h.t!=='sea'&&h.t!=='desert'&&!other.includes(h)&&!other.some(o=>hexNbs(o).includes(h)));
+    const ideal=cand.some(h=>{const t=h.t;h.t='x';const r=lnC(h)>=3&&seaC(h);h.t=t;return r;});
+    if(ideal&&!(lnC(c)>=3&&seaC(c)))bad.push('castle with '+lnC(c)+' land neighbours while a better spot was free');if(lnC(c)<1)bad.push('castle with no land neighbour');});
   if(cas.length===2&&hexNbs(cas[0]).includes(cas[1]))bad.push('castles touch');
   const L=G.hexes.filter(land),cnt=k=>L.filter(h=>h.t===k).length,nn=k=>L.filter(h=>h.n===k).length;
   if(n===4&&(L.length!==22||cnt('forest')!==4||nn(11)!==1))bad.push('3-4 tiles/discs '+L.length+' '+cnt('forest')+' '+nn(11));
@@ -99,7 +103,8 @@ const op=baMoveOpts(kn);ok('S6 it never stops on a path with only sea around',!o
 // a chain: own ships across a strait to another island
 let chain=null;
 for(let i=0;i<G.edges.length&&!chain;i++){if(seaOnly(i)||G._ce.has(i))continue;
-  for(const a of G._ea[i]){if(!seaOnly(a))continue;for(const b of G._ea[a]){if(b===i||!seaOnly(b))continue;const c=G._ea[b].find(x=>!seaOnly(x)&&!G._ea[i].includes(x)&&x!==i&&!G._ce.has(x));if(c!=null){chain=[i,a,b,c];break;}}if(chain)break;}}
+  for(const a of G._ea[i]){if(!seaOnly(a))continue;for(const b of G._ea[a]){if(b===i||!seaOnly(b))continue;const isl=e=>new Set(G.edges[e].hx.filter(h=>h.t!=='sea').map(h=>h.isl)),si=isl(i);
+    const c=G._ea[b].find(x=>!seaOnly(x)&&!G._ea[i].includes(x)&&x!==i&&!G._ce.has(x)&&![...isl(x)].some(k=>si.has(k)));if(c!=null){chain=[i,a,b,c];break;}}if(chain)break;}}
 if(chain){G.edges.forEach(e=>{if(e.ship){e.ship=false;e.owner=-1;}});G.players.forEach(p=>{p.ships=[];});
   const k2={id:2,v:-1,e:chain[0],o:0,l:1,a:false,n:false,p:false};G.ck.kn=[k2];
   ok('S6 without ships the far shore is out of reach (3 paths)',!baReach(k2).has(chain[3])||baReach(k2).get(chain[3])>3);
@@ -167,10 +172,10 @@ fresh();
 /* ---- gold fields (5-6) ---- */
 T.start(6,OPT);G.phase='main';closeModal();
 {const g=G.hexes.findIndex(h=>h.t==='gold'&&G.ba.coast.includes(G.hexes.indexOf(h)));
- if(g>=0){const v=G.hexes[g].v.find(x=>G.verts[x].owner<0);G.verts[v].owner=0;G.players[0].settle.push(v);
+ if(g>=0&&G.hexes[g].v.some(x=>G.verts[x].owner<0&&!G.verts[x].hex.some(h=>h.ix!==g&&h.n===G.hexes[g].n))){const v=G.hexes[g].v.find(x=>G.verts[x].owner<0&&!G.verts[x].hex.some(h=>h.ix!==g&&h.n===G.hexes[g].n));G.verts[v].owner=0;G.players[0].settle.push(v);
   G.gq=[];produce(G.hexes[g].n);const had=G.gq.some(x=>x.pi===0);G.gq=[];
   G.ba.b[g]=3;produce(G.hexes[g].n);const had2=G.gq.some(x=>x.pi===0);G.gq=[];
-  ok('S13 a gold field gives a choice, and nothing once conquered',had&&!had2);}
+  ok('S13 a gold field gives a choice, and nothing once conquered',had&&!had2,had+' '+had2+' v'+v);}
  else ok('S13 gold field spot',true);}
 
 /* ---- online play ---- */
