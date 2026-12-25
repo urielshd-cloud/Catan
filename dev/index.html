@@ -368,6 +368,10 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 /* build sheet: buttons wrap instead of pushing "city" off the screen on phones */
 .buildrow{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))!important}
 .bopt{min-width:0;padding:8px 2px}
+.buildrow.many{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px}
+.buildrow.many .bopt{padding:6px 1px;font-size:13px}
+.buildrow.many .bopt .sheetrow .mini{width:16px;height:22px}
+.sheet.bsheet{max-height:80%}
 .bopt .sheetrow{flex-wrap:wrap;justify-content:center;gap:2px 6px;font-size:13px;line-height:1.1}
 .bopt .sheetrow .mini{width:20px;height:27px}
 /* sliders read min to max, left to right */
@@ -441,6 +445,7 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 @keyframes seadrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-120px,-60px,0)}}
 @keyframes seadrift2{from{transform:translate3d(0,0,0) scaleX(-1)}to{transform:translate3d(180px,-90px,0) scaleX(-1)}}
 /* the whole board (tiles, moving decoration, pieces) is one layer: dragging moves it, it is never redrawn for a drag */
+#bclip{position:absolute;inset:0;overflow:hidden;z-index:1}
 #board3{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform;z-index:1;touch-action:none}
 #board3>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fxlay{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;pointer-events:none}
@@ -576,6 +581,7 @@ body.noanim #barb .bship{transition:none}
 </style>
 <script>
 window.DEVBUILD=true;
+window.DEV_BUILD='3.6.3'; // test build number: goes up with every merge to the test build, shown on the orange tag
 /* גרסת בדיקה: ההגדרות במכשיר נשמרות בנפרד מהאתר הפתוח (קידומת dev:), כדי שבדיקות לא ישנו את המשחק הרגיל באותו דפדפן */
 (function(){
   try{
@@ -695,7 +701,7 @@ LIVEONLY-->
   <div class="players" id="players"></div>
     <div class="boardwrap" id="bw">
     <div class="seafx" aria-hidden="true"></div><div class="seafx b" aria-hidden="true"></div>
-    <div id="board3"><div id="fxsea" class="fxlay" aria-hidden="true"></div><svg id="svgbg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg><div id="fxbg" class="fxlay" aria-hidden="true"></div><svg id="svg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid meet"></svg><div id="fxfg" class="fxlay" aria-hidden="true"></div></div>
+    <div id="bclip"><div id="board3"><div id="fxsea" class="fxlay" aria-hidden="true"></div><svg id="svgbg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg><div id="fxbg" class="fxlay" aria-hidden="true"></div><svg id="svg" viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid meet"></svg><div id="fxfg" class="fxlay" aria-hidden="true"></div></div></div>
     <div class="dice" id="dice"></div>
     <div class="note" id="noteEl" hidden></div>
     <div id="selbar" class="selbar" hidden><span id="selhint"></span><button class="rb" id="selNo" aria-label="בטל">✕</button><button class="rb ok" id="selOk" aria-label="אשר">✓</button></div>
@@ -2593,28 +2599,44 @@ const V={k:1,x:0,y:0};let BW=524,BH=496,BCX=0,BCY=0;
    again at the new zoom only when the fingers lift. */
 const VLIVE={on:false,t:0,L:{k:0,W:0,H:0,key:''}};
 function vbOf(){const w=BW/V.k,h=BH/V.k;return [BCX-BW/2+V.x+(BW-w)/2,BCY-BH/2+V.y+(BH-h)/2,w,h];}
-/* the side buttons (log, voice, sound, chat...) and the C&K barbarian track stand over the board's edge: the whole board is
-   fitted in the space beside them, so at normal zoom no tile lies under a button (on any phone size and in every mode) */
-const BPAD={l:0,r:0,key:''};
+/* The board lives in #bclip, a box that leaves out the side buttons (log, voice, sound, bell, chat), the C&K barbarian
+   track and the action bar at the bottom. The board is fitted inside that box and clipped to it, so neither at normal zoom
+   nor zoomed in (Seafarers starts zoomed on the land) does a tile show under a button, on any phone size and in every mode */
+const BPAD={l:0,r:0,t:0,b:0,key:''};
+function barbFit(){ // the barbarian track shrinks to fit above the side buttons, so the two never overlap
+  const h=$('#barb'),bw=$('#bw'),fl=bw&&bw.querySelector('.floaters');if(!h||!fl)return;
+  h.style.transform='';const q=fl.getBoundingClientRect(),t=h.getBoundingClientRect();
+  if(!(q.height>0&&t.height>0))return;
+  const room=q.top-6-t.top;if(t.height>room){const k=Math.max(.45,room/t.height);h.style.transformOrigin='0 0';h.style.transform=`scale(${k.toFixed(3)})`;}
+}
+function floatersFit(){ // the side buttons always stand above the action bar, never behind it
+  const bw=$('#bw'),fl=bw&&bw.querySelector('.floaters'),sb=$('#selbar');if(!fl||!sb)return;
+  fl.style.bottom='';const was=sb.hidden;sb.hidden=false;const R=bw.getBoundingClientRect(),q=sb.getBoundingClientRect();sb.hidden=was;
+  if(!(q.height>0))return;const need=R.bottom-q.top+6,cur=parseFloat(getComputedStyle(fl).bottom)||0;if(need>cur)fl.style.bottom=need.toFixed(0)+'px';
+}
 function boardPad(){
-  const bw=$('#bw');let l=0,r=0;if(!bw)return {l,r};
-  const R=bw.getBoundingClientRect();if(!(R.width>0))return {l,r};
+  const bw=$('#bw');let l=0,r=0,t=0,b=0;if(!bw)return {l,r,t,b};
+  const R=bw.getBoundingClientRect();if(!(R.width>0))return {l,r,t,b};
+  floatersFit();barbFit();
   [bw.querySelector('.floaters'),$('#barb')].forEach(e=>{
     if(!e||e.hidden)return;const q=e.getBoundingClientRect();if(!(q.width>0&&q.height>0))return;
-    if(q.left+q.width/2<R.left+R.width/2)l=Math.max(l,q.right-R.left+6);else r=Math.max(r,R.right-q.left+6);
+    if(q.left+q.width/2<R.left+R.width/2)l=Math.max(l,q.right-R.left+4);else r=Math.max(r,R.right-q.left+4);
   });
-  const cap=R.width*0.3;return {l:Math.min(l,cap),r:Math.min(r,cap)};
+  // the action bar ("choose a spot", ✓ ✕) shows at the bottom for most moves: its room is kept all the time, so the board never jumps
+  const sb=$('#selbar');if(sb){const was=sb.hidden;sb.hidden=false;const q=sb.getBoundingClientRect();sb.hidden=was;if(q.height>0)b=Math.max(b,R.bottom-q.top+2);}
+  const cw=R.width*0.3,ch=R.height*0.25;return {l:Math.min(l,cw),r:Math.min(r,cw),t:Math.min(t,ch),b:Math.min(b,ch)};
 }
+function padKey(p){return [p.l,p.r,p.t,p.b].map(x=>x.toFixed(0)).join('|');}
 function applyView(live){
   V.x=Math.max(-BW/2*(1-1/V.k)-0,Math.min(BW/2*(1-1/V.k),V.x));
   V.y=Math.max(-BH/2*(1-1/V.k),Math.min(BH/2*(1-1/V.k),V.y));
   const bw=$('#bw'),B=$('#board3'),full=`${BCX-BW/2} ${BCY-BH/2} ${BW} ${BH}`;
   [$('#svg'),$('#svgbg')].forEach(e=>{if(e&&e.getAttribute('viewBox')!==full)e.setAttribute('viewBox',full);});
   if(!bw||!B)return;
-  if(live!==true){const pd=boardPad();BPAD.l=pd.l;BPAD.r=pd.r;BPAD.key=pd.l.toFixed(0)+'|'+pd.r.toFixed(0);}
-  const W=bw.clientWidth-BPAD.l-BPAD.r,H=bw.clientHeight;
+  if(live!==true){const pd=boardPad();Object.assign(BPAD,pd,{key:padKey(pd)});const c=$('#bclip');if(c){c.style.left=pd.l+'px';c.style.right=pd.r+'px';c.style.top=pd.t+'px';c.style.bottom=pd.b+'px';}}
+  const W=bw.clientWidth-BPAD.l-BPAD.r,H=bw.clientHeight-BPAD.t-BPAD.b;
   if(!(W>0&&H>0)){B.style.transform='';return;}
-  const f1=Math.min(W/BW,H/BH),gl=BPAD.l+W/2-W*V.k/2-V.x*f1*V.k,gt=H/2-H*V.k/2-V.y*f1*V.k,L=VLIVE.L,key=full;
+  const f1=Math.min(W/BW,H/BH),gl=W/2-W*V.k/2-V.x*f1*V.k,gt=H/2-H*V.k/2-V.y*f1*V.k,L=VLIVE.L,key=full;
   // the layer is drawn at most at twice the screen's size (a bigger picture made zooming out slow); past that it is enlarged
   const kL=Math.min(V.k,2);
   if(live===true&&L.k){B.style.transform=`translate(${gl.toFixed(2)}px,${gt.toFixed(2)}px) scale(${(V.k/L.k).toFixed(4)})`;VLIVE.on=Math.abs(kL-L.k)>1e-6;return;}
@@ -2631,7 +2653,7 @@ function viewCommit(){applyView();}
 try{new ResizeObserver(()=>{if(G)applyView();}).observe($('#bw'));}catch(e){}
 const ptrs=new Map();let moved=0,lastD=0,lastC=null;
 const svgEl=$('#svg');
-const unitsPerPx=()=>{const r=($('#bw')||svgEl).getBoundingClientRect();return Math.max((BW/V.k)/Math.max(1,r.width-BPAD.l-BPAD.r),(BH/V.k)/r.height);};
+const unitsPerPx=()=>{const r=($('#bw')||svgEl).getBoundingClientRect();return Math.max((BW/V.k)/Math.max(1,r.width-BPAD.l-BPAD.r),(BH/V.k)/Math.max(1,r.height-BPAD.t-BPAD.b));};
 svgEl.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=0;lastD=0;lastC=null;});
 svgEl.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId))return;
@@ -2700,8 +2722,10 @@ function toggleBuild(){
   if(G.ba&&G.ba.pend)return;
   const p=G.players[G.turn];
   const row=(k,label,c,ok)=>`<button class="bopt" data-b="${k}" ${ok?'':'disabled'}>${label}<span class="sheetrow">${Object.keys(c).map(r=>miniHTML(r)+'×'+c[r]).join(' ')}</span></button>`;
-  s.className='sheet';
-  s.innerHTML=`<h3>בנייה</h3><div class="buildrow">${row('road',I.road+' כביש',COST.road,afford(p,COST.road)&&p.roads.length<15)}${row('settle',I.house+' יישוב',COST.settle,afford(p,COST.settle)&&nSet(p)<5)}${row('city',I.city+' עיר',COST.city,afford(p,COST.city)&&nCity(p)<4)}${G.sf?row('ship','⛵ ספינה',COST.ship,afford(p,COST.ship)&&(p.ships||[]).length<15)+row('shipfrom','הזז ספינה',{},sfMovable(G.turn)):''}${G.ck?row('wall','חומה',{hills:2},afford(p,{hills:2})&&G.ck.walls.filter(v=>G.verts[v].owner===G.turn).length<3)+row('recruit','גייס אביר',{pasture:1,mountains:1},afford(p,{pasture:1,mountains:1})):''}</div>`;
+  s.className='sheet bsheet';
+  // up to 8 choices (Seafarers + C&K): 4 to a row, so all of them show without scrolling (the last row used to hide under the hand)
+  const many=3+(G.sf?2:0)+(G.ck?2:0)>6;
+  s.innerHTML=`<h3>בנייה</h3><div class="buildrow${many?' many':''}">${row('road',I.road+' כביש',COST.road,afford(p,COST.road)&&p.roads.length<15)}${row('settle',I.house+' יישוב',COST.settle,afford(p,COST.settle)&&nSet(p)<5)}${row('city',I.city+' עיר',COST.city,afford(p,COST.city)&&nCity(p)<4)}${G.sf?row('ship','⛵ ספינה',COST.ship,afford(p,COST.ship)&&(p.ships||[]).length<15)+row('shipfrom','הזז ספינה',{},sfMovable(G.turn)):''}${G.ck?row('wall','חומה',{hills:2},afford(p,{hills:2})&&G.ck.walls.filter(v=>G.verts[v].owner===G.turn).length<3)+row('recruit','גייס אביר',{pasture:1,mountains:1},afford(p,{pasture:1,mountains:1})):''}</div>`;
   s.hidden=false;
 }
 $('#sheet').addEventListener('click',e=>{
@@ -3845,7 +3869,7 @@ function fitBoard(){
     BCEN=[sx/G.hexes.length,sy/G.hexes.length];
   }
   if(nb[0]!==BW||nb[1]!==BH||nb[2]!==BCX||nb[3]!==BCY){BW=nb[0];BH=nb[1];BCX=nb[2];BCY=nb[3];V.k=1;V.x=0;V.y=0;if(!focusLand())applyView();}
-  else{const pd=boardPad();if(pd.l.toFixed(0)+'|'+pd.r.toFixed(0)!==BPAD.key)applyView();} // a side button appeared or went
+  else{const pd=boardPad();if(padKey(pd)!==BPAD.key)applyView();} // a side button appeared or went
 }
 /* seafarers maps are mostly sea: start zoomed on the land. Pinch, drag or ⤢ shows the rest */
 function landView(){
@@ -5685,7 +5709,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
     const s=e.target.closest('#devPanel select[data-dv="seat"]');if(!s)return;
     D.follow=false;MP.seat=+s.value;sel=null;closeModal();render();drawPanel();
   });
-  const addBadge=()=>{if(document.getElementById('devBadge'))return;const b=document.createElement('button');b.id='devBadge';b.textContent='🛠 בדיקה '+APP_VERSION;b.setAttribute('aria-label','כלי מפתח');document.body.appendChild(b);};
+  const addBadge=()=>{if(document.getElementById('devBadge'))return;const b=document.createElement('button');b.id='devBadge';b.textContent='🛠 בדיקה '+(window.DEV_BUILD||APP_VERSION);b.setAttribute('aria-label','כלי מפתח');document.body.appendChild(b);};
   if(document.body)addBadge();else document.addEventListener('DOMContentLoaded',addBadge);
 })();
 </script>
@@ -5693,19 +5717,22 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* test build only: when the app comes back to the screen and a newer test build is on the site, offer to reload it,
    so a tab left open never tests old code */
 (function(){
-  let base=null,shown=false;
+  let shown=false;
   if(typeof fetch!=='function')return;
+  // compares the build number on the site with the one running here (a page kept from the phone's cache now shows the button too)
   const get=()=>fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
-  get().then(t=>{base=t;});
-  document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState!=='visible'||!base||shown)return;
+  const num=t=>((t||'').match(/window\.DEV_BUILD='([^']+)'/)||[])[1];
+  const check=()=>{
+    if(shown)return;
     get().then(t=>{
-      if(!t||t===base||shown)return;shown=true;
+      const n=num(t);if(!n||n===window.DEV_BUILD||shown)return;shown=true;
       const d=document.createElement('button');d.id='devUpd';d.textContent='יש גרסת בדיקה חדשה · לחץ לרענון';
       d.style.cssText='position:fixed;z-index:9600;left:50%;top:calc(env(safe-area-inset-top,0px) + 30px);transform:translateX(-50%);border:0;border-radius:12px;background:#f08a24;color:#1b1b1b;font:800 15px Heebo,Arial,sans-serif;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.4)';
       d.onclick=()=>location.reload();document.body.appendChild(d);
     });
-  });
+  };
+  setTimeout(check,1500);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
 })();
 </script>
 <!--DEV:END-->
