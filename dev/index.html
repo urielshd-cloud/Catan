@@ -2360,7 +2360,7 @@ function drawSel(){
   else if(G.phase==='ask'&&G.mode==='kdisp')hint=mine()?'האביר שלך נדחף: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
   else if(G.phase==='ask'&&G.mode==='ktr')hint=mine()?'בגידה: בחר אביר שלך שיוסר מהלוח':`${G.players[actor()].name} בוחר אביר להסרה`;
   else if(G.phase==='ask'&&G.mode==='bdisp')hint=mine()?'האביר שלך נדחק: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
-  else if(G.phase==='bend')hint=G.mode==='bmv'?'בחר לאן להזיז את האביר (צלע מסומנת)':(baMustMove(G.turn).length?'סוף תור: אביר על צלע של הטירה חייב לזוז. לחץ עליו':'סוף תור: לחץ על אביר שלך כדי להזיז אותו, או גרש ברברים');
+  else if(G.phase==='bend')hint=G.mode==='bmv'?'בחר לאן להזיז את האביר (צלע מסומנת)':(baMustMove(G.turn).length?'סוף תור: אביר על צלע של הטירה חייב לזוז. לחץ עליו':(G.duo&&baKn().some(k=>isNeu(k.o))?'סוף תור: הזז אבירים שלך ואז את האביר הניטרלי (אם תרצה), או גרש ברברים':'סוף תור: לחץ על אביר שלך כדי להזיז אותו, או גרש ברברים'));
   else if(G.mode==='bcap')hint='לכידה: בחר משושה חוף עם ברבר';
   else if(G.mode==='bint')hint='תככים: בחר משושה עם ברבר';
   else if(G.mode==='bkh')hint='אבירות: בחר צלע פנויה של הטירה';
