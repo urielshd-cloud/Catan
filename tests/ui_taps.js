@@ -6,7 +6,7 @@
 //   - a button that was on screen before the tap is not visible in some animation frame (checked every frame),
 //   - a redraw with nothing changed touches the side buttons, action buttons, bank strip, player panels or hand,
 //   - the zoomed combined map needs more graphics layers than a phone can hold (a frame of missing buttons on phones).
-// Usage:  node tests/ui_taps.js [dev/index.html] [--quick]
+// Usage:  node tests/ui_taps.js [dev/index.html] [--quick]   (--quick: every update; full run: big releases)
 // Exit code 0 = pass. On failure, screenshots go to tests/out/.
 'use strict';
 const path=require('path'),fs=require('fs');
@@ -122,6 +122,27 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
     ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
     await p.close();
   }
+  // screens before the game: home, room setup, lobby and its colour picker (quick and full)
+  {const tag=`${WIDTHS[0][0]}px screens`;console.log(tag);
+   const p=await b.newPage();await p.setRequestInterception(true);p.on('request',r=>{r.url().startsWith('file:')?r.continue():r.abort();});
+   const errs=[];p.on('pageerror',e=>errs.push(e.message));
+   await p.setViewport({width:WIDTHS[0][0],height:WIDTHS[0][1],deviceScaleFactor:3,isMobile:true,hasTouch:true});
+   await p.goto('file://'+FILE,{waitUntil:'load'});await wait(1100); // the "what's new" window opens 0.7 s after load: let it, then close it
+   const vis=s=>p.evaluate(q=>{const e=document.querySelector(q);return !!e&&e.isConnected&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().width>0;},s);
+   await p.evaluate(()=>{const g=document.getElementById('devGate');if(g)g.remove();try{closeModal();}catch(e){}window.__vis=e=>e.isConnected&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().width>0;show('home');});await wait(300);
+   ok(`${tag} home screen shows`,await vis('#home h1'));
+   await p.evaluate(()=>show('room'));await wait(200);ok(`${tag} room setup shows`,await vis('#createRoom'));
+   await p.evaluate(()=>{S.players=[{name:'A'},{name:'B'},{name:'C'}];S.mp=false;show('lobby');});await wait(200);
+   ok(`${tag} lobby shows the players`,await vis('#lobbyBody [data-lcol="1"]'));
+   await tapSel(p,'#lobbyBody [data-lcol="1"]');await wait(300);
+   ok(`${tag} tap on a colour opens the colour picker`,await vis('#colpick [data-cp="4"]'));
+   await tapSel(p,'#colpick [data-cp="4"]');await wait(300);
+   ok(`${tag} one tap picks the colour and closes the picker`,await p.evaluate(()=>!document.getElementById('colpick')&&S.players[1].c===4));
+   await tapSel(p,'#startGame');await wait(400);
+   ok(`${tag} start game opens the board`,await p.evaluate(()=>!!G&&!document.getElementById('game').hidden&&G.players[1].color===COLORS[4]));
+   ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+   if(fails.some(f=>f.startsWith(tag))){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,'screens.png')});}
+   await p.close();}
   // 3.7: harbor round (tap a coast edge, then the harbor bubble) and knight activation (tap, then the bubble)
   for(const [w,h] of WIDTHS.slice(0,QUICK?1:2)){
     const tag=`${w}px v3.7`;console.log(tag);
