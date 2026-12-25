@@ -3,7 +3,7 @@
 (async()=>{const out=[];let pass=true;try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra!==undefined&&extra!==''?' ('+extra+')':''));if(!c)pass=false;};
 const DQ=[];const realND=nextDice;nextDice=()=>DQ.length?DQ.shift():realND();
 const start=(o)=>{T.start(2,Object.assign({duo:true},o||{}));closeModal();};
-const setup=()=>{let g=0;while(G.phase==='setup'&&g++<400){const t=targets();const k=G.stage==='settle'?'v':'e';const s=[...(t[k]||[])];if(!s.length)break;sel={kind:k,id:s[0]};confirmMove();if(G.phase==='gold'){let q=0;while(G.phase==='gold'&&q++<8){if(!M)askGold();autoGold();}}}closeModal();};
+const setup=()=>{let g=0;while(G.phase==='harbor'&&g++<60){const s=[...targets().e];if(!s.length)break;sel={kind:'e',id:s[0]};confirmMove();}g=0;while(G.phase==='setup'&&g++<400){const t=targets();const k=G.stage==='settle'?'v':'e';const s=[...(t[k]||[])];if(!s.length)break;sel={kind:k,id:s[0]};confirmMove();if(G.phase==='gold'){let q=0;while(G.phase==='gold'&&q++<8){if(!M)askGold();autoGold();}}}closeModal();};
 const toMain=()=>{G.phase='main';G.turn=0;G.duo.rn=2;G.askq=[];G.mode=null;sel=null;};
 const place=(k,id,nn)=>{sel={kind:k,id,nn};confirmMove();};
 const any=s=>[...s][0];
@@ -175,6 +175,7 @@ MH.duoAct({a:'ft'});ok('D8 C&K resources only: commodities set aside',G.players[
 ok('D8 C&K resources only: only resources are given back',G.duo.ftg.pool.join()===RK.join());duoFtAuto();
 // knights off the board for tokens
 start({ck:true,win:13});setup();toMain();const tkm=G.duo.tk[0];{const v=any(recruitTargets(0));G.ck.kn.push({v,o:0,l:3,a:false,n:false,p:false});}
+G.duo.sup=Math.max(G.duo.sup,3); // setup may have used up the supply on some boards (the test then saw only 2 tokens)
 MH.duoAct({a:'krm'});ok('D7 C&K: pick one of your knights to take off',G.mode==='dkrm'&&targets().v.size===1);
 place('v',any(targets().v));ok('D7 C&K: a mighty knight gives 3 tokens',G.duo.tk[0]===tkm+3&&!G.ck.kn.some(k=>k.o===0));
 // alchemy only before the first roll

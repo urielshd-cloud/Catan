@@ -8,6 +8,8 @@ trade, city improvements), the build window, the board and the test-settings pan
 - a button or panel of the screen is removed or swapped for a new copy during a tap (MutationObserver),
 - a button that was on screen before the tap is not visible in any animation frame after it,
 - a redraw with nothing changed touches the top bar, player panels, side buttons, action buttons or hand,
+- (3.7) the harbor round on the random New World map or the knight activation bubble doesn't work by two taps, or the
+  red "discarding" label makes a redraw touch the buttons,
 - the zoomed combined map needs more than 75 graphics layers or more than 10.5 screens of layer area
   (too much for a phone's graphics memory; phones then drop layers for a frame and buttons blink).
 
