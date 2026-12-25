@@ -54,10 +54,10 @@ const B3=$('#board3'),w0=B3.style.width;
 pe('pointerdown',1,100,200);pe('pointerdown',2,300,200);pe('pointermove',2,330,200);pe('pointermove',2,360,200);
 ok('pinch: the whole board moves as one picture, nothing is laid out again',B3.style.transform.includes('scale')&&B3.style.width===w0&&svgE.getAttribute('viewBox')===vb0&&vb0===`${BCX-BW/2} ${BCY-BH/2} ${BW} ${BH}`&&$('#svgbg').getAttribute('viewBox')===vb0,B3.style.transform+' | '+w0+' / '+B3.style.width);
 pe('pointerup',2,360,200);pe('pointerup',1,100,200);
-ok('fingers lift: board laid out once at the new zoom (at most twice the screen)',V.k>1&&Math.abs(parseFloat(B3.style.width)-400*Math.min(V.k,2))<.01&&svgE.getAttribute('viewBox')===vb0,V.k+' '+B3.style.width+' '+B3.style.transform);
+ok('fingers lift: board laid out once at the new zoom (at most 1.5x the screen)',V.k>1&&Math.abs(parseFloat(B3.style.width)-400*Math.min(V.k,1.5))<.01&&svgE.getAttribute('viewBox')===vb0,V.k+' '+B3.style.width+' '+B3.style.transform);
 V.k=1;V.x=0;V.y=0;applyView();pe('pointerdown',1,100,200);pe('pointermove',1,160,240);pe('pointermove',1,200,260);
 ok('drag at normal zoom never relays out the board',B3.style.width==='400px');pe('pointerup',1,200,260);
-V.k=4;applyView();ok('deep zoom keeps the layer at twice the screen and enlarges it',B3.style.width==='800px'&&/scale\(2(\.0+)?\)/.test(B3.style.transform),B3.style.width+' '+B3.style.transform);
+V.k=4;applyView();ok('deep zoom keeps the layer at 1.5x the screen and enlarges it',B3.style.width==='600px'&&/scale\(2\.666/.test(B3.style.transform),B3.style.width+' '+B3.style.transform);
 V.k=1;V.x=0;V.y=0;applyView();
 // development cards each have their own picture
 G.players[0].dev=[{t:'knight',no:0},{t:'mono',no:0},{t:'vp',no:0}];render();

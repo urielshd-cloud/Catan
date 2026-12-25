@@ -77,7 +77,8 @@ NO.forEach(f=>{keep[f]=window[f];window[f]=()=>{};});const fx0={...FX};Object.ke
 try{
   [3,4,5,6].forEach(n=>{game(n,true);game(n,true);game(n,true);});
   ok('random games run with no error and every invariant holds',!errs.length,errs.slice(0,6).join(' || '));
-  ok('the games really played the scenario',victories>=2&&conquests>=3&&moves>20&&ships>10,`games ${games}, steps ${steps}, wins ${wins}, victories ${victories}, conquests ${conquests}, knight moves ${moves}, ships ${ships}, ship moves ${shipMoves}, knights reaching other islands ${away}`);
+  // knights beating barbarians is rare in random play (0 in about half the runs), so it is shown here but checked by the fixed tests in t_barb_sf.js and t_fix36.js
+  ok('the games really played the scenario',conquests>=3&&moves>20&&ships>10,`games ${games}, steps ${steps}, wins ${wins}, victories ${victories}, conquests ${conquests}, knight moves ${moves}, ships ${ships}, ship moves ${shipMoves}, knights reaching other islands ${away}`);
 }catch(e){out.push('ERR '+e.stack);pass=false;}
 NO.forEach(f=>{window[f]=keep[f];});Object.assign(FX,fx0);
 return out.join(' | ')+' | PASS='+pass;})()
