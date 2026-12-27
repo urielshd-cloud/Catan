@@ -22,24 +22,24 @@ ok(n+'p R1.3 six knights for every colour',G.players.every((p,i)=>baKLeft(i)===6
 });
 fresh(6);G.ba.b=G.hexes.map(()=>0);G.ba.sup=48;window.baRoll=Q([5,9,3]);baAttack();
 ok('R5.3b a 5 and a 9 land on both hexes: 5 barbarians',coastN(5).every(i=>G.ba.b[i]===1)&&coastN(9).every(i=>G.ba.b[i]===1)&&G.ba.b.reduce((a,b)=>a+b,0)===5);
-// paired turn: player 1 and player 2 each move knights and expel
+// 3.9: the old special building phase with a bell replaces the paired turn. The knight phase stays with the turn's owner
 fresh(5);G.ba.b=G.hexes.map(()=>0);G.ba.kn=[];
 const ce=[...G._ce];G.ba.kn=[{id:1,e:ce[0],o:0},{id:2,e:ce[3],o:3}];
-endTurn();
+bellToggle(3);endTurn();
 ok('R9.1 player 1 ends with the knight phase',G.phase==='bend'&&G.turn===0);
 baPickKnight(1);let t=[...targets().e];sel={kind:'e',id:t[0]};confirmMove();baFinishEnd();
-ok('R9.1 then player 2 (third to the left) gets an action phase',G.phase==='main'&&G.turn===3&&G.sub);
-openTradePanel();ok('R4.6 player 2 trades with the bank only',TR.mode==='bank'&&document.querySelector('[data-tm="players"]').disabled);
-G.players[3].gc=4;T.clr(3);trGive('gc');trWantAdd('forest');trSend();
-ok('R4.6 player 2 may buy with coins',G.players[3].gc===2&&G.players[3].res.forest===1);
-closeTradePanel();endTurn();
-ok('R9.1 player 2 also has the knight phase (castle knight must move)',G.phase==='bend'&&G.turn===3&&baMustMove(3).length===1);
-baPickKnight(2);t=[...targets().e];sel={kind:'e',id:t[0]};confirmMove();baFinishEnd();
-ok('R9.1 next round starts with the next player 1',G.phase==='roll'&&G.turn===1&&!G.sub);
-// player 2 can win during their part
+ok('3.9 then seat 3 (bell rung) gets a build phase',G.phase==='main'&&G.turn===3&&G.sub);
+openTradePanel();ok('3.9 no trade in a build phase, also not with coins',!TR.open);
+endTurn();
+ok('3.9 a build phase has no knight phase, the next round starts with the next player',G.phase==='roll'&&G.turn===1&&!G.sub);
+// a win reached in a build phase counts when that player's own turn starts
 fresh(5);G.turn=3;G.sub=true;G.root=0;G.players[3].pr=0;G.verts.forEach(v=>{v.owner=-1;v.city=false;});G.players.forEach(p=>{p.settle=[];});
 G.verts.filter(v=>v.hex.length===3).slice(0,6).forEach(v=>{const i=G.verts.indexOf(v);v.owner=3;v.city=true;G.players[3].settle.push(i);});
-render();ok('R9.2 player 2 wins on reaching the target',G.phase==='over'&&G.winner===3);
+render();ok('3.9 no win during a build phase',G.phase==='main'&&G.winner===-1);
+const fin=()=>{if(G.phase!=='main')G.phase='main';endTurn();if(G.phase==='bend')baFinishEnd();};
+endTurn();fin();fin();
+ok('3.9 the win counts at the start of that player\'s turn',G.phase==='over'&&G.winner===3,G.phase+' '+G.turn);
+closeModal();
 // render of a 6-player board with everything on it
 fresh(6);G.ba.b[G.ba.coast[3]]=3;G.ba.kn=[{id:1,e:[...G._ce][0],o:5}];render();
 ok('6 players render with no error',document.querySelectorAll('#svg circle').length>10);
