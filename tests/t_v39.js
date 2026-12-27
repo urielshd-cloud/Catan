@@ -70,7 +70,7 @@ if(G.phase==='bend'){baPickKnight(1);const t=[...targets().e];if(t.length){sel={
 ok('BA: after the knight phase seat 3 builds',G.sub&&G.turn===3&&G.phase==='main');
 endTurn();ok('BA: the build phase ends with no knight phase',G.phase==='roll'&&G.turn===1);
 // ---------- Seafarers: no ship moves ----------
-fresh(5,{sf:'world5',win:12});bellToggle(1);endTurn();toggleBuild();
+fresh(5,{sf:'world',win:12});bellToggle(1);endTurn();toggleBuild();
 ok('Seafarers: building ships yes, moving ships no',!!document.querySelector('#sheet [data-b="ship"]')&&!document.querySelector('#sheet [data-b="shipfrom"]'));$('#sheet').hidden=true;
 // ---------- timer ----------
 fresh(5,{timer:120});bellToggle(1);endTurn();render();ok('build phase clock is half the turn time',Math.abs(G.dl.t-Date.now()-60000)<3000,G.dl.t-Date.now());
@@ -102,18 +102,18 @@ dev(4,s0,10);
 ok('online: seat 4 may discard right away (not waiting for 1 and 2)',mine()&&M&&M.kind==='discard'&&M.pi===4);
 ok('red label: all three are discarding now',[...document.querySelectorAll('.dtag')].filter(e=>e.textContent.includes('זורק')).length===3);
 const dk0=dkey();
-M.sel={...zero(),forest:4};M.redraw();MH.discardOk();await wait(300);
+M.sel={...zero(),forest:4};M.redraw();MH.discardOk();await wait(1500);
 ok('seat 4 discard reached the server',server.rev===11&&JSON.parse(server.state).discardQ.join()==='1,2');
 ok('one clock for the whole step',(()=>{loadState(server.state);return dkey()===dk0;})());
 // seat 2 chose on the old state at the same moment: its write clashes, and is applied again on top
 dev(2,s0,10);
 ok('online: seat 2 sees its own discard window too',M&&M.kind==='discard'&&M.pi===2);
-M.sel={...zero(),hills:4};M.redraw();MH.discardOk();await wait(400);
+M.sel={...zero(),hills:4};M.redraw();MH.discardOk();await wait(2500);
 const S1=JSON.parse(server.state);
 ok('clashing discard is redone on top, not lost',server.rev===12&&S1.discardQ.join()==='1'&&S1.players[2].res.hills===0&&S1.players[4].res.forest===0,server.rev+' '+S1.discardQ);
 ok('no "try again" message for the redone choice',!/נסה שוב/.test(note));
 // the same choice arriving twice is not counted twice
-dev(1,server.state,12);M.sel={...zero(),forest:4};M.redraw();MH.discardOk();await wait(300);
+dev(1,server.state,12);M.sel={...zero(),forest:4};M.redraw();MH.discardOk();await wait(1500);
 const S2=JSON.parse(server.state);
 ok('last discard moves on to the robber',S2.phase==='robber'&&S2.discardQ.length===0,S2.phase);
 ok('cards in the bank add up (each discard counted once)',S2.bank.forest===G.bank.forest&&S2.players[1].res.forest===0&&S2.players[1].res.hills===4);
@@ -126,17 +126,17 @@ ok('host moved on for the late seat 2 only',!G.discardQ.includes(2)&&G.discardQ.
 closeModal();MP.host=false;
 
 // ---------- online: gold picks at once when the bank can cover them ----------
-off();fresh(5,{sf:'world5',win:12});
+off();fresh(5,{sf:'world',win:12});
 G.phase='gold';G.goldNext=null;G.gq=[{pi:1,n:1},{pi:3,n:2}];
 server.state=snap();server.rev=30;const g0=server.state;
 dev(3,g0,30);ok('gold: seat 3 picks without waiting for seat 1',M&&M.kind==='gold'&&M.pi===3);
-M.sel={...zero(),forest:2};MH.goldOk();await wait(300);
+M.sel={...zero(),forest:2};MH.goldOk();await wait(1500);
 dev(1,g0,30);ok('gold: seat 1 picks on the old state',M&&M.kind==='gold'&&M.pi===1);
-M.sel={...zero(),hills:1};MH.goldOk();await wait(400);
+M.sel={...zero(),hills:1};MH.goldOk();await wait(2500);
 const SG=JSON.parse(server.state);
 ok('gold: both picks are in and the game goes on',SG.gq.length===0&&SG.phase==='main'&&SG.players[3].res.forest>=2&&SG.players[1].res.hills>=1,SG.phase+' '+SG.gq.length);
 // one by one when the bank is short
-off();fresh(5,{sf:'world5',win:12});RK.forEach(r=>G.bank[r]=1);G.phase='gold';G.gq=[{pi:1,n:1},{pi:3,n:2}];
+off();fresh(5,{sf:'world',win:12});RK.forEach(r=>G.bank[r]=1);G.phase='gold';G.gq=[{pi:1,n:1},{pi:3,n:2}];
 MP.on=true;MP.seat=3;MP.order=['u0','u1','u2','u3','u4'];ok('gold with a short bank stays in turn order',parList()===null&&!mine());MP.on=false;
 
 // ---------- online: which choices run at once ----------

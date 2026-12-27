@@ -165,6 +165,23 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
     ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
     await p.close();
   }
+  // 3.9: build-phase bell on the player boxes (5-6 players), and the build phase itself
+  for(const [w,h] of WIDTHS.slice(0,QUICK?1:2)){
+    const tag=`${w}px v3.9`;console.log(tag);
+    const {p,errs}=await setup(b,w,h,'base');
+    await p.evaluate(()=>{T.start(5,{pass:false});closeModal();G.phase='main';G.turn=0;G.root=0;G.sub=false;render();});await wait(400);
+    ok(`${tag} every other player has a bell, the player whose turn it is has none`,await p.evaluate(()=>document.querySelectorAll('#players .bell').length===4&&!document.querySelector('#players .pc[data-pi="0"] .bell')));
+    await step(p,tag,'tap the bell of player 3',()=>tapSel(p,'#players [data-bell="2"]'));
+    ok(`${tag} the bell is on after one tap`,await p.evaluate(()=>bellOn(2)&&!!document.querySelector('#players [data-bell="2"].on')));
+    ok(`${tag} tapping the bell opens no player info`,await p.evaluate(()=>!M));
+    await p.evaluate(()=>{endTurn();});await wait(400);
+    ok(`${tag} end of turn: player 3 gets the build phase`,await p.evaluate(()=>G.sub&&G.turn===2&&G.phase==='main'));
+    ok(`${tag} trade button is off in the build phase`,await p.evaluate(()=>!!document.querySelector('#acts [data-act="trade"][disabled]')));
+    await step(p,tag,'open the build window in the build phase',()=>tapSel(p,'#acts [data-act="build"]'),true);
+    ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+    if(fails.some(f=>f.startsWith(tag))){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,'v39.png')});}
+    await p.close();
+  }
   // graphics layers: combined map zoomed in on a phone
   {const {p}=await setup(b,396,858,'combined');
    const c=await p.target().createCDPSession();await c.send('LayerTree.enable');let L=null;c.on('LayerTree.layerTreeDidChange',e=>{if(e.layers)L=e.layers;});
