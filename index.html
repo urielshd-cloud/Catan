@@ -349,6 +349,10 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .pc.active{box-shadow:0 0 0 2.5px #fff,0 4px 12px rgba(0,0,0,.45)!important}
 .tag{background:linear-gradient(180deg,#3aa0ff,#1e7be0)!important;font-weight:800;text-shadow:0 1px 1px rgba(0,0,0,.3)}
 .tag.dtag{background:linear-gradient(180deg,#ff6b5a,#d7263d)!important}.tag.dtag.two{top:calc(100% + 20px);border-radius:8px}
+/* 3.9 build-phase bell: grey when off, gold when rung. Static, no animation (panels must not repaint on their own) */
+.pc .bell{position:absolute;top:-9px;left:-7px;z-index:3;width:28px;height:28px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:#2c3e55;color:#9fb3c8;border:2px solid #5d7590;box-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer;touch-action:manipulation}
+.pc .bell.on{background:radial-gradient(circle at 40% 35%,#ffe680,#e0a400);color:#5a3a00;border-color:#fff3b0;box-shadow:0 0 0 3px rgba(255,210,74,.45),0 1px 3px rgba(0,0,0,.45)}
+.pc .bell:disabled{cursor:default;opacity:1}
 .abtn,.fl{background:linear-gradient(180deg,#d6f0fd,#a9daf4)!important;border:2.5px solid #fff!important;box-shadow:0 3px 0 #5c9cc9,0 5px 8px rgba(0,0,0,.3)!important;color:#174a80!important}
 .abtn.go{background:linear-gradient(180deg,#7ee07a,#3fb83c)!important;box-shadow:0 3px 0 #2a8a28,0 5px 8px rgba(0,0,0,.3)!important;color:#fff!important}
 .abtn:active,.fl:active{transform:translateY(2px);box-shadow:0 1px 0 #5c9cc9!important}
@@ -698,7 +702,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,duo:true,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.8';
+const APP_VERSION='3.9';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -858,7 +862,7 @@ function newGame(){
     G.players.forEach(p=>{p.ships=[];p.isl=[];p.ib=0;});
     G.log=['יורדי ים: '+SF[skey].name+'. מניחים יישוב וכביש (או ספינה) על אי הבית'];
   }
-  G.big=big&&!SFX;G.pair=big;G.root=0;G.sub=false;
+  G.big=big&&!SFX;G.sbp=big;G.root=0;G.sub=false;G.bell=[];G.bst=[];
   if(BA){G.deck=[];baInit(big);G.log.push(SFX?'התקפת הברברים על עולם חדש: הטירה על האי הגדול, ההנחה השנייה היא עיר':'סוחרים וברברים: התקפת הברברים. ההנחה השנייה היא עיר');}
   if(G.players.some(p=>p.neu))duoInit();
   if(HBP)hbInit(skey);
@@ -931,7 +935,7 @@ function targets(){
   const t={v:new Set(),e:new Set(),h:new Set()};
   if(G.phase==='over')return t;
   const pi=cur(), p=G.players[pi];
-  if(G.phase==='ask'){const a=G.askq[0];if(G.ba&&a&&baAskTargets(t,a))return t;if(a&&(a.k==='kdisp'||a.k==='pill'||a.k==='metro'))a.opts.forEach(v=>t.v.add(v));if(a&&a.k==='ktr')G.ck.kn.forEach(k=>{if(k.o===a.pi)t.v.add(k.v);});return t;}
+  if(G.phase==='ask'){const a=askCur();if(G.ba&&a&&baAskTargets(t,a))return t;if(a&&(a.k==='kdisp'||a.k==='pill'||a.k==='metro'))a.opts.forEach(v=>t.v.add(v));if(a&&a.k==='ktr')G.ck.kn.forEach(k=>{if(k.o===a.pi)t.v.add(k.v);});return t;}
   if(G.phase==='harbor'){hbLegal().forEach(i=>t.e.add(i));return t;}
   if(G.phase==='setup'){
     if(G.stage==='settle')G.verts.forEach((v,i)=>{if(legalSettleDist(i)&&sfHome(i))t.v.add(i);});
@@ -1012,7 +1016,7 @@ function updateAwards(){
   }
 }
 function checkWin(){
-  if(G.phase==='setup'||G.phase==='over')return false;
+  if(G.phase==='setup'||G.phase==='over'||G.sub)return false;   // no win in a build phase: it counts when that player's turn starts
   const pi=G.turn;
   if(vp(pi,true)<WIN_VP)return false;
   G.phase='over';G.winner=pi;G.mode=null;sel=null;
@@ -1066,7 +1070,7 @@ function confirmMove(){
   if(!ok){sel=null;render();return;}
   if(G.phase==='setup')return confirmSetup();
   if(G.phase==='harbor')return hbConfirm();
-  if(G.phase==='ask'){askBoard(sel.id);return;}
+  if(G.phase==='ask'){const v=sel.id;parDo(()=>askBoard(v));return;}
   if(G.duo&&G.mode==='nb'){duoConfirm();return;}
   if(G.duo&&['drob','dbar','dkrm'].includes(G.mode)){duoModeConfirm();return;}
   if(G.ba&&baConfirm())return;
@@ -1144,6 +1148,7 @@ function confirmMove(){
 
 function startBuild(kind){
   if(G.phase!=='main'||(G.ba&&G.ba.pend)||duoBusy())return;
+  if(G.sub&&kind==='shipfrom'){setNote(SBNO);return;}
   G.mode=kind;sel=null;
   if(!hasTargets()){G.mode=null;setNote('אין מקום חוקי לבנייה הזאת');return;}
   render();
@@ -1213,10 +1218,14 @@ function rollRest(s){
   render();
 }
 
+function discNeed(pi){const p=G.players[pi];return G.dqk&&G.dqk.k==='wed'?Math.min(2,total(p)):Math.floor(total(p)/2);}
 function askDiscard(){
   if(!G.discardQ.length){if(G.dqk){G.dqk=null;G.phase='main';closeModal();render();return;}startRobber('main');return;}
-  const pi=G.discardQ[0], p=G.players[pi], wed=G.dqk&&G.dqk.k==='wed', need=wed?Math.min(2,total(p)):Math.floor(total(p)/2);
-  if(MP.on&&pi!==MP.seat){render();return;}
+  // 3.9: online everyone who has to throw away (or give) cards does it at the same time, each on their own phone
+  const pi=MP.on?(G.discardQ.includes(MP.seat)?MP.seat:-1):G.discardQ[0];
+  if(pi<0){render();return;}
+  if(M&&M.kind==='discard'&&M.pi===pi)return;   // already choosing
+  const p=G.players[pi], wed=G.dqk&&G.dqk.k==='wed', need=discNeed(pi);
   M={kind:'discard',pi,need,cap:need,sel:zero(),max:{sel:{...p.res}}};
   M.redraw=()=>{
     const n=sum(M.sel);
@@ -1226,14 +1235,21 @@ function askDiscard(){
   M.redraw();
 }
 MH.undisc=d=>{if(M&&M.sel[d.r]>0){M.sel[d.r]--;M.redraw();}};
+/* throws away (or, for a wedding, gives) the chosen cards of one player; false if that player no longer has to or the cards aren't there */
+function discardApply(pi,sel){
+  if(G.phase!=='discard'||!G.discardQ.includes(pi))return false;
+  const p=G.players[pi],need=discNeed(pi);
+  if(sum(sel)!==need||HK().some(r=>(sel[r]||0)>(p.res[r]||0)))return false;
+  if(G.dqk&&G.dqk.k==='wed'){const to=G.dqk.to,q=G.players[to];HK().forEach(r=>{if(sel[r]){FX.move(pi,to,r,sel[r]);p.res[r]-=sel[r];q.res[r]+=sel[r];}});log(`${p.name} נתן ${need} קלפים ל${q.name} (חתונה)`);}
+  else{FX.toBank(pi,sel);HK().forEach(r=>{if(sel[r]){p.res[r]-=sel[r];G.bank[r]+=sel[r];}});log(`${p.name} זרק ${need} קלפים${G.dqk?' (חבלה)':''}`);}
+  G.discardQ=G.discardQ.filter(i=>i!==pi);
+  return true;
+}
 MH.discardOk=()=>{
-  const p=G.players[M.pi];
-  if(sum(M.sel)!==M.need)return;
-  if(G.dqk&&G.dqk.k==='wed'){const to=G.dqk.to,q=G.players[to];HK().forEach(r=>{if(M.sel[r]){FX.move(M.pi,to,r,M.sel[r]);p.res[r]-=M.sel[r];q.res[r]+=M.sel[r];}});log(`${p.name} נתן ${M.need} קלפים ל${q.name} (חתונה)`);}
-  else{FX.toBank(M.pi,M.sel);HK().forEach(r=>{p.res[r]-=M.sel[r];G.bank[r]+=M.sel[r];});log(`${p.name} זרק ${M.need} קלפים${G.dqk?' (חבלה)':''}`);}
-  G.discardQ.shift();
+  if(!M||M.kind!=='discard'||sum(M.sel)!==M.need)return;
+  const pi=M.pi,sel={...M.sel};
   closeModal();
-  askDiscard();
+  if(!parDo(()=>{if(!discardApply(pi,sel))return false;if(M&&!G.discardQ.length)closeModal();askDiscard();return true;}))render();
 };
 
 /* ---- Robber ---- */
@@ -1338,7 +1354,7 @@ function logSheetHTML(){
     if(k==='s')return '<span>🏁 הצבה ראשונה</span>';
     if(k==='h')return '<span>⚓ הנחת הנמלים</span>';
     const [tn,rest]=k.split('_'),pi=parseInt(rest,10),p=G.players[pi];
-    return `<span class="lgno">תור ${esc(tn)}</span>${p?`<span class="lgp" style="--c:${p.color}"><i></i>${esc(p.name)}</span>`:''}${/b$/.test(rest||'')?'<span class="lgsub">תור זוגי</span>':''}`;
+    return `<span class="lgno">תור ${esc(tn)}</span>${p?`<span class="lgp" style="--c:${p.color}"><i></i>${esc(p.name)}</span>`:''}${/b$/.test(rest||'')?'<span class="lgsub">שלב בנייה</span>':''}`;
   };
   return '<h3 class="rtl">יומן משחק</h3><div class="logv rtl">'+groups.reverse().map((g,ix)=>`<section class="lgr${ix===0?' now':''}"><header>${head(g.k)}</header><ol>${items(g.l)}</ol></section>`).join('')+'</div>';
 }
@@ -1353,22 +1369,64 @@ function endTurn(){
   if(G.phase!=='main')return;
   if(G.duo){duoModeCancel();if(duoBusy())duoAuto();}
   if(G.ck&&G.players[G.turn].prog.length>4&&!G.mode){(G.askq=G.askq||[]).push({pi:G.turn,k:'ptrim',end:1});render();return;}
-  if(G.ba&&!G.ba.end){baStartEnd();return;}
+  if(G.ba&&!G.ba.end&&!G.sub){baStartEnd();return;}   // a build phase has no end-of-turn knight moves
   if(G.ba){baCancelPend();G.ba.end=false;G.ba.gb=0;G.ba.mv=[];G.ba.ks=null;}
   const n=G.players.filter(p=>!p.neu).length;   // neutral players (CATAN for Two) sit after the real ones and never take a turn
-  if(G.pair&&!G.sub){
-    G.sub=true;G.turn=((G.root==null?G.turn:G.root)+3)%n;
-    if(G.ck)ckEndTurn();
-    log(`${G.players[G.turn].name} (שחקן 2) משחק שלב פעולה, בלי מסחר עם שחקנים`);
-    G.nsh=[];G.shm=false;G.mv=null;G.turnNo++;G.phase='main';G.devPlayed=false;G.mode=null;sel=null;G.freeRoads=0;G.offer=null;trReset();
-    render();return;
+  if(G.root==null)G.root=G.turn;
+  // 5-6 players (3.9): the old special building phase. After the turn, going clockwise, every player whose bell is on
+  // gets a short phase to build or buy (no trade, no cards played); the others are skipped
+  if(G.sbp){
+    const nx=sbNext(G.sub?G.turn:G.root);
+    if(nx>=0){
+      (G.bst=G.bst||[])[nx]=G.turnNo;   // this ring is used up
+      G.sub=true;G.turn=nx;
+      if(G.ck)ckEndTurn();
+      log(`${G.players[nx].name} צלצל בפעמון ומקבל שלב בנייה`);
+      G.nsh=[];G.shm=false;G.mv=null;G.turnNo++;G.phase='main';G.devPlayed=false;G.mode=null;sel=null;G.freeRoads=0;G.offer=null;trReset();
+      render();return;
+    }
   }
   if(G.duo){G.duo.rn=0;G.duo.ta=0;G.duo.kc=0;G.duo.dip=0;}
-  G.sub=false;G.root=((G.root==null?G.turn:G.root)+1)%n;G.turn=G.root;
+  G.sub=false;G.root=(G.root+1)%n;G.turn=G.root;
   if(G.ck)ckEndTurn();
   G.nsh=[];G.shm=false;G.mv=null;G.turnNo++;G.phase='roll';G.devPlayed=false;G.dice=null;G.mode=null;sel=null;G.freeRoads=0;G.offer=null;trReset();
+  if(checkWin())return;   // points reached in a build phase count when that player's own turn starts
   render();
 }
+/* ---- special building phase bells (5-6 players) ----
+   A bell holds the turn number when it was rung (0 = off). Online each player keeps it in their own answer doc
+   (rooms/x/acc/uid), so ringing never touches the game state and can't clash with the moves of the player whose turn it is.
+   G.bst[i] is the turn number when seat i last got its phase: a ring from before that is used up. */
+function bellVal(i){
+  if(MP.on){const a=MP.acc[MP.order[i]];return a&&Number.isFinite(+a.bell)?+a.bell:0;}
+  return G.bell&&+G.bell[i]||0;
+}
+function bellOn(i){const v=bellVal(i);return v>0&&v>((G.bst&&+G.bst[i])||0);}
+function sbNext(from){
+  const n=G.players.filter(p=>!p.neu).length,r=G.root==null?G.turn:G.root,ord=i=>(i-r+n)%n;
+  for(let k=1;k<n;k++){const i=(r+k)%n;if(ord(i)>ord(from)&&bellOn(i))return i;}
+  return -1;
+}
+function canBell(i){
+  if(!G||!G.sbp||!G.players[i]||G.players[i].neu)return false;
+  if(['setup','harbor','over'].includes(G.phase))return false;
+  if(i===(G.root==null?G.turn:G.root)||(G.sub&&i===G.turn))return false;
+  return !MP.on||i===MP.seat;
+}
+async function bellToggle(i){
+  if(!canBell(i))return;
+  const v=bellOn(i)?0:G.turnNo;
+  if(!MP.on){(G.bell=G.bell||[])[i]=v;drawPlayers();return;}
+  const uid=MP.order[i];MP.acc[uid]={...(MP.acc[uid]||{}),bell:v};drawPlayers();
+  try{await MP.db.doc(`rooms/${MP.code}/acc/${uid}`).set({bell:v},{merge:true});}catch(x){setNote('הפעמון לא נשמר, בדוק חיבור ונסה שוב');}
+}
+const bellHTML=i=>{
+  if(!G.sbp||['setup','harbor'].includes(G.phase)||G.players[i].neu)return '';
+  const on=bellOn(i),can=canBell(i);
+  if(!on&&!can)return '';
+  return `<button class="bell${on?' on':''}" data-bell="${i}" ${can?'':'disabled'} aria-label="${on?'פעמון לחוץ: תקבל שלב בנייה בסוף התור':'לחץ כדי לבקש שלב בנייה בסוף התור'}">${BELLSVG}</button>`;
+};
+const BELLSVG='<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3.2c-3 0-5.2 2.3-5.2 5.3v3.6L5 15.4v1.1h14v-1.1l-1.8-3.3V8.5c0-3-2.2-5.3-5.2-5.3z" fill="currentColor"/><path d="M9.8 18a2.2 2.2 0 0 0 4.4 0z" fill="currentColor"/><path d="M12 1.6v1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 /* ---- Development cards ---- */
 function buyDev(){
@@ -1385,14 +1443,17 @@ function buyDev(){
   render();
 }
 const playable=(p)=>p.dev.filter(c=>c.t!=='vp'&&c.no<G.turnNo);
+const SBNO='בשלב הבנייה מותר רק לבנות ולקנות. אין מסחר ואין קלפים';
 function openPlayDev(){
   const p=G.players[G.turn];
   if(G.phase!=='roll'&&G.phase!=='main')return;
+  if(G.sub){setNote(SBNO);return;}
   const types=[...new Set(playable(p).map(c=>c.t))];
   M={kind:'playdev'};
   openModal(`<h3>שחק קלף פיתוח</h3>${G.devPlayed?'<p class="err">כבר שיחקת קלף בתור הזה</p>':''}<div class="pcl">${types.map(t=>`<button class="pci" data-do="playDev" data-t="${t}" ${G.devPlayed?'disabled':''}><b style="background:#8c5bd1">${DEVNAME[t]}</b><span>${DEVDESC[t]}</span></button>`).join('')||'<span>אין קלפים זמינים</span>'}</div><button class="ghost2" data-do="mclose">סגור</button>`);
 }
 MH.playDev=d=>{
+  if(G.sub){closeModal();setNote(SBNO);return;}
   const p=G.players[G.turn], t=d.t;
   const i=p.dev.findIndex(c=>c.t===t&&c.no<G.turnNo);
   if(i<0||G.devPlayed)return;
@@ -1449,6 +1510,7 @@ MH.monoPick=d=>{
 /* ---- Trading ---- */
 function openBank(){
   if(G.phase!=='main')return;
+  if(G.sub){setNote(SBNO);return;}
   M={kind:'bank',give:null,want:null};
   M.redraw=()=>{
     const p=G.players[G.turn];
@@ -1473,7 +1535,7 @@ MH.bankOk=()=>{
 
 function openTrade(){
   if(G.phase!=='main')return;
-  if(G.sub){setNote('שחקן 2 לא יכול לסחור עם שחקנים');return;}
+  if(G.sub){setNote(SBNO);return;}
   const p=G.players[G.turn];
   const big={};RK.forEach(r=>big[r]=9);
   M={kind:'trade',step:1,give:zero(),want:zero(),max:{give:{...p.res},want:big}};
@@ -1576,6 +1638,7 @@ function helpHTML(){
 <details><summary>תור</summary><ul><li>מגלגלים קוביות. כל אריח עם המספר שיצא מייצר משאב לכל יישוב שנוגע בו (עיר מקבלת 2).</li><li>אחר כך אפשר לבנות, לסחור ולשחק קלף פיתוח אחד, בכל סדר.</li><li>מסיימים בכפתור ⏩.</li></ul></details>
 <details><summary>מחירים</summary><ul><li>כביש: ${c(COST.road)}</li><li>יישוב (נקודה 1): ${c(COST.settle)}</li><li>עיר (2 נקודות, משדרגים יישוב): ${c(COST.city)}</li><li>קלף פיתוח: ${c(COST.dev)}</li></ul><p>יישוב חדש חייב להיות מחובר לכביש שלך ובמרחק של שתי צלעות לפחות מכל יישוב אחר.</p></details>
 <details><summary>7 והשודד</summary><ul><li>כשיוצא 7 אף אחד לא מקבל משאבים. מי שמחזיק יותר מהמגבלה של החדר (בבסיס 7) זורק חצי מהקלפים.</li><li>מי שגלגל מזיז את השודד לאריח אחר. האריח הזה לא מייצר. אם כמה שחקנים עם קלפים נוגעים בו, הוא בוחר ממי לגנוב, ומקבל ממנו קלף אקראי. רק הגנב והנגנב רואים איזה קלף זה.</li><li>שודד ידידותי (אם הופעל): השודד לא פוגע בשחקן עם פחות מ־3 נקודות גלויות. אם אין אריח חוקי, אפשר להחזיר אותו למדבר.</li></ul></details>
+<details><summary>5-6 שחקנים: שלב בנייה עם פעמון</summary><ul><li>לכל שחקן יש פעמון קטן על הריבוע שלו. בתור של מישהו אחר לוחצים עליו כדי לבקש שלב בנייה, ולוחצים שוב כדי לבטל.</li><li>בסוף כל תור עוברים לפי כיוון השעון על שאר השחקנים. מי שהפעמון שלו לחוץ מקבל שלב בנייה קצר, ומי שלא מדולג.</li><li>בשלב הבנייה מותר רק לבנות ולקנות קלפי פיתוח (בערים ואבירים גם חומות, שיפורי עיר, גיוס, הפעלה וקידום של אבירים, וביורדי ים גם ספינות). אין מסחר, גם לא עם הבנק, ואין משחק קלפים, הזזת ספינות או פעולות של אבירים.</li><li>הפעמון נכבה לבד אחרי שלב הבנייה. מי שמגיע למספר הנקודות בשלב בנייה מנצח בתחילת התור שלו.</li></ul></details>
 <details><summary>מסחר</summary><ul><li>עם הבנק: 4 קלפים זהים תמורת 1. נמל 3:1 או נמל של משאב 2:1 משפר את היחס.</li><li>עם שחקנים: בוחרים מה נותנים ומה רוצים ושולחים. כל שחקן יכול לאשר, לדחות או לשלוח הצעת נגד, ומי שבתור בוחר עם מי לסגור.</li></ul></details>
 <details><summary>קלפי פיתוח ונקודות מיוחדות</summary><ul><li>אביר: מזיז את השודד וגונב. 3 אבירים ומעלה, ויותר מכולם: הצבא הגדול (2 נקודות).</li><li>בניית כבישים: 2 כבישים בחינם. המצאה: 2 משאבים מהבנק. מונופול: כל הקלפים מסוג אחד מכל השחקנים.</li><li>נקודת ניצחון: נשארת מוסתרת עד הניצחון.</li><li>הדרך הארוכה: 5 כבישים רצופים ומעלה, ויותר מכולם: 2 נקודות.</li><li>קלף שנקנה בתור הזה אפשר לשחק רק מהתור הבא.</li><li>לחיצה על קלף ביד מראה מה הוא עושה, גם כשזה לא התור שלך.</li></ul></details>
 <details><summary>ערים ואבירים</summary><ul><li>עיר על יער, מרעה או הרים נותנת משאב אחד וסחורה אחת: נייר, בד או מטבע.</li><li>עם סחורות משפרים את העיר בשלושה מסלולים. ברמה 3 מקבלים יכולת מיוחדת, ומי שמגיע ראשון לרמה 4 מקבל מטרופולין (2 נקודות).</li><li>הברברים מתקדמים לפי קוביית האירוע. כשהם מגיעים, עוצמת האבירים הפעילים של כולם נמדדת מול מספר הערים. אם ההגנה נכשלה, השחקן החלש ביותר מאבד עיר.</li><li>השודד נכנס למשחק רק אחרי ההתקפה הראשונה. חומה מעלה את מגבלת הקלפים ב־2.</li><li>אפשר להחזיק עד 4 קלפי התקדמות. לחיצה על קלף ביד מראה מה הוא עושה, גם כשזה לא התור שלך.</li></ul></details>
@@ -2138,7 +2201,7 @@ function drawPlayers(){
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st">${G.ba?miniHTML('gc'):miniHTML('dev')}<b>${G.ba?p.gc||0:dn}</b></div><div class="st" style="color:${G.army===i?'#ffd24a':'#fff'}">${G.ba?miniHTML('barb'):I.sword}<b>${G.ba?p.pr||0:p.knights}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div></div>
       <div class="r3">${played}</div>
-      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':G.phase==='harbor'?'נמל':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}${discTag(i,c)}
+      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':G.phase==='harbor'?'נמל':(G.sub?'בנייה':'תור')}<b class="tm"></b></div>`:''}${discTag(i,c)}${bellHTML(i)}
     </div>`;
   }).join('')+(G.duo?duoNeuHTML():''));
   G.players.forEach((p,i)=>{
@@ -2154,7 +2217,7 @@ function drawPlayers(){
 function discTag(i,c){
   if(G.phase!=='discard'||!(G.discardQ||[]).includes(i))return '';
   const p=G.players[i],n=G.dqk&&G.dqk.k==='wed'?Math.min(2,total(p)):Math.floor(total(p)/2);
-  return `<div class="tag dtag${i===c&&G.phase!=='over'?' two':''}">${G.dqk&&G.dqk.k==='wed'?'נותן':G.discardQ[0]===i?'זורק':'יזרוק'} ${n} קלפים</div>`;
+  return `<div class="tag dtag${i===c&&G.phase!=='over'?' two':''}">${G.dqk&&G.dqk.k==='wed'?'נותן':(MP.on||G.discardQ[0]===i)?'זורק':'יזרוק'} ${n} קלפים</div>`;
 }
 function drawDice(){
   const d=$('#dice');
@@ -2358,7 +2421,7 @@ function drawActs(){
   if(G.phase==='roll'){a.classList.add('one');setHTML(a,btn('go wide','<svg viewBox="0 0 24 24" width="38" height="38"><rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><g fill="#4dc24a"><circle cx="8" cy="8" r="1.8"/><circle cx="16" cy="16" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="16" cy="8" r="1.8"/><circle cx="8" cy="16" r="1.8"/></g></svg>'+(G.duo?`<small class="rl2">${G.duo.rn===1.5?'ייצור 2':'ייצור 1'}</small>`:''),'roll',rolling,'גלגל קוביות'));}
   else if(G.phase==='main'){
     const blk=!!(G.ba&&G.ba.pend)||duoBusy();
-    setHTML(a,btn('',I.build,'build',blk,'בנייה')+btn('',I.trade,'trade',blk,'מסחר')+(G.ck?btn('','<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>','improve',!impOK(p),'שיפורי עיר'):btn('',miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'buydev',!afford(p,COST.dev)||blk||(G.ba?!baDevLeft():!G.deck.length),'קנה קלף פיתוח'))+btn('go',I.ff,'end',blk,'סיים תור'));
+    setHTML(a,btn('',I.build,'build',blk,'בנייה')+btn('',I.trade,'trade',blk||G.sub,'מסחר')+(G.ck?btn('','<svg viewBox="0 0 24 24" width="32" height="32"><path d="M3 21h18v-2H3zM5 17h3V9H5zM10.5 17h3V4h-3zM16 17h3v-6h-3z" fill="currentColor"/></svg>','improve',!impOK(p),'שיפורי עיר'):btn('',miniHTML('dev').replace('class="mini"','class="mini" style="transform:scale(1.4)"'),'buydev',!afford(p,COST.dev)||blk||(G.ba?(G.sub||!baDevLeft()):!G.deck.length),'קנה קלף פיתוח'))+btn('go',I.ff,'end',blk,G.sub?'סיים שלב בנייה':'סיים תור'));
   }else if(G.phase==='bend'){a.classList.add('one');const mm=baMustMove(G.turn).length;setHTML(a,btn('go wide',`<span style="font-size:15px;font-weight:800">${mm?'אביר בטירה חייב לזוז':'גרש ברברים וסיים תור'}</span>`,'bfin',mm>0,'גרש ברברים וסיים תור'));}else{a.classList.add('one');setHTML(a,btn('wide',I.hour,'',true,'ממתין'));}
 }
 function drawSel(){
@@ -2386,7 +2449,7 @@ function drawSel(){
   else if(G.mode==='intr')hint='בחר אביר יריב לדחיפה';
   else if(G.mode==='smith')hint=`נפחות: בחר אביר לקידום בחינם (נשארו ${G.players[G.turn].smith})`;
   else if(G.phase==='ask'&&G.mode==='metro')hint=mine()?'מטרופולין! בחר באיזו עיר שלך לשים אותו':`${G.players[actor()].name} בוחר עיר למטרופולין`;
-  else if(G.phase==='ask'&&G.mode==='pill')hint=mine()?'הברברים ניצחו: בחר איזו עיר שלך תהפוך ליישוב (חומה בה תוסר)':`${G.players[actor()].name} בוחר איזו עיר תהפוך ליישוב`;
+  else if(G.phase==='ask'&&G.mode==='pill')hint=mine()?'הברברים ניצחו: בחר איזו עיר שלך תהפוך ליישוב (חומה בה תוסר)':`${(parList()||[actor()]).map(i=>G.players[i].name).join(', ')} ${(parList()||[]).length>1?'בוחרים':'בוחר'} איזו עיר תהפוך ליישוב`;
   else if(G.phase==='ask'&&G.mode==='kdisp')hint=mine()?'האביר שלך נדחף: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
   else if(G.phase==='ask'&&G.mode==='ktr')hint=mine()?'בגידה: בחר אביר שלך שיוסר מהלוח':`${G.players[actor()].name} בוחר אביר להסרה`;
   else if(G.phase==='ask'&&G.mode==='bdisp')hint=mine()?'האביר שלך נדחק: בחר לאן להזיז אותו':`${G.players[actor()].name} בוחר לאן להזיז את האביר`;
@@ -2538,14 +2601,14 @@ sndBtnDraw();
 function render(){
   if(!G)return;
   // win can come from points gained outside your own action (longest road passing over, etc.): check at turn start and after every change
-  if(!applying&&mine()&&(G.phase==='roll'||G.phase==='main')&&G.turn>=0&&G.turn<G.players.length&&vp(G.turn,true)>=WIN_VP){checkWin();return;}
+  if(!applying&&mine()&&!G.sub&&(G.phase==='roll'||G.phase==='main')&&G.turn>=0&&G.turn<G.players.length&&vp(G.turn,true)>=WIN_VP){checkWin();return;}
   if(G.ba&&G.ba.pend&&G.phase==='main'&&mine()&&G.mode!=='b'+G.ba.pend){G.mode='b'+G.ba.pend;sel=null;} // a card that waits for a target keeps the turn on it
   askSync();
   if(G.duo){if(G.duo.q.length&&G.phase==='main'&&mine()&&G.mode!=='nb'){G.mode='nb';sel=null;}duoSecond();}
   drawBank();drawPlayers();drawDice();drawBoard();drawBarbHud();drawHand();drawActs();drawSel();drawNote();
   $('#fitBtn').hidden=!(G.sf&&landView()&&landView().k>=1.05);chatDraw();
   if(G.players.length>4&&cur()!==lastAct){lastAct=cur();const ac=document.querySelector('.pc.active');if(ac&&ac.scrollIntoView)ac.scrollIntoView({inline:'center',block:'nearest'});}
-  if(!applying&&G.phase!=='over'){const dk=dkey();if(!CFG.timer)G.dl=null;else if(!G.dl||G.dl.k!==dk)G.dl={k:dk,t:Date.now()+CFG.timer*1000};}
+  if(!applying&&G.phase!=='over'){const dk=dkey();if(!CFG.timer)G.dl=null;else if(!G.dl||G.dl.k!==dk)G.dl={k:dk,t:Date.now()+tLen()};}
   sndWatch();tick();drawTradeArea();mpAfterRender();if(G.ba)baBanner();
   if(G.phase==='ask'&&mine()&&!M)setTimeout(askOpen,30);
   if(G.phase==='robber'&&Array.isArray(G.stv)&&G.stv.length&&mine()&&!M)setTimeout(stealOpen,30);
@@ -2559,13 +2622,17 @@ function dkey(){
   if(ph==='setup')return 's:'+G.step+':'+G.stage;
   if(ph==='harbor')return 'hb:'+(G.hb?G.hb.i:0);
   if(ph==='roll'||ph==='main'||ph==='bend')return 't:'+G.turnNo+':'+G.turn+':'+(G.sub?1:0);
+  const ps=parList();
+  if(ps)return 'p'+ph.slice(0,2)+':'+G.turnNo+':'+(ph==='discard'?(G.dqk?G.dqk.k:'7'):ph==='ask'?askGroup()[0].k:(G.duo?G.duo.rn:''));   // 3.9: everyone at once, one clock for all
   return ph.slice(0,2)+':'+G.turnNo+':'+(ph==='discard'?(G.discardQ||[]).length:ph==='gold'?(G.gq||[]).length:ph==='ask'?(G.askq||[]).length:0);
 }
 const DL={k:'',seen:0,next:0},PROXY_GRACE=20000;
+// a build phase (5-6 players) gets half the turn time, at least 30 seconds
+const tLen=()=>(G&&G.sub&&G.phase==='main'?Math.max(30,Math.round(CFG.timer/2)):CFG.timer)*1000;
 function curDeadline(){
   if(!G||!CFG.timer||G.phase==='over')return 0;
   const dk=dkey();if(dk!==DL.k){DL.k=dk;DL.seen=Date.now();}
-  return (G.dl&&G.dl.k===dk&&+G.dl.t)?+G.dl.t:DL.seen+CFG.timer*1000;
+  return (G.dl&&G.dl.k===dk&&+G.dl.t)?+G.dl.t:DL.seen+tLen();
 }
 function tick(){
   if(!G||G.phase==='over')return;
@@ -2573,6 +2640,12 @@ function tick(){
   const e=document.querySelector('.tag .tm');
   if(e){if(!dl)e.textContent='';else{const left=Math.max(0,Math.ceil((dl-now)/1000));e.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;}}
   if(!dl||now<DL.next||rolling)return;
+  const ps=MP.on&&MP.seat>=0?parList():null,oth=ps?ps.filter(i=>i!==MP.seat):[];
+  if(oth.length){   // a step everyone does at once: the others who are late get moved on for (this phone's own choice stays open)
+    const over=now-dl;
+    if(over>PROXY_GRACE&&(MP.host||over>PROXY_GRACE*3)){DL.next=now+4000;proxyPar(oth);}
+    return;
+  }
   if(now>=dl&&mine()&&!M){
     DL.next=now+4000;
     if(G.phase==='roll')doRoll();else if(G.phase==='main'){if(G.ba){baCancelPend();G.mode=null;}endTurn();}else if(G.phase==='bend')baAutoEnd();
@@ -2582,18 +2655,31 @@ function tick(){
     if(over>PROXY_GRACE&&(MP.host||over>PROXY_GRACE*3)){DL.next=now+4000;proxyAct();}
   }
 }
-function autoDiscard(){
-  const pi=G.discardQ[0];if(pi==null)return;
-  const p=G.players[pi],wed=G.dqk&&G.dqk.k==='wed',need=wed?Math.min(2,total(p)):Math.floor(total(p)/2);
+function autoDiscard(pi0){
+  const pi=pi0==null?G.discardQ[0]:pi0;if(pi==null||!G.discardQ.includes(pi))return;
+  const p=G.players[pi],need=discNeed(pi);
   const pool=[];HK().forEach(r=>{for(let k=0;k<p.res[r];k++)pool.push(r);});shuffle(pool);
   const s=zero();pool.slice(0,need).forEach(r=>s[r]++);
-  M={kind:'discard',pi,need,cap:need,sel:s,max:{sel:{...p.res}}};MH.discardOk();
+  if(pi0==null){M={kind:'discard',pi,need,cap:need,sel:s,max:{sel:{...p.res}}};MH.discardOk();return;}
+  if(discardApply(pi,s)&&!G.discardQ.length)askDiscard();   // for someone else (no time left): never touches this phone's own window
 }
-function autoGold(){
-  const e=G.gq[0];if(!e){askGold();return;}
-  const need=Math.min(e.n,RK.reduce((a,r)=>a+G.bank[r],0)),s=zero();
+function autoGold(pi){
+  const e=pi==null?G.gq[0]:G.gq.find(x=>x.pi===pi);if(!e){askGold();return;}
+  const need=goldNeed(e),s=zero();
   for(let k=0;k<need;k++){const o=RK.filter(r=>G.bank[r]>s[r]);if(!o.length)break;s[o[Math.floor(Math.random()*o.length)]]++;}
-  M={kind:'gold',pi:e.pi,need:sum(s),sel:s};MH.goldOk();
+  if(pi==null){M={kind:'gold',pi:e.pi,need:sum(s),sel:s};MH.goldOk();return;}
+  if(goldApply(e.pi,s)&&!G.gq.length)askGold();
+}
+function proxyPar(seats){
+  if(!G||G.phase==='over')return;
+  seats.forEach(s=>{
+    const ps=parList();if(!ps||!ps.includes(s))return;
+    log(`${G.players[s].name} לא הגיב בזמן, המשחק המשיך בשבילו`);
+    if(G.phase==='discard')autoDiscard(s);
+    else if(G.phase==='gold')autoGold(s);
+    else if(G.phase==='ask'){ASKFOR=s;try{askAuto();}finally{ASKFOR=null;}}
+  });
+  render();
 }
 function proxyAct(){
   if(!G||G.phase==='over'||M)return;
@@ -2821,7 +2907,7 @@ function toggleBuild(){
   s.className='sheet bsheet';
   // up to 8 choices (Seafarers + C&K): 4 to a row, so all of them show without scrolling (the last row used to hide under the hand)
   const many=3+(G.sf?2:0)+(G.ck?2:0)>6;
-  s.innerHTML=`<h3>בנייה</h3><div class="buildrow${many?' many':''}">${row('road',I.road+' כביש',COST.road,afford(p,COST.road)&&p.roads.length<15)}${row('settle',I.house+' יישוב',COST.settle,afford(p,COST.settle)&&nSet(p)<5)}${row('city',I.city+' עיר',COST.city,afford(p,COST.city)&&nCity(p)<4)}${G.sf?row('ship','⛵ ספינה',COST.ship,afford(p,COST.ship)&&(p.ships||[]).length<15)+row('shipfrom','הזז ספינה',{},sfMovable(G.turn)):''}${G.ck?row('wall','חומה',{hills:2},afford(p,{hills:2})&&G.ck.walls.filter(v=>G.verts[v].owner===G.turn).length<3)+row('recruit','גייס אביר',{pasture:1,mountains:1},afford(p,{pasture:1,mountains:1})):''}</div>`;
+  s.innerHTML=`<h3>בנייה</h3><div class="buildrow${many?' many':''}">${row('road',I.road+' כביש',COST.road,afford(p,COST.road)&&p.roads.length<15)}${row('settle',I.house+' יישוב',COST.settle,afford(p,COST.settle)&&nSet(p)<5)}${row('city',I.city+' עיר',COST.city,afford(p,COST.city)&&nCity(p)<4)}${G.sf?row('ship','⛵ ספינה',COST.ship,afford(p,COST.ship)&&(p.ships||[]).length<15)+(G.sub?'':row('shipfrom','הזז ספינה',{},sfMovable(G.turn))):''}${G.ck?row('wall','חומה',{hills:2},afford(p,{hills:2})&&G.ck.walls.filter(v=>G.verts[v].owner===G.turn).length<3)+row('recruit','גייס אביר',{pasture:1,mountains:1},afford(p,{pasture:1,mountains:1})):''}</div>`;
   s.hidden=false;
 }
 $('#sheet').addEventListener('click',e=>{
@@ -2830,7 +2916,7 @@ $('#sheet').addEventListener('click',e=>{
 });
 /* read-only card explanation: works any time, also when it isn't your turn. The play button shows only when the card can really be played now. */
 const progWhen=id=>id==='alchemy'?'משחקים בתור שלך, לפני גלגול הקוביות.':'משחקים בתור שלך, אחרי גלגול הקוביות. אפשר כמה קלפים בתור.';
-const canPlayNow=()=>!!G&&mine()&&viewSeat()===G.turn&&(G.phase==='main'||G.phase==='roll');
+const canPlayNow=()=>!!G&&mine()&&viewSeat()===G.turn&&!G.sub&&(G.phase==='main'||G.phase==='roll');
 function openCardInfo(kind,id){
   if(M||!G)return;
   let name,desc,sub,when,col='#8c5bd1',play='';
@@ -2986,7 +3072,8 @@ function trExecCounter(i){
 }
 function openTradePanel(){
   if(!G||G.phase!=='main'||!mine()||(G.ba&&G.ba.pend)||duoBusy())return;
-  trReset();if(G.sub)TR.mode='bank';TR.open=true;$('#sheet').hidden=true;G.mode=null;sel=null;render();
+  if(G.sub){setNote(SBNO);return;}
+  trReset();TR.open=true;$('#sheet').hidden=true;G.mode=null;sel=null;render();
 }
 function closeTradePanel(){G.offer=null;trReset();render();}
 const trCurP=()=>G.players[G.turn];
@@ -3293,8 +3380,8 @@ function openKnightSheet(v){
   s.innerHTML=`<h3>${KNAME[k.l]} ${k.a?'(פעיל)':'(לא פעיל)'}</h3><div class="buildrow">
   <button class="bopt" data-kn="act" ${!k.a&&afford(p,{fields:1})?'':'disabled'}>הפעל<span class="sheetrow">${miniHTML('fields')}×1</span></button>
   <button class="bopt" data-kn="pro" ${canPro?'':'disabled'}>קדם<span class="sheetrow">${free?`חינם (נפחות, נשארו ${p.smith})`:`${miniHTML('pasture')}×1 ${miniHTML('mountains')}×1`}</span>${canPro||k.l>=3?'':`<small>${proWhy}</small>`}</button>
-  <button class="bopt" data-kn="mov" ${canAct?'':'disabled'}>הזז / דחוף</button>
-  <button class="bopt" data-kn="chs" ${canAct&&robOn()&&G.verts[v].hex.includes(G.hexes[G.robber])?'':'disabled'}>גרש שודד</button></div>`;
+  <button class="bopt" data-kn="mov" ${canAct&&!G.sub?'':'disabled'}>הזז / דחוף</button>
+  <button class="bopt" data-kn="chs" ${canAct&&!G.sub&&robOn()&&G.verts[v].hex.includes(G.hexes[G.robber])?'':'disabled'}>גרש שודד</button></div>`;
   s.hidden=false;
 }
 function knAction(a){
@@ -3303,6 +3390,7 @@ function knAction(a){
   $('#sheet').hidden=true;
   if(a==='act'&&!k.a&&afford(p,{fields:1})){pay(p,{fields:1});k.a=true;k.n=true;log(`${p.name} הפעיל אביר`);}
   else if(a==='pro'){const free=p.smith>0;if(proBlock(k,p,free)){render();return;}if(free)p.smith--;else pay(p,{pasture:1,mountains:1});k.l++;k.p=true;log(free?`${p.name} קידם אביר בחינם (נפחות)`:`${p.name} קידם אביר`);updateAwards();if(G.duo&&!G.ba&&k.l===2)duoAfter('pro');}
+  else if((a==='mov'||a==='chs')&&G.sub){setNote(SBNO);return;}
   else if(a==='mov'){G.mode='kmove';sel=null;if(!hasTargets()){G.mode=null;setNote('אין לאביר לאן לזוז');}}
   else if(a==='chs'){k.a=false;log(`${p.name} גירש את השודד באמצעות אביר`);render();startRobber('main');return;}
   render();
@@ -3370,7 +3458,7 @@ function drawPlayersCK(){
       <div class="r1"><div class="st">${miniHTML('unk')}<b>${total(p)}</b></div><div class="st"${progTitle(p)}>${progBacksHTML(p)}</div><div class="st" style="color:${act?'#ffd24a':'#fff'}">${I.sword}<b>${knStr(i)}</b></div><div class="st" style="color:${G.longest===i?'#ffd24a':'#fff'}">${I.road}<b>${p.roadLen}</b></div></div>
       <div class="r2 r2ck" style="color:${p.color}"><div class="st">${I.road}<b>${15-p.roads.length}</b></div><div class="st">${I.house}<b>${5-nSet(p)}</b></div><div class="st">${I.city}<b>${4-nCity(p)}</b></div><div class="st"><svg viewBox="0 0 24 24" width="15" height="15"><rect x="3" y="12" width="18" height="7" fill="#9aa3ad"/></svg><b>${wl}</b></div>${G.ba?`<div class="st">${miniHTML('gc')}<b>${p.gc||0}</b></div><div class="st">${miniHTML('barb')}<b>${p.pr||0}</b></div>`:''}</div>
       <div class="r3 r3ck">${trk}</div>
-      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':G.phase==='harbor'?'נמל':(G.sub?'תור זוגי':'תור')}<b class="tm"></b></div>`:''}${discTag(i,c)}
+      ${i===c&&G.phase!=='over'?`<div class="tag">${G.phase==='setup'?'הצבה':G.phase==='harbor'?'נמל':(G.sub?'בנייה':'תור')}<b class="tm"></b></div>`:''}${discTag(i,c)}${bellHTML(i)}
     </div>`;
   }).join('')+(G.duo?duoNeuHTML():''));
   G.players.forEach((p,i)=>{
@@ -3418,7 +3506,7 @@ function ckInfo(pi){
   <div class="crow"><span class="chip">נקודות</span><span>${vp(pi,false)}${p.vpt?` (כולל ${p.vpt} מהגנה)`:''}</span></div>
   <button class="ghost2" data-do="mclose">סגור</button>`);
 }
-$('#players').addEventListener('click',e=>{const c=e.target.closest('.pc');if(c&&G&&G.ba&&!G.ck)baInfo(+c.dataset.pi);else if(c&&G&&G.ck)ckInfo(+c.dataset.pi);});
+$('#players').addEventListener('click',e=>{const bl=e.target.closest('[data-bell]');if(bl){e.stopPropagation();if(!bl.disabled)bellToggle(+bl.dataset.bell);return;}const c=e.target.closest('.pc');if(c&&G&&G.ba&&!G.ck)baInfo(+c.dataset.pi);else if(c&&G&&G.ck)ckInfo(+c.dataset.pi);});
 
 
 /* ================= Cities & Knights: progress cards (stage B) ================= */
@@ -3525,6 +3613,7 @@ function takeRandom(from,to,n,pool){
 }
 function playProg(id){
   if(!G||G.phase==='over')return;
+  if(G.sub){setNote(SBNO);return;}
   const p=G.players[G.turn],pi=G.turn;
   if(!p.prog.includes(id))return;
   if(id==='alchemy'){
@@ -3652,9 +3741,24 @@ function askSync(){
   }
   if(G.phase==='main'&&G.ck&&G.ck.tl&&!G.mode){if(G.ba?targetsFor('recruit').e.size:recruitTargets(G.turn).size){G.mode='recruit';sel=null;}else{G.ck.tl=null;setNote('אין מקום להציב אביר');}}
 }
-function askDone(){const a=G.askq.shift();closeModal();sel=null;G.mode=null;if(a&&a.k==='pill'&&a.roll&&!G.askq.some(x=>x.k==='pill')){G.phase='roll';rollRest(G.dice[0]+G.dice[1]);return;}if(a&&a.end){askSync();if(G.phase==='main'){endTurn();return;}}updateAwards();if(checkWin())return;render();}
+/* 3.9: these choices don't depend on each other, so online everyone in the group makes theirs at the same time.
+   Kept one by one: tie draws (players draw from the same piles in turn order) and single-player choices */
+const PAR_ASK=['ptrim','harb','pill'];
+let ASKFOR=null;   // a late player being moved on for by this phone (timer), instead of this phone's own seat
+function askGroup(){
+  const q=G.askq||[],h=q[0];if(!h)return [];
+  if(!PAR_ASK.includes(h.k)||h.end)return [h];
+  return q.filter(a=>a.k===h.k&&!a.end);
+}
+function askCur(){
+  const q=G.askq||[];if(!q.length)return undefined;
+  const who=ASKFOR!=null?ASKFOR:MP.on?MP.seat:null;
+  if(who==null)return q[0];
+  return askGroup().find(a=>a.pi===who);
+}
+function askDone(){const a=askCur();if(a)G.askq=G.askq.filter(x=>x!==a);if(ASKFOR==null)closeModal();sel=null;if(ASKFOR==null||!G.askq.length)G.mode=null;if(a&&a.k==='pill'&&a.roll&&!G.askq.some(x=>x.k==='pill')){G.phase='roll';rollRest(G.dice[0]+G.dice[1]);return;}if(a&&a.end){askSync();if(G.phase==='main'){endTurn();return;}}updateAwards();if(checkWin())return;render();}
 function askBoard(v){
-  const a=G.askq[0];if(!a)return;
+  const a=askCur();if(!a)return;
   if(G.ba&&baAskBoard(a,v))return;
   if(a.k==='metro'){const m=G.ck.metro[a.tr];if(!a.opts.includes(v)||!G.verts[v].city||G.verts[v].owner!==a.pi||nMetro(v)||!m||m.o!==a.pi)return;m.v=v;log(`${G.players[a.pi].name} הציב את המטרופולין`);askDone();return;}
   if(a.k==='pill'){if(!a.opts.includes(v)||!G.verts[v].city||G.verts[v].owner!==a.pi)return;pillDo(a.pi,v);askDone();return;}
@@ -3670,7 +3774,7 @@ function askBoard(v){
 }
 function askOpen(){
   if(!G||G.phase!=='ask'||M||!mine())return;
-  const a=G.askq[0];if(!a)return;
+  const a=askCur();if(!a)return;
   const p=G.players[a.pi];
   if(a.k==='ptrim'){
     if(p.prog.length<=4){askDone();return;}
@@ -3691,29 +3795,31 @@ function askOpen(){
   }
 }
 MH.askTrimSel=d=>{if(M&&M.kind==='ask'&&M.redraw){M.sel=+d.j;M.redraw();}};
-MH.askTrim=d=>{
-  const a=G.askq[0];if(!a||a.k!=='ptrim'||!mine())return;
+MH.askTrim=d=>parDo(()=>askTrimDo(d));
+function askTrimDo(d){
+  const a=askCur();if(!a||a.k!=='ptrim'||!mine())return;
   const p=G.players[a.pi],j=+d.j;if(!p.prog[j])return;
   const id=p.prog.splice(j,1)[0];G.ck.deck[PC[id][0]].push(id);log(`${p.name} זרק קלף התקדמות`);
   closeModal();
   if(p.prog.length>4){render();return;}
   askDone();
-};
+}
 MH.askTie=d=>{
-  const a=G.askq[0];if(!a||a.k!=='tie'||!mine())return;
+  const a=askCur();if(!a||a.k!=='tie'||!mine())return;
   const p=G.players[a.pi];
   if(d.t){const id=G.ck.deck[d.t].shift();if(id){if(PVP.includes(id)){p.vpc=(p.vpc||0)+1;log(`${p.name} שלף קלף נקודה: ${PC[id][1]}`);}else{p.prog.push(id);log(`${p.name} שלף קלף התקדמות (${TRACKS.find(x=>x[0]===d.t)[1]})`);if(a.pi!==G.turn&&p.prog.length>4)G.askq.push({pi:a.pi,k:'ptrim'});}}}
   askDone();
 };
-MH.askHarb=d=>{
-  const a=G.askq[0];if(!a||a.k!=='harb'||!mine())return;
+MH.askHarb=d=>parDo(()=>askHarbDo(d));
+function askHarbDo(d){
+  const a=askCur();if(!a||a.k!=='harb'||!mine())return;
   const p=G.players[a.pi],q=G.players[a.by];
   if(p.res[d.c]>0&&q.res[a.r]>0){FX.move(a.by,a.pi,a.r,1);FX.move(a.pi,a.by,d.c,1);q.res[a.r]--;p.res[a.r]++;p.res[d.c]--;q.res[d.c]++;log(`${p.name} נתן [[r:${d.c}]] וקיבל [[r:${a.r}]] (נמל מסחרי)`);}
   askDone();
-};
+}
 /* auto-resolve the current choice (used by automated tests) */
 function askAuto(){
-  const a=G.askq&&G.askq[0];if(!a)return;
+  const a=G.askq&&askCur();if(!a)return;
   if(G.ba&&baAskAuto(a))return;
   if(a.k==='metro'){const ok=a.opts.filter(i=>G.verts[i].city&&G.verts[i].owner===a.pi&&!nMetro(i));if(!ok.length){askDone();return;}return askBoard(ok[0]);}
   if(a.k==='pill'){const val=i=>G.verts[i].hex.reduce((x,h)=>x+pipOf(h),0)+(G.ck.walls.includes(i)?2:0);const ok=a.opts.filter(i=>G.verts[i].city&&G.verts[i].owner===a.pi);if(!ok.length){askDone();return;}return askBoard(ok.reduce((b,i)=>val(i)<val(b)?i:b));}
@@ -4029,11 +4135,23 @@ function landView(){
 }
 function focusLand(){const lv=landView();if(!lv||lv.k<1.05)return false;V.k=lv.k;V.x=lv.x;V.y=lv.y;applyView();return true;}
 /* gold choice */
+/* 3.9: gold and aqueduct picks are made by everyone at once (online) when the bank has enough of every resource for all
+   of them; otherwise, as before, one by one in turn order, because then who picks first matters */
+const goldPar=()=>{const tot=(G.gq||[]).reduce((a,e)=>a+e.n,0);return RK.every(r=>G.bank[r]>=tot);};
+const goldNeed=e=>Math.min(e.n,RK.reduce((a,r)=>a+G.bank[r],0));
+function goldEntry(){
+  if(!G.gq||!G.gq.length)return null;
+  if(!MP.on)return G.gq[0];
+  if(goldPar())return G.gq.find(e=>e.pi===MP.seat)||null;
+  return G.gq[0].pi===MP.seat?G.gq[0]:null;
+}
 function askGold(){
-  while(G.gq.length&&Math.min(G.gq[0].n,RK.reduce((a,r)=>a+G.bank[r],0))<=0)G.gq.shift();
+  if(RK.reduce((a,r)=>a+G.bank[r],0)<=0)G.gq=[];
   if(!G.gq.length){closeModal();G.phase=G.goldNext||'main';G.goldNext=null;render();return;}
-  const e=G.gq[0],p=G.players[e.pi],need=Math.min(e.n,RK.reduce((a,r)=>a+G.bank[r],0));
-  if(MP.on&&e.pi!==MP.seat){render();return;}
+  const e=goldEntry();
+  if(!e){render();return;}
+  if(M&&M.kind==='gold'&&M.pi===e.pi)return;   // already choosing
+  const p=G.players[e.pi],need=goldNeed(e);
   M={kind:'gold',pi:e.pi,need,sel:zero()};
   M.redraw=()=>{
     const n=sum(M.sel);
@@ -4043,13 +4161,22 @@ function askGold(){
 }
 MH.goldPick=d=>{if(M&&M.kind==='gold'&&sum(M.sel)<M.need&&M.sel[d.r]<G.bank[d.r]){M.sel[d.r]++;M.redraw();}};
 MH.goldReset=()=>{if(M&&M.kind==='gold'){M.sel=zero();M.redraw();}};
+function goldApply(pi,sel){
+  if(G.phase!=='gold')return false;
+  const e=(G.gq||[]).find(x=>x.pi===pi);if(!e)return false;
+  if(!goldPar()&&G.gq[0]!==e)return false;
+  if(sum(sel)!==goldNeed(e)||RK.some(r=>(sel[r]||0)>G.bank[r]))return false;
+  const p=G.players[pi];
+  FX.fromBank(pi,sel);RK.forEach(r=>{if(sel[r]){p.res[r]+=sel[r];G.bank[r]-=sel[r];}});
+  log(`${p.name} בחר ${RK.filter(r=>sel[r]).map(r=>(sel[r]>1?sel[r]+'×':'')+'[[r:'+r+']]').join(' ')} ${e.aq?'(אמת מים)':'משדה הזהב'}`);
+  G.gq=G.gq.filter(x=>x!==e);
+  return true;
+}
 MH.goldOk=()=>{
   if(!M||M.kind!=='gold'||sum(M.sel)!==M.need)return;
-  const p=G.players[M.pi];
-  FX.fromBank(M.pi,M.sel);RK.forEach(r=>{p.res[r]+=M.sel[r];G.bank[r]-=M.sel[r];});
-  log(`${p.name} בחר ${RK.filter(r=>M.sel[r]).map(r=>(M.sel[r]>1?M.sel[r]+'×':'')+'[[r:'+r+']]').join(' ')} ${G.gq[0]&&G.gq[0].aq?'(אמת מים)':'משדה הזהב'}`);
-  G.gq.shift();closeModal();M=null;
-  askGold();
+  const pi=M.pi,sel={...M.sel};
+  closeModal();M=null;
+  if(!parDo(()=>{if(!goldApply(pi,sel))return false;askGold();return true;}))render();
 };
 
 /* ================= Multiplayer (shared database) ================= */
@@ -4217,6 +4344,7 @@ function baSteal(after){
 const baDevLeft=()=>G.ba.deck.length+G.ba.disc.length;
 function baBuyDev(){
   const p=G.players[G.turn];
+  if(G.sub){setNote(SBNO);return;}   // a Barbarian Attack card is played the moment it's bought, and a build phase plays no cards
   if(G.phase!=='main'||G.ba.pend||!afford(p,COST.dev)||!baDevLeft())return;
   pay(p,COST.dev);FX.dev(G.turn);
   log(`${p.name} קנה קלף פיתוח`);
@@ -4696,7 +4824,10 @@ const addAmt=(p,r,n)=>{if(r==='gc')p.gc=(p.gc||0)+n;else p.res[r]+=n;};
 const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 
 /* ---- "what's new": once per device after a big update ---- */
-const WHATSNEW={'3.7':{t:'מה חדש בגרסה 3.7',l:[
+const WHATSNEW={'3.9':{t:'מה חדש בגרסה 3.9',l:[
+  '5-6 שחקנים: התור הזוגי הוחלף בשלב בנייה עם פעמון, כמו בחוק הישן. לוחצים על הפעמון הקטן בריבוע שלך בתור של מישהו אחר, ובסוף התור שלו תקבל שלב בנייה קצר. מי שלא לחץ מדולג.',
+  'בשלב הבנייה בונים וקונים בלבד: אין מסחר ואין משחק קלפים. הפעמון נכבה לבד אחרי השלב.',
+  'באונליין כולם פועלים בבת אחת: זריקת חצי כשיוצא 7, חבלה, חתונה, בחירה משדה זהב ומאמת המים, נמל מסחרי, זריקת קלף התקדמות עודף ובחירת העיר שנפגעת מהברברים. כל אחד בוחר בטלפון שלו ולא מחכים בתור.']},'3.7':{t:'מה חדש בגרסה 3.7',l:[
   'עולם חדש (מפה אקראית): לפני ההנחה כל שחקן בתורו שולף נמל ומניח אותו על החוף, כמו בחוברת של יורדי ים.',
   'דרכים חדשות: שביל עפר כמו בימי הביניים, עם שוליים בצבע שלך וחריצי גלגלים.',
   'בלובי לוחצים על העיגול ובוחרים צבע מתוך כל הצבעים.',
@@ -5041,7 +5172,39 @@ function whatsNew(){
 const MP={on:false,code:null,uid:null,seat:-1,order:[],last:'',t:null,db:null,seats:[],acc:{},name:'',started:false,host:false,room:null,ready:false};
 let applying=false;
 const actor=()=>G.phase==='discard'?G.discardQ[0]:G.phase==='gold'?(G.gq[0]?G.gq[0].pi:cur()):G.phase==='ask'?(G.askq&&G.askq[0]?G.askq[0].pi:cur()):cur();
-const mine=()=>!MP.on||!G||MP.seat===actor();
+/* 3.9: online, the seats that may act right now in a step everyone does at once (null when the step is one player's) */
+function parList(){
+  if(!G||!MP.on)return null;
+  if(G.phase==='discard')return [...(G.discardQ||[])];
+  if(G.phase==='gold')return goldPar()?[...new Set((G.gq||[]).map(e=>e.pi))]:null;
+  if(G.phase==='ask'){const g=askGroup();return g.length&&PAR_ASK.includes(g[0].k)&&!g[0].end?[...new Set(g.map(a=>a.pi))]:null;}
+  return null;
+}
+const mine=()=>{if(!MP.on||!G)return true;const ps=parList();return ps?ps.includes(MP.seat):MP.seat===actor();};
+/* A choice made in a step everyone does at once. If another player's choice reaches the server first, this one is
+   applied again on top of theirs (MP.redo) instead of being lost; G.pops holds the ids already in the state, so a
+   choice is never counted twice */
+function parDo(a,b){
+  const fn=typeof a==='function'?a:b;
+  if(!MP.on||applying)return fn();
+  const before=snap(),r=fn(),changed=snap()!==before;
+  if(!changed)return r===undefined?false:r;
+  const id=Math.random().toString(36).slice(2,9);
+  (G.pops=G.pops||[]).push(id);if(G.pops.length>24)G.pops=G.pops.slice(-24);
+  (MP.redo=MP.redo||[]).push({id,fn,seq:MP.rseq=(MP.rseq||0)+1});
+  mpAfterRender();
+  return r===undefined?true:r;
+}
+function parRedo(){
+  const list=MP.redo||[];if(!list.length||!G)return false;
+  MP.redo=[];let did=false;
+  list.forEach(o=>{
+    if((G.pops||[]).includes(o.id))return;   // already in this state
+    const before=snap();o.fn();
+    if(snap()!==before){(G.pops=G.pops||[]).push(o.id);if(G.pops.length>24)G.pops=G.pops.slice(-24);MP.redo.push(o);did=true;}
+  });
+  return did;
+}
 const viewSeat=()=>{if(MP.on)return MP.seat>=0?MP.seat:cur();const a=actor();return a==null?cur():a;};
 /* whose eyes are on this screen: online, this device's seat (-1 for a watcher); on one device, the player acting now */
 const meSeat=()=>MP.on?MP.seat:(G?viewSeat():-1);
@@ -5050,7 +5213,7 @@ function snap(){
   return JSON.stringify({h:G.hexes.map(h=>[h.q,h.r,h.t,h.n,h.isl==null?-1:h.isl]),ports:G.ports,v:G.verts.map(v=>[v.owner,v.city?1:0]),e:G.edges.map(e=>e.owner),
     players:G.players,bank:G.bank,deck:G.deck,robber:G.robber,seq:G.seq,step:G.step,stage:G.stage,last:G.last,phase:G.phase,turn:G.turn,turnNo:G.turnNo,
     dice:G.dice,mode:G.mode,afterRobber:G.afterRobber,discardQ:G.discardQ,devPlayed:G.devPlayed,bag:G.bag,lastSum:G.lastSum,freeRoads:G.freeRoads,
-    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-80),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,askq:G.askq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pair:!!G.pair,root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart,stats:G.stats||null,dl:G.dl||null,stv:G.stv||null,gn:G.goldNext||null,ba:G.ba||null,duo:G.duo||null,hb:G.hb||null});
+    longest:G.longest,army:G.army,winner:G.winner,log:G.log.slice(-80),offer:G.offer||null,ck:G.ck||null,ev:G.ev==null?null:G.ev,sf:G.sf||'',pirate:G.pirate==null?-1:G.pirate,gq:G.gq||[],pfx:G.pfx||null,dqk:G.dqk||null,askq:G.askq||[],home:G.home||[],mv:G.mv==null?null:G.mv,nsh:G.nsh||[],shm:!!G.shm,sfk:G.sfk||'',pops:G.pops||[],sbp:!!G.sbp,bell:G.bell||[],bst:G.bst||[],root:G.root==null?G.turn:G.root,sub:!!G.sub,big:!!G.big,robStart:G.robStart==null?-1:G.robStart,pirStart:G.pirStart==null?-1:G.pirStart,stats:G.stats||null,dl:G.dl||null,stv:G.stv||null,gn:G.goldNext||null,ba:G.ba||null,duo:G.duo||null,hb:G.hb||null});
 }
 /* server state is untrusted: strip markup from every string, check the shape, fix colors and names */
 const BAD_KEYS={__proto__:1,constructor:1,prototype:1};
@@ -5091,7 +5254,7 @@ function loadState(str){
   const portAt={};o.ports.forEach(p=>{portAt[edges[p.edge].a]=p.type;portAt[edges[p.edge].b]=p.type;});
   G={hexes,verts,edges,ports:o.ports,portAt,deck:o.deck,robber:o.robber,seq:o.seq,step:o.step,stage:o.stage,last:o.last,players:o.players,bank:o.bank,
     phase:o.phase,turn:o.turn,turnNo:o.turnNo,dice:o.dice,mode:o.mode,afterRobber:o.afterRobber,discardQ:o.discardQ,devPlayed:o.devPlayed,bag:o.bag,
-    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,askq:o.askq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pair:!!o.pair,root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart,stats:(o.stats&&typeof o.stats==='object'&&Array.isArray(o.stats.dice))?o.stats:null,dl:(o.dl&&typeof o.dl==='object'&&typeof o.dl.k==='string'&&Number.isFinite(+o.dl.t))?{k:o.dl.k.slice(0,40),t:+o.dl.t}:null,stv:Array.isArray(o.stv)?o.stv.filter(i=>Number.isInteger(i)&&i>=0&&i<o.players.length).slice(0,6):null,goldNext:o.gn==='roll'?'roll':null,ba:(o.ba&&typeof o.ba==='object'&&Array.isArray(o.ba.b))?o.ba:undefined,duo:(o.duo&&typeof o.duo==='object'&&Array.isArray(o.duo.tk)&&Array.isArray(o.duo.q))?o.duo:undefined,hb:(o.hb&&typeof o.hb==='object'&&Array.isArray(o.hb.left)&&Array.isArray(o.hb.seq))?o.hb:undefined};
+    lastSum:o.lastSum,freeRoads:o.freeRoads,longest:o.longest,army:o.army,winner:o.winner,log:o.log,offer:o.offer,ck:o.ck||undefined,ev:o.ev,sf:o.sf||'',pirate:o.pirate==null?-1:o.pirate,gq:o.gq||[],pfx:o.pfx||null,dqk:o.dqk||null,askq:o.askq||[],home:o.home||[],mv:o.mv,nsh:o.nsh||[],shm:!!o.shm,sfk:o.sfk||'',pops:Array.isArray(o.pops)?o.pops.filter(x=>typeof x==='string').slice(-24):[],sbp:o.sbp!=null?!!o.sbp:!!o.pair,bell:Array.isArray(o.bell)?o.bell.map(x=>+x||0).slice(0,6):[],bst:Array.isArray(o.bst)?o.bst.map(x=>+x||0).slice(0,6):[],root:o.root==null?o.turn:o.root,sub:!!o.sub,big:!!o.big,robStart:o.robStart,pirStart:o.pirStart,stats:(o.stats&&typeof o.stats==='object'&&Array.isArray(o.stats.dice))?o.stats:null,dl:(o.dl&&typeof o.dl==='object'&&typeof o.dl.k==='string'&&Number.isFinite(+o.dl.t))?{k:o.dl.k.slice(0,40),t:+o.dl.t}:null,stv:Array.isArray(o.stv)?o.stv.filter(i=>Number.isInteger(i)&&i>=0&&i<o.players.length).slice(0,6):null,goldNext:o.gn==='roll'?'roll':null,ba:(o.ba&&typeof o.ba==='object'&&Array.isArray(o.ba.b))?o.ba:undefined,duo:(o.duo&&typeof o.duo==='object'&&Array.isArray(o.duo.tk)&&Array.isArray(o.duo.q))?o.duo:undefined,hb:(o.hb&&typeof o.hb==='object'&&Array.isArray(o.hb.left)&&Array.isArray(o.hb.seq))?o.hb:undefined};
   baGraph();
 }
 function diffFX(o,n,mask){
@@ -5135,10 +5298,14 @@ function applyRemote(d){
     render();
   }finally{applying=false;}
   if(!G)return;
+  const redone=parRedo();
+  if(redone)render();
   if(M&&M.kind==='win'&&G.phase!=='over'){closeModal();lastKey='';setNote('משחק חוזר התחיל');}
   if(G.phase==='over'){if(!M||M.kind!=='win'){closeModal();showWin();}return;}
-  if(G.phase==='discard'&&G.discardQ[0]===MP.seat&&!M)askDiscard();
-  if(G.phase==='gold'&&G.gq.length&&G.gq[0].pi===MP.seat&&!M)askGold();
+  if(G.phase==='discard'&&G.discardQ.includes(MP.seat)&&!M)askDiscard();
+  if(G.phase==='gold'&&goldEntry()&&!M)askGold();
+  if(M&&(M.kind==='discard'&&!(G.phase==='discard'&&G.discardQ.includes(M.pi))||M.kind==='gold'&&!(G.phase==='gold'&&G.gq.some(e=>e.pi===M.pi))))closeModal();   // moved on for this player (time ran out)
+  return redone;
 }
 function mpAfterRender(){
   if(!MP.on||applying||!G||MP.seat<0)return;
@@ -5152,7 +5319,7 @@ async function pushState(){
   if(!MP.on||MP.seat<0||!MP.code)return;
   if(MP.pushing){MP.pendPush=true;return;}
   MP.pushing=true;MP.pendPush=false;clearTimeout(MP.retryT);
-  const st=MP.last,base=MP.rev||0,code=MP.code,ref=MP.db.doc('rooms/'+code);
+  const st=MP.last,base=MP.rev||0,code=MP.code,ref=MP.db.doc('rooms/'+code),rs=MP.rseq||0;
   let res;
   try{
     res=await MP.db.tx(async t=>{
@@ -5168,6 +5335,7 @@ async function pushState(){
   if(!MP.on||MP.code!==code)return;
   if(res.ok){
     MP.rev=res.rev;MP.retryN=0;
+    if(MP.redo)MP.redo=MP.redo.filter(o=>o.seq>rs);
     if(MP.offline){MP.offline=false;setNote('החיבור חזר, המהלך נשמר');}
     if(MP.pendPush||MP.last!==st)pushState();
     return;
@@ -5175,7 +5343,7 @@ async function pushState(){
   if(res.gone)return;
   if(res.conflict){
     MP.pendPush=false;MP.offline=false;MP.retryN=0;
-    if(res.d.state&&res.d.status==='playing'){applyRemote(res.d);setNote('שחקן אחר עשה מהלך באותו רגע. הלוח עודכן, נסה שוב');}
+    if(res.d.state&&res.d.status==='playing'){if(!applyRemote(res.d))setNote('שחקן אחר עשה מהלך באותו רגע. הלוח עודכן, נסה שוב');}
     else MP.rev=res.d.rev||0;
     return;
   }
@@ -5206,7 +5374,7 @@ function drawOffer(){
 }
 $('#tpanel').addEventListener('click',async e=>{
   const b=e.target.closest('[data-acc]');if(!b||b.disabled||!G.offer)return;
-  try{await MP.db.doc(`rooms/${MP.code}/acc/${MP.uid}`).set({offer:G.offer.id,ok:b.dataset.acc==='1'});}catch(x){setNote('התשובה לא נשלחה, בדוק חיבור ונסה שוב');}
+  try{await MP.db.doc(`rooms/${MP.code}/acc/${MP.uid}`).set({offer:G.offer.id,ok:b.dataset.acc==='1',cg:null,cw:null},{merge:true});}catch(x){setNote('התשובה לא נשלחה, בדוק חיבור ונסה שוב');}
 });
 $('#tpanel').addEventListener('click',async e=>{
   if(!G||!G.offer||MP.seat<0||G.offer.from===MP.seat)return;
@@ -5219,7 +5387,7 @@ $('#tpanel').addEventListener('click',async e=>{
   else if((b=q('[data-cowa]'))){const r=b.dataset.cowa;if(CO.w[r]<9){CO.w[r]++;CO.g[r]=0;}}
   else if((b=q('[data-co]'))&&!b.disabled){
     if(b.dataset.co==='x')CO.id=null;
-    else{const id=G.offer.id;try{await MP.db.doc(`rooms/${MP.code}/acc/${MP.uid}`).set({offer:id,ok:'c',cg:{...CO.g},cw:{...CO.w}});CO.id=null;}catch(x){setNote('הצעת הנגד לא נשלחה, בדוק חיבור ונסה שוב');}}
+    else{const id=G.offer.id;try{await MP.db.doc(`rooms/${MP.code}/acc/${MP.uid}`).set({offer:id,ok:'c',cg:{...CO.g},cw:{...CO.w}},{merge:true});CO.id=null;}catch(x){setNote('הצעת הנגד לא נשלחה, בדוק חיבור ונסה שוב');}}
   }else return;
   drawOffer();
 });
@@ -5286,10 +5454,10 @@ function mpSub(code,spect){
       chatDraw();
     },()=>{}));}catch(e){}
     rxListen(code);
-    if(!spect)MP.unsubs.push(MP.db.collection(`rooms/${code}/acc`).onSnapshot(q=>{
+    MP.unsubs.push(MP.db.collection(`rooms/${code}/acc`).onSnapshot(q=>{   // trade answers, and (3.9) the build-phase bells, so watchers see bells too
       MP.acc={};q.docs.forEach(x=>{MP.acc[x.id]=x.data();});
       if(M&&M.kind==='trade'&&M.step===2)M.redraw();
-      if(G&&MP.on)drawTradeArea();
+      if(G&&MP.on){drawTradeArea();if(G.sbp)drawPlayers();}
     },onErr));
   }catch(e){onErr();}
 }
