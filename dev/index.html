@@ -443,6 +443,10 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .wstats td,.wstats th{padding:4px 3px;text-align:center;border-bottom:1px solid #e0d8c5}
 .wstats th{font-size:12px;color:#5b6b7c;font-weight:600}
 .wstats td:first-child,.wstats th:first-child{text-align:start}
+.vpb{display:grid;gap:6px;margin-top:2px}.vpb h4{margin:4px 0 0}
+.vpr{border:1px solid #e0d8c5;border-radius:12px;padding:7px 9px;background:#fffdf7}.vpr.win{border-color:#e9b949;background:#fff7e0}
+.vph{display:flex;align-items:center;gap:6px;font-size:14px}.vph .dot{display:inline-block}.vph span{margin-inline-start:auto;font-weight:800}
+.vpc{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.vpi{font-size:12px;background:#f1ebdc;border-radius:999px;padding:2px 8px;color:#1d2a3a}.vpi b{color:#1e7be0}.vpi.z{opacity:.7}.vpi.z b{color:#5b6b7c}
 /* counter-offer */
 .tb.co{font-size:14px;width:auto;padding:0 10px}
 .mark.co{background:#e9a21b}
@@ -1871,6 +1875,32 @@ $('#mbox').addEventListener('click',e=>{
   if(f)f(b.dataset);
 });
 
+/* 4.1: where each player's points come from. The rows add up exactly to vp(pi,true) (tests/t_v41.js checks it) */
+function vpParts(pi){
+  const p=G.players[pi],out=[],add=(k,label,n,pts)=>{if(pts>0||(n>0&&k==='cq'))out.push({k,label,n,pts});};
+  const live=p.settle.filter(i=>!(G.ba&&baVCq(i))),cq=p.settle.length-live.length;
+  const st=live.filter(i=>!G.verts[i].city).length,ct=live.filter(i=>G.verts[i].city).length;
+  const mt=G.ck?TRACKS.filter(t=>G.ck.metro[t[0]].o===pi).length:0;
+  add('s',st===1?'יישוב':'יישובים',st,st);
+  add('c',ct===1?'עיר':'ערים',ct,2*ct);
+  if(mt)add('m',mt===1?'מטרופולין':'מטרופולינים',mt,2*mt);
+  if(cq)add('cq',cq===1?'מבנה שנכבש בידי הברברים':'מבנים שנכבשו בידי הברברים',cq,0);
+  if(G.longest===pi)add('lr','הדרך הארוכה',0,2);
+  if(G.army===pi)add('la','הצבא הגדול',0,2);
+  if(p.ib)add('ib',(p.isl&&p.isl.length)?(p.isl.length===1?'התיישבות באי חדש':'התיישבות ב-'+p.isl.length+' איים חדשים'):'איים חדשים',0,p.ib);
+  if(G.ck&&p.vpt)add('d',p.vpt===1?'מגן קטאן (הגנה מהברברים)':'מגיני קטאן (הגנה מהברברים)',p.vpt,p.vpt);
+  if(G.ck&&p.vpc)add('pc',p.vpc===1?'קלף התקדמות של נקודה':'קלפי התקדמות של נקודה',p.vpc,p.vpc);
+  if(G.ck&&G.ck.merch&&G.ck.merch.o===pi)add('me','הסוחר',0,1);
+  if(G.ba){const pr=baPrVP(p);if(pr)add('pr','אסירים ('+(p.pr||0)+')',0,pr);}
+  const dv=p.dev.filter(c=>c.t==='vp').length;
+  if(dv)add('vp',dv===1?'קלף נקודת ניצחון':'קלפי נקודת ניצחון',dv,dv);
+  return out;
+}
+function vpPartsHTML(){
+  const order=G.players.map((p,i)=>i).filter(i=>!G.players[i].neu).sort((a,b)=>vp(b,true)-vp(a,true));
+  return `<div class="vpb"><h4>ממה כל אחד קיבל נקודות</h4>${order.map(i=>{const p=G.players[i];
+    return `<div class="vpr${i===G.winner?' win':''}"><div class="vph"><i class="dot" style="background:${p.color}"></i><b>${esc(p.name)}</b><span>${vp(i,true)} נק׳</span></div><div class="vpc">${vpParts(i).map(x=>`<span class="vpi${x.pts?'':' z'}" data-k="${x.k}">${x.n?x.n+' ':''}${x.label} <b>${x.pts?'+'+x.pts:'0'}</b></span>`).join('')}</div></div>`;}).join('')}</div>`;
+}
 function winStatsHTML(){
   const st=G.stats;if(!st||!Array.isArray(st.dice))return '';
   const d=st.dice,mx=Math.max(1,...d.slice(2,13).map(x=>+x||0)),W=286,H=112,bw=W/11;
@@ -1891,7 +1921,7 @@ function showWin(){
   const rows=G.players.map((p,i)=>({p,i,v:vp(i,true)})).filter(x=>!x.p.neu).sort((a,b)=>b.v-a.v);
   const plain=`<div style="display:grid;gap:4px">${rows.map(x=>`<div style="display:flex;justify-content:space-between"><span><i class="dot" style="display:inline-block;vertical-align:middle;background:${x.p.color}"></i> ${esc(x.p.name)}</span><b>${x.v}</b></div>`).join('')}</div>`;
   const canRe=!MP.on||(MP.host&&MP.seat>=0);
-  openModal(`<h3>${esc(G.players[G.winner].name)} ניצח!</h3>${winStatsHTML()||plain}${canRe?'<button class="primary" data-do="rematch">משחק חוזר עם אותם שחקנים</button>':(MP.seat>=0?'<p class="hint" style="margin:0">המארח יכול להתחיל משחק חוזר עם אותם שחקנים.</p>':'')}<button class="ghost2" data-do="${MP.on?'toRoom':'restart'}">${MP.on?'יציאה למסך הבית':'משחק חדש'}</button>`);
+  openModal(`<h3>${esc(G.players[G.winner].name)} ניצח!</h3>${winStatsHTML()||plain}${vpPartsHTML()}${canRe?'<button class="primary" data-do="rematch">משחק חוזר עם אותם שחקנים</button>':(MP.seat>=0?'<p class="hint" style="margin:0">המארח יכול להתחיל משחק חוזר עם אותם שחקנים.</p>':'')}<button class="ghost2" data-do="${MP.on?'toRoom':'restart'}">${MP.on?'יציאה למסך הבית':'משחק חדש'}</button>`);
   M={kind:'win'};
 }
 MH.rematch=()=>{
