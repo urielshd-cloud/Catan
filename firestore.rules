@@ -132,6 +132,28 @@ service cloud.firestore {
       }
     }
 
+    // טבלת שחקנים (גרסה 4.1): משחק אחד שהסתיים = מסמך אחד, נכתב פעם אחת ולא משתנה. כולם קוראים.
+    // כותב רק מי שישב במשחק (או מפתח, לייבוא משחקים ישנים), עם שמות השחקנים, מי ניצח ומזהה החדר
+    match /results/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['code', 't0', 'at', 'names', 'win', 'by', 'm'])
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-Z0-9]{4,6}$')
+        && request.resource.data.t0 is int
+        && id == request.resource.data.code + '_' + string(request.resource.data.t0)
+        && request.resource.data.names is list
+        && request.resource.data.names.size() >= 2 && request.resource.data.names.size() <= 6
+        && request.resource.data.win is int
+        && request.resource.data.win >= 0 && request.resource.data.win < request.resource.data.names.size()
+        && request.resource.data.at is number
+        && request.resource.data.m is string && request.resource.data.m.size() <= 20
+        && request.resource.data.by == request.auth.uid
+        && (request.auth.uid in get(/databases/$(db)/documents/rooms/$(request.resource.data.code)).data.get('order', [])
+          || exists(/databases/$(db)/documents/devs/$(request.auth.uid)));
+      allow update, delete: if false;
+    }
+
     // גרסת בדיקה (dev): רשימת המפתחים. מסמך לכל חשבון מורשה, לפי המזהה שלו (uid). מוסיפים רק ידנית בקונסולה.
     // כל חשבון יכול רק לבדוק אם הוא עצמו ברשימה, ואף אחד לא יכול לכתוב אליה מהאתר
     match /devs/{uid} {

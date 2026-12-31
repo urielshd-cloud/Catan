@@ -443,6 +443,10 @@ body{background:radial-gradient(120% 80% at 50% 45%,#2a78c4 0%,#1d63ad 55%,#164f
 .wstats td,.wstats th{padding:4px 3px;text-align:center;border-bottom:1px solid #e0d8c5}
 .wstats th{font-size:12px;color:#5b6b7c;font-weight:600}
 .wstats td:first-child,.wstats th:first-child{text-align:start}
+.vpb{display:grid;gap:6px;margin-top:2px}.vpb h4{margin:4px 0 0}
+.vpr{border:1px solid #e0d8c5;border-radius:12px;padding:7px 9px;background:#fffdf7}.vpr.win{border-color:#e9b949;background:#fff7e0}
+.vph{display:flex;align-items:center;gap:6px;font-size:14px}.vph .dot{display:inline-block}.vph span{margin-inline-start:auto;font-weight:800}
+.vpc{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.vpi{font-size:12px;background:#f1ebdc;border-radius:999px;padding:2px 8px;color:#1d2a3a}.vpi b{color:#1e7be0}.vpi.z{opacity:.7}.vpi.z b{color:#5b6b7c}
 /* counter-offer */
 .tb.co{font-size:14px;width:auto;padding:0 10px}
 .mark.co{background:#e9a21b}
@@ -670,6 +674,8 @@ body.noanim .m4,body.noanim .mbox,body.noanim .sheet{animation:none!important}
 .prof4 .pf{flex:1;min-width:0;display:grid;gap:4px}
 .prof4 label{font-size:12px;font-weight:700;color:var(--mut)}
 .prof4 input{min-height:46px!important;padding:8px 12px!important;text-align:start!important;font-weight:800!important}
+.brd4{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-bottom:12px;border:2px solid rgba(255,204,61,.45)!important;border-radius:16px;background:linear-gradient(180deg,var(--card),var(--card2))!important;color:#fff;font-weight:800;font-size:16px}.brd4 small{font-weight:600;font-size:12px;opacity:.8}
+.brdt{width:100%;border-collapse:collapse;font-size:14px}.brdt th,.brdt td{padding:6px 4px;text-align:center;border-bottom:1px solid #e0d8c5}.brdt th{font-size:12px;color:#5b6b7c;font-weight:600}.brdt td:nth-child(2),.brdt th:nth-child(2){text-align:start}.brdt tr.me td{background:#fff7e0;font-weight:800}.brdt td:first-child{color:#8a6d1d;font-weight:800;width:28px}.brdw{max-height:56vh;overflow:auto}
 #homeStats{margin:0!important;font-size:13px;color:var(--mut)!important;text-align:start!important}
 .join4 .rowbtns{grid-template-columns:1fr 112px;margin:0}
 .join4 #joinCode{font-size:20px!important;font-weight:800;letter-spacing:5px}
@@ -815,7 +821,7 @@ body.noanim .colpick .cpbox{animation:none}
 </style>
 <script>
 window.DEVBUILD=true;
-window.DEV_BUILD='4.0'; // test build number: goes up with every merge to the test build, shown on the orange tag
+window.DEV_BUILD='4.1'; // test build number: goes up with every merge to the test build, shown on the orange tag
 /* גרסת בדיקה: ההגדרות במכשיר נשמרות בנפרד מהאתר הפתוח (קידומת dev:), כדי שבדיקות לא ישנו את המשחק הרגיל באותו דפדפן */
 (function(){
   try{
@@ -871,7 +877,8 @@ window.DEV_BUILD='4.0'; // test build number: goes up with every merge to the te
     /* מזהה שחקן וירטואלי לכל מכשיר (ולכל לשונית עם ?as=2 וכו'), כדי שחשבון אחד יוכל לשבת בכמה מקומות באותו חדר בדיקה */
     const devId=(()=>{let k;try{k=localStorage.getItem('catanDevDevice');if(!k){k=Math.random().toString(36).slice(2,8);localStorage.setItem('catanDevDevice',k);}}catch(e){k='x';}return k;})();
     let as='';try{as=(new URLSearchParams(location.search).get('as')||'').replace(/[^a-z0-9]/gi,'').slice(0,6);}catch(e){}
-    const path=p=>String(p).replace(/^rooms(\/|$)/,'dev_rooms$1');
+    const path=p=>String(p).replace(/^rooms(\/|$)/,'dev_rooms$1').replace(/^results(\/|$)/,'dev_rooms/_res/results$1'); // 4.1: test players table kept apart too
+    DEV.liveDb={doc:p=>fdb.doc(p),collection:p=>fdb.collection(p),tx:f=>fdb.runTransaction(f)}; // only the old-games import below uses the open site's data
     window.claude={use:async n=>{
       if(!(await allowed))return null;
       if(n==='db')return {doc:p=>fdb.doc(path(p)),collection:p=>fdb.collection(path(p)),tx:f=>fdb.runTransaction(f)};
@@ -907,7 +914,7 @@ LIVEONLY-->
   <div class="scroll"><div class="hero4"><span class="logo4" id="homeLogo"></span><h1>קליפקאטן</h1><p class="tg4">קאטן עם החברים, מכל מקום</p></div>
   <p id="mpWait" class="wait4"><i></i><i></i><i></i><span>מתחבר לשרת…</span></p><div id="mpBtns" class="stack4" hidden><div class="prof4"><span class="av4" id="homeAv" aria-hidden="true">?</span><div class="pf"><label for="myNameIn">השם שלך</label><input id="myNameIn" maxlength="14" placeholder="איך יקראו לך במשחק?" aria-label="השם שלך"><p id="homeStats" hidden></p></div></div><button class="bigbtn cta4" id="homeCreate"><span class="bi" data-ico="users"></span><span class="bt"><b>צור חדר לשחקנים מרחוק</b><small>מזמינים חברים בלינק או בקוד</small></span></button>
   <div class="card4 join4"><div class="ch4"><span data-ico="key"></span>הצטרף לחדר</div><div class="rowbtns"><input id="joinCode" maxlength="6" placeholder="קוד החדר" style="text-transform:uppercase;direction:ltr;text-align:center;min-height:52px;padding:10px" autocomplete="off"><button id="homeJoin" class="btn4 blue">הצטרף</button></div></div>
-  <button id="rejoin" class="rej4" hidden></button><div class="card4" id="openGames" style="text-align:start"><b>משחקים פתוחים</b><p class="hint" style="margin:6px 0 0;color:#cfe0f3">טוען…</p></div></div>
+  <button id="rejoin" class="rej4" hidden></button><button id="homeBoard" class="brd4" hidden><span aria-hidden="true">🏆</span><span>טבלת שחקנים</span><small id="homeBoardSub"></small></button><div class="card4" id="openGames" style="text-align:start"><b>משחקים פתוחים</b><p class="hint" style="margin:6px 0 0;color:#cfe0f3">טוען…</p></div></div>
   <div id="mpOff" class="card4" hidden style="text-align:center"><p style="margin:0 0 10px;font-weight:700">משחק מרחוק לא זמין כרגע. בדוק חיבור לאינטרנט ונסה שוב.</p><button class="bigbtn blue" id="mpRetry" style="width:60%;min-height:48px;font-size:16px">⟳ רענן</button></div>
   <p id="homeErr" class="err4"></p>
   <button class="bigbtn cta4 blue" id="homeLocal"><span class="bi" data-ico="phoneW"></span><span class="bt"><b>משחק על מכשיר אחד</b><small>מעבירים את הטלפון בין השחקנים</small></span></button><p class="ver" id="homeVer"></p></div></div>
@@ -977,7 +984,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,duo:true,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='4.0';
+const APP_VERSION='4.1';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -1871,6 +1878,32 @@ $('#mbox').addEventListener('click',e=>{
   if(f)f(b.dataset);
 });
 
+/* 4.1: where each player's points come from. The rows add up exactly to vp(pi,true) (tests/t_v41.js checks it) */
+function vpParts(pi){
+  const p=G.players[pi],out=[],add=(k,label,n,pts)=>{if(pts>0||(n>0&&k==='cq'))out.push({k,label,n,pts});};
+  const live=p.settle.filter(i=>!(G.ba&&baVCq(i))),cq=p.settle.length-live.length;
+  const st=live.filter(i=>!G.verts[i].city).length,ct=live.filter(i=>G.verts[i].city).length;
+  const mt=G.ck?TRACKS.filter(t=>G.ck.metro[t[0]].o===pi).length:0;
+  add('s',st===1?'יישוב':'יישובים',st,st);
+  add('c',ct===1?'עיר':'ערים',ct,2*ct);
+  if(mt)add('m',mt===1?'מטרופולין':'מטרופולינים',mt,2*mt);
+  if(cq)add('cq',cq===1?'מבנה שנכבש בידי הברברים':'מבנים שנכבשו בידי הברברים',cq,0);
+  if(G.longest===pi)add('lr','הדרך הארוכה',0,2);
+  if(G.army===pi)add('la','הצבא הגדול',0,2);
+  if(p.ib)add('ib',(p.isl&&p.isl.length)?(p.isl.length===1?'התיישבות באי חדש':'התיישבות ב-'+p.isl.length+' איים חדשים'):'איים חדשים',0,p.ib);
+  if(G.ck&&p.vpt)add('d',p.vpt===1?'מגן קטאן (הגנה מהברברים)':'מגיני קטאן (הגנה מהברברים)',p.vpt,p.vpt);
+  if(G.ck&&p.vpc)add('pc',p.vpc===1?'קלף התקדמות של נקודה':'קלפי התקדמות של נקודה',p.vpc,p.vpc);
+  if(G.ck&&G.ck.merch&&G.ck.merch.o===pi)add('me','הסוחר',0,1);
+  if(G.ba){const pr=baPrVP(p);if(pr)add('pr','אסירים ('+(p.pr||0)+')',0,pr);}
+  const dv=p.dev.filter(c=>c.t==='vp').length;
+  if(dv)add('vp',dv===1?'קלף נקודת ניצחון':'קלפי נקודת ניצחון',dv,dv);
+  return out;
+}
+function vpPartsHTML(){
+  const order=G.players.map((p,i)=>i).filter(i=>!G.players[i].neu).sort((a,b)=>vp(b,true)-vp(a,true));
+  return `<div class="vpb"><h4>ממה כל אחד קיבל נקודות</h4>${order.map(i=>{const p=G.players[i];
+    return `<div class="vpr${i===G.winner?' win':''}"><div class="vph"><i class="dot" style="background:${p.color}"></i><b>${esc(p.name)}</b><span>${vp(i,true)} נק׳</span></div><div class="vpc">${vpParts(i).map(x=>`<span class="vpi${x.pts?'':' z'}" data-k="${x.k}">${x.n?x.n+' ':''}${x.label} <b>${x.pts?'+'+x.pts:'0'}</b></span>`).join('')}</div></div>`;}).join('')}</div>`;
+}
 function winStatsHTML(){
   const st=G.stats;if(!st||!Array.isArray(st.dice))return '';
   const d=st.dice,mx=Math.max(1,...d.slice(2,13).map(x=>+x||0)),W=286,H=112,bw=W/11;
@@ -1891,7 +1924,7 @@ function showWin(){
   const rows=G.players.map((p,i)=>({p,i,v:vp(i,true)})).filter(x=>!x.p.neu).sort((a,b)=>b.v-a.v);
   const plain=`<div style="display:grid;gap:4px">${rows.map(x=>`<div style="display:flex;justify-content:space-between"><span><i class="dot" style="display:inline-block;vertical-align:middle;background:${x.p.color}"></i> ${esc(x.p.name)}</span><b>${x.v}</b></div>`).join('')}</div>`;
   const canRe=!MP.on||(MP.host&&MP.seat>=0);
-  openModal(`<h3>${esc(G.players[G.winner].name)} ניצח!</h3>${winStatsHTML()||plain}${canRe?'<button class="primary" data-do="rematch">משחק חוזר עם אותם שחקנים</button>':(MP.seat>=0?'<p class="hint" style="margin:0">המארח יכול להתחיל משחק חוזר עם אותם שחקנים.</p>':'')}<button class="ghost2" data-do="${MP.on?'toRoom':'restart'}">${MP.on?'יציאה למסך הבית':'משחק חדש'}</button>`);
+  openModal(`<h3>${esc(G.players[G.winner].name)} ניצח!</h3>${winStatsHTML()||plain}${vpPartsHTML()}${canRe?'<button class="primary" data-do="rematch">משחק חוזר עם אותם שחקנים</button>':(MP.seat>=0?'<p class="hint" style="margin:0">המארח יכול להתחיל משחק חוזר עם אותם שחקנים.</p>':'')}<button class="ghost2" data-do="${MP.on?'toRoom':'restart'}">${MP.on?'יציאה למסך הבית':'משחק חדש'}</button>`);
   M={kind:'win'};
 }
 MH.rematch=()=>{
@@ -5157,7 +5190,10 @@ const addAmt=(p,r,n)=>{if(r==='gc')p.gc=(p.gc||0)+n;else p.res[r]+=n;};
 const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 
 /* ---- "what's new": once per device after a big update ---- */
-const WHATSNEW={'4.0':{t:'מה חדש בגרסה 4.0',l:[
+const WHATSNEW={'4.1':{t:'מה חדש בגרסה 4.1',l:[
+  'בסוף כל משחק רואים לכל שחקן ממה בדיוק הגיעו הנקודות שלו: יישובים, ערים, מטרופולין, הדרך הארוכה, הצבא הגדול, מגיני קטאן, איים, אסירים וקלפי נקודה.',
+  'טבלת שחקנים חדשה במסך הבית, גלויה לכולם: כמה משחקים כל אחד שיחק וכמה ניצח.',
+  'הסטטיסטיקה שלך נספרת עכשיו לפי השם שלך במשחק, ולא מתאפסת כשמחליפים דפדפן או טלפון. כדאי לשמור על אותו שם.']},'4.0':{t:'מה חדש בגרסה 4.0',l:[
   'מראה חדש לכל המסכים שלפני המשחק: מסך בית עם פרופיל, כפתורים גדולים שנלחצים פנימה וכרטיסים ברורים.',
   'עריכת החדר עכשיו עם אריחים מצוירים לכל מצב, מפה וחוק, סימון ברור של מה שנבחר ונקודות הניצחון של כל מצב.',
   'טיימר עם כפתורי פלוס ומינוס, ומחוונים שמראים את המספר על הידית. מעל כפתור יצירת החדר מופיע סיכום של מה שבחרת.',
@@ -6055,19 +6091,87 @@ function statsScan(docs){
     const x=d.data();let st=x.state;if(!st)return;
     if(typeof st==='string'){if(st.indexOf('"phase":"over"')<0)return;st=JSON.parse(st);}
     if(statsPut(statsGame(d.id,st,x.order,x.at||x.created)))ch=true;
+    resPut(resRec(d.id,st,x.order));
   }catch(e){}});
-  if(ch)statsSave();STATS.ok=true;drawStats();
+  if(ch)statsSave();STATS.ok=true;drawStats();BRD.q.then(()=>brdLoad());
 }
 // the game just ended on this device (also catches a game that a rematch later replaces in the same room)
 function statsEnded(){
-  try{if(!MP.on||MP.spect||MP.seat<0||!G)return;if(statsPut(statsGame(MP.code,G,MP.order,Date.now())))statsSave();}catch(e){}
+  try{if(!MP.on||MP.spect||MP.seat<0||!G)return;if(statsPut(statsGame(MP.code,G,MP.order,Date.now())))statsSave();resPut(resRec(MP.code,G,MP.order)).then(()=>{BRD.at=0;});}catch(e){}
 }
-function statsSum(){const v=Object.values(statsLoad().g),p=v.length,w=v.filter(x=>x&&x.w).length;return {p,w,pct:p?Math.round(100*w/p):0};}
+/* ---- 4.1: players table for everyone, by player name ----
+   The player id is per browser (a new browser, the home-screen app, a link opened inside WhatsApp or cleared data give a new one),
+   so counting by id lost games. Now every finished online game (a winner, 2+ different player ids) is written once to
+   results/{code_t0} by a device that sat in it: at the end of the game, and for older games the home screen finds in this
+   player's rooms. The table and "my stats" group those games by the name each player used in the game. */
+const BRD={done:{},tried:{},list:null,err:false,at:0,off:false,q:Promise.resolve()};
+try{BRD.done=JSON.parse(localStorage.getItem('catanResDone')||'{}')||{};}catch(e){}
+const nameKey=n=>String(n||'').trim().replace(/\s+/g,' ').toLowerCase();
+function myName(){let v='';try{v=($('#myNameIn')&&$('#myNameIn').value)||localStorage.getItem('catanName')||'';}catch(e){}return v.trim()||MP.name||'';}
+// st = game state (object), ord = player ids by seat. Returns {id,d} for the results table, or null
+function resRec(code,st,ord,by){
+  if(!code||!st||!Array.isArray(ord)||new Set(ord).size<2)return null;
+  if(st.phase!=='over'||typeof st.winner!=='number')return null;
+  const pl=Array.isArray(st.players)?st.players:[],idx=pl.map((p,i)=>i).filter(i=>pl[i]&&!pl[i].neu);
+  if(idx.length<2||idx.length>6||!idx.includes(st.winner))return null;
+  const t0=st.stats&&typeof st.stats.t0==='number'?Math.round(st.stats.t0):0;
+  const names=idx.map(i=>String(pl[i].name||'').slice(0,14));
+  const m=[st.ck?'ck':'',st.sf?'sf':'',st.ba?'ba':''].filter(Boolean).join('+')||'base';
+  return {id:String(code)+'_'+t0,d:{code:String(code),t0,at:t0||Date.now(),names,win:idx.indexOf(st.winner),by:by||MP.uid,m}};
+}
+// writes one game once (one at a time). Until the server rules allow the table, reads fail and nothing more is tried this session
+function resPut(r,db){
+  db=db||MP.db;if(!r||!db||BRD.done[r.id]||BRD.tried[r.id]||(BRD.off&&db===MP.db))return BRD.q;
+  BRD.tried[r.id]=1;
+  BRD.q=BRD.q.then(async()=>{
+    try{const ref=db.doc('results/'+r.id);
+      const res=await db.tx(async t=>{const s=await t.get(ref);if(s.exists)return 'had';t.set(ref,r.d);return 'new';});
+      BRD.done[r.id]=1;try{localStorage.setItem('catanResDone',JSON.stringify(BRD.done));}catch(e){}
+      if(res==='new')BRD.at=0;
+    }catch(e){if(e&&/permission/i.test(e.code||e.message||''))BRD.off=true;}
+  });
+  return BRD.q;
+}
+function brdRows(docs){
+  const m={};
+  (docs||[]).forEach(x=>{if(!x||!Array.isArray(x.names))return;const seen={};
+    x.names.forEach((n,i)=>{const k=nameKey(n);if(!k||seen[k])return;seen[k]=1;
+      const r=m[k]||(m[k]={name:String(n).trim(),k,p:0,w:0,at:-1});r.p++;if(i===x.win)r.w++;
+      const t=+x.at||0;if(t>=r.at){r.at=t;r.name=String(n).trim();}});});
+  return Object.values(m).sort((a,b)=>b.w-a.w||(b.w/b.p)-(a.w/a.p)||b.p-a.p||a.name.localeCompare(b.name,'he'));
+}
+async function brdLoad(force){
+  if(!MP.ready||!MP.db)return;
+  if(!force&&BRD.list&&Date.now()-BRD.at<120000)return;
+  try{await BRD.q;const q=await MP.db.collection('results').get();BRD.list=brdRows(q.docs.map(d=>d.data()));BRD.err=false;BRD.at=Date.now();}
+  catch(e){BRD.err=true;}
+  drawStats();drawBrd();
+}
+function brdMine(){const k=nameKey(myName());return k&&BRD.list?BRD.list.find(r=>r.k===k)||null:null;}
+function openBoard(){
+  if(M)return;M={kind:'board'};
+  openModal(`<h3>🏆 טבלת שחקנים</h3><div id="brdBody"><p class="hint" style="margin:0">טוען…</p></div><small style="display:block;opacity:.8;font-size:12px">נספרים משחקים אונליין של 2 שחקנים ומעלה שהגיעו לניצחון, לפי השם של כל שחקן במשחק.</small><button class="primary" data-do="mclose">סגור</button>`);
+  drawBrd();brdLoad(true);
+}
+function drawBrd(){
+  const el=document.getElementById('brdBody');if(!el||!M||M.kind!=='board')return;
+  let h;
+  if(BRD.err&&!BRD.list)h='<p class="hint" style="margin:0">הטבלה עוד לא זמינה. נסה שוב בעוד כמה דקות.</p>';
+  else if(!BRD.list)h='<p class="hint" style="margin:0">טוען…</p>';
+  else if(!BRD.list.length)h='<p class="hint" style="margin:0">עוד אין משחקים בטבלה. כשמשחק אונליין יגיע לניצחון, הוא יופיע כאן.</p>';
+  else{const mk=nameKey(myName());
+    h=`<div class="brdw"><table class="brdt"><tr><th>#</th><th>שחקן</th><th>משחקים</th><th>ניצחונות</th><th>%</th></tr>${BRD.list.map((r,i)=>`<tr${r.k===mk?' class="me"':''}><td>${i+1}</td><td>${esc(r.name)}</td><td>${r.p}</td><td>${r.w}</td><td>${Math.round(100*r.w/r.p)}</td></tr>`).join('')}</table></div>`;}
+  if(el.innerHTML!==h)el.innerHTML=h;
+}
+function statsSum(){const b=brdMine();if(b)return {p:b.p,w:b.w,pct:Math.round(100*b.w/b.p)};
+  const v=Object.values(statsLoad().g),p=v.length,w=v.filter(x=>x&&x.w).length;return {p,w,pct:p?Math.round(100*w/p):0};}
 function statsText(){
   const t=statsSum();if(!t.p)return 'עוד אין משחקים אונליין שהסתיימו';
   return `${t.p===1?'משחק אחד':t.p+' משחקים'} · ${t.w===1?'ניצחון אחד':t.w+' ניצחונות'} (${t.pct}%)`;
 }
-function drawStats(){const el=$('#homeStats');if(!el)return;el.hidden=!(MP.ready&&MP.uid&&STATS.ok);el.textContent='📊 '+statsText();}
+function drawStats(){const el=$('#homeStats');if(!el)return;const h=!(MP.ready&&MP.uid&&(STATS.ok||BRD.list)),t='📊 '+statsText();if(el.hidden!==h)el.hidden=h;if(el.textContent!==t)el.textContent=t;
+  const b=$('#homeBoard');if(b){const bh=!MP.ready;if(b.hidden!==bh)b.hidden=bh;const sub=BRD.list&&BRD.list.length?(BRD.list.length===1?'שחקן אחד':BRD.list.length+' שחקנים'):'';const sb=$('#homeBoardSub');if(sb&&sb.textContent!==sub)sb.textContent=sub;}
+  const ss=document.getElementById('setStats');if(ss&&ss.textContent!==t)ss.textContent=t;}
 async function closeRoom(code){
   try{await MP.db.doc('rooms/'+code).update({status:'closed',closedAt:Date.now()});return true;}catch(e){return false;}
 }
@@ -6425,7 +6529,7 @@ function drawSettings(){
     ${row('להשאיר את המסך דולק',wakeSub,PREF.wake,'data-pref="wake"',!navigator.wakeLock)}
   </div>
   ${inGame?roomRulesHTML():''}
-  ${MP.uid?`<div class="set sset"><h2>${ICO.chart}הסטטיסטיקה שלי</h2><p id="setStats" style="margin:0;font-weight:800">📊 ${statsText()}</p><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">נספרים משחקים אונליין שהגיעו לסוף. הספירה שמורה לפי המכשיר הזה.</small></div>`:''}
+  ${MP.uid?`<div class="set sset"><h2>${ICO.chart}הסטטיסטיקה שלי</h2><p id="setStats" style="margin:0;font-weight:800">📊 ${statsText()}</p><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">נספרים משחקים אונליין של 2 שחקנים ומעלה שהגיעו לניצחון, לפי השם שלך במשחק. טבלת כל השחקנים נמצאת במסך הבית.</small></div>`:''}
   <div class="set sset"><h2>${ICO.help}עזרה ונתונים</h2>
     <button class="ghostbtn" data-s="help">? איך משחקים</button>
     ${inGame?'':'<button class="ghostbtn" data-s="reload">⟳ טען מחדש וקבל את הגרסה האחרונה</button>'}
@@ -6470,7 +6574,9 @@ function homeAv(){const a=$('#homeAv'),n=($('#myNameIn')&&$('#myNameIn').value.t
 $('#homeSet').innerHTML=ICO.gear;$('#homeHelp').innerHTML=ICO.help;$('#homeRefresh').innerHTML=ICO.refresh;$('#homeLogo').innerHTML=ICO.logo;
 ['#setBack','#roomBack','#lobbyBack'].forEach(q=>{const b=$(q);if(b)b.innerHTML=ICO.back;});
 $('#myNameIn').addEventListener('input',homeAv);
+$('#myNameIn').addEventListener('input',()=>{if(BRD.list)drawStats();});
 $('#homeSet').onclick=()=>{if(!M)openSettings('home');};
+$('#homeBoard').onclick=()=>openBoard();
 $('#homeVer').textContent='גרסה '+APP_VERSION;
 applyPrefs();
 
@@ -6645,9 +6751,25 @@ body.devquiet .seafx,body.devquiet :is(#svg,#svgbg,.fxlay) .an,body.devquiet .di
         <select data-dv="dt">${G.ck?Object.keys(PC).map(k=>`<option value="${k}">${esc2(PC[k][1])}</option>`).join(''):(G.ba&&!G.ck?'':Object.keys(DEVNAME).map(k=>`<option value="${k}">${esc2(DEVNAME[k])}</option>`).join(''))}</select>${G.ba&&!G.ck?'':'<button data-dv="gd">תן קלף</button>'}</div>
         <p class="hint">${G.players.map(p=>esc2(p.name)+': '+(G.ck?(p.prog||[]).map(k=>PC[k]?PC[k][1]:k).join(', '):(p.dev||[]).map(c=>DEVNAME[c.t]||c.t).join(', '))||'').join(' · ')}</p>`;
     }
-    h+=`<h4>מצב משחק</h4><div class="row">${inG?'<button data-dv="exp">העתק מצב משחק</button>':''}<button data-dv="imp">טען מצב משחק</button><button data-dv="wn">הצג חלון "מה חדש"</button><button data-dv="clr">אפס הגדרות מכשיר לבדיקה</button><button data-dv="out">התנתק</button></div>
+    h+=`<h4>מצב משחק</h4><div class="row">${inG?'<button data-dv="exp">העתק מצב משחק</button>':''}<button data-dv="imp">טען מצב משחק</button><button data-dv="wn">הצג חלון "מה חדש"</button><button data-dv="resimp">ייבוא משחקים ישנים לטבלת האתר הפתוח</button><button data-dv="clr">אפס הגדרות מכשיר לבדיקה</button><button data-dv="out">התנתק</button></div>
       <textarea id="devTxt" placeholder="כאן מופיע מצב המשחק שהועתק, או מדביקים מצב כדי לטעון אותו"></textarea></div>`;
     setHTML(w,h); // keeps the panel's buttons, its scroll and the text box; rewriting it all on every redraw made it blink on phones
+  }
+  /* 4.1: one tap on the test build copies every finished game already saved in the open site's rooms into the open site's
+     players table (games from before 4.1, and ones whose players' ids changed). Needs the 4.1 server rules. Safe to run again */
+  async function resImport(){
+    const db=window.DEVAUTH&&window.DEVAUTH.liveDb,uid=window.DEVAUTH&&window.DEVAUTH.uid;if(!db||!uid)return toastD('לא מחובר');
+    toastD('קורא את החדרים של האתר הפתוח…');
+    try{
+      const q=await db.collection('rooms').where('status','in',['playing','closed']).get();let n=0,f=0;
+      for(const d of q.docs){try{const x=d.data();let st=x.state;if(!st)continue;
+        if(typeof st==='string'){if(st.indexOf('"phase":"over"')<0)continue;st=JSON.parse(st);}
+        const r=resRec(d.id,st,x.order,uid);if(!r)continue;n++;
+        const ref=db.doc('results/'+r.id);
+        await db.tx(async t=>{const s=await t.get(ref);if(!s.exists)t.set(ref,r.d);});
+      }catch(e){f++;}}
+      toastD(f?`נמצאו ${n} משחקים שהסתיימו, ${f} לא נכנסו (חוקי השרת של 4.1 פורסמו?)`:`נמצאו ${n} משחקים שהסתיימו. כולם בטבלה של האתר הפתוח`);
+    }catch(e){toastD('הייבוא נכשל: '+(e&&e.code||e));}
   }
   let lpT=0,lpFired=false;
   document.addEventListener('pointerdown',e=>{const b=e.target.closest('#devPanel [data-dv="g"]');if(!b)return;lpFired=false;lpT=setTimeout(()=>{lpFired=true;give(+b.dataset.p,b.dataset.r,-1);},500);});
@@ -6682,6 +6804,7 @@ body.devquiet .seafx,body.devquiet :is(#svg,#svgbg,.fxlay) .an,body.devquiet .di
       if(a==='imp'){const t=document.getElementById('devTxt');if(!t.value.trim())return toastD('הדבק קודם מצב משחק בתיבה');importState(t.value.trim());D.open=false;drawPanel();toastD('מצב המשחק נטען');return;}
       if(a==='wn'){try{localStorage.removeItem('catanSeenVer');}catch(x){}D.open=false;drawPanel();whatsNew();return;}
       if(a==='clr'){try{Object.keys(window.localStorage).filter(k=>k.startsWith('dev:')&&k!=='dev:catanDevDevice').forEach(k=>window.localStorage.removeItem(k.slice(4)));}catch(x){}toastD('הגדרות המכשיר של גרסת הבדיקה אופסו');}
+      if(a==='resimp'){resImport();return;}
       if(a==='out'){try{window.DEVAUTH.signOut().then(()=>location.reload());}catch(x){}return;}
     }catch(err){toastD('שגיאה: '+(err&&err.message||err));}
     drawPanel();

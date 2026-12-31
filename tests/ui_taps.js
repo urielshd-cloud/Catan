@@ -150,6 +150,12 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
    ok(`${tag} 4.0 room: nothing wider than the phone`,!(await wide()));
    await p.evaluate(()=>{S.friendly=false;S.timer=0;S.win=10;S.tab='mode';});
    await p.evaluate(()=>show('home'));await wait(250);ok(`${tag} 4.0 home: nothing wider than the phone`,!(await wide()));
+   // 4.1: the players table button on the home screen opens the table by a real tap
+   await p.evaluate(()=>{const docs=[{names:['אוריאל','דנה'],win:0,at:1},{names:['דנה','יוסי','אוריאל'],win:1,at:2}];MP.ready=true;MP.uid='me';MP.db={collection:()=>({get:async()=>({docs:docs.map(d=>({data:()=>d}))})}),doc:()=>({}),tx:async()=>{}};BRD.list=null;BRD.at=0;$('#mpBtns').hidden=false;$('#mpWait').hidden=true;drawStats();});await wait(250);
+   await tapSel(p,'#homeBoard');await wait(500);
+   ok(`${tag} 4.1 home: tap on the players table opens it with every player`,await p.evaluate(()=>!!M&&M.kind==='board'&&document.querySelectorAll('.brdt tr').length===4));
+   ok(`${tag} 4.1 players table fits the phone`,await p.evaluate(()=>{const t=document.querySelector('.brdt'),b=document.getElementById('mbox');return !!t&&t.getBoundingClientRect().right<=b.getBoundingClientRect().right+1&&t.getBoundingClientRect().left>=b.getBoundingClientRect().left-1;}));
+   await p.evaluate(()=>{closeModal();MP.ready=false;MP.db=null;BRD.list=null;drawStats();$('#mpBtns').hidden=true;});await wait(150);
    await p.evaluate(()=>show('settings'));await wait(250);ok(`${tag} 4.0 settings: nothing wider than the phone`,!(await wide()));
    await p.evaluate(()=>{S.players=[{name:'A'},{name:'B'},{name:'C'}];S.mp=false;show('lobby');});await wait(200);
    ok(`${tag} lobby shows the players`,await vis('#lobbyBody [data-lcol="1"]'));
@@ -160,6 +166,11 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
    ok(`${tag} one tap picks the colour and closes the picker`,await p.evaluate(()=>!document.getElementById('colpick')&&S.players[1].c===4));
    await tapSel(p,'#startGame');await wait(400);
    ok(`${tag} start game opens the board`,await p.evaluate(()=>!!G&&!document.getElementById('game').hidden&&G.players[1].color===COLORS[4]));
+   // 4.1: win screen shows where every player's points came from, inside the phone width
+   await p.evaluate(()=>{G.phase='over';G.winner=0;showWin();});await wait(400);
+   ok(`${tag} 4.1 win screen: a points card for every player`,await p.evaluate(()=>document.querySelectorAll('#mbox .vpr').length===3&&[...document.querySelectorAll('#mbox .vpr')].every(e=>e.getBoundingClientRect().width>0)));
+   ok(`${tag} 4.1 win screen: points cards fit the phone`,await p.evaluate(()=>{const b=document.getElementById('mbox').getBoundingClientRect();return [...document.querySelectorAll('#mbox .vpi')].every(e=>{const r=e.getBoundingClientRect();return r.left>=b.left-1&&r.right<=b.right+1;});}));
+   await p.evaluate(()=>closeModal());
    ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
    if(fails.some(f=>f.startsWith(tag))){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,'screens.png')});}
    await p.close();}
