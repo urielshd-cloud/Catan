@@ -1,13 +1,17 @@
-# Tap test in a real browser (required before every merge to /dev)
+# Tap test in a real browser (quick run before every merge to /dev, full run for big releases)
 
 `tests/ui_taps.js` opens the game in headless Chromium at phone sizes (360, 393 and 412 px wide, touch on),
 in every game mode (base, Cities & Knights, Seafarers, C&K + New World, Barbarian Attack, the combined
-mode with 4 and 6 players). It taps the side buttons, the settings button, the action buttons (build,
+mode with 4 and 6 players, and 2 players with CATAN for Two in base, C&K, Barbarian Attack and the combined mode). It taps the side buttons, the settings button, the action buttons (build,
 trade, city improvements), the build window, the board and the test-settings panel, and fails when:
 
 - a button or panel of the screen is removed or swapped for a new copy during a tap (MutationObserver),
 - a button that was on screen before the tap is not visible in any animation frame after it,
 - a redraw with nothing changed touches the top bar, player panels, side buttons, action buttons or hand,
+- (3.7) the harbor round on the random New World map or the knight activation bubble doesn't work by two taps, or the
+  red "discarding" label makes a redraw touch the buttons,
+- (4.0) a mode or rule tile, a room tab, the turn-timer + button or the points slider doesn't work by a real tap, or the home,
+  room, lobby or settings screen is wider than the phone,
 - the zoomed combined map needs more than 75 graphics layers or more than 10.5 screens of layer area
   (too much for a phone's graphics memory; phones then drop layers for a frame and buttons blink).
 
@@ -16,8 +20,8 @@ trade, city improvements), the build window, the board and the test-settings pan
 ```
 cd tests && npm install          # once: jsdom and puppeteer (puppeteer downloads its own Chromium)
 cd ..
-node tests/ui_taps.js            # full run, about 6 minutes, tests dev/index.html
-node tests/ui_taps.js --quick    # 393 px only, base / C&K / combined, under a minute
+node tests/ui_taps.js            # full run (big releases), about 10 minutes, tests dev/index.html
+node tests/ui_taps.js --quick    # every update: 393 px, home + room + lobby colour picker, base / C&K / combined / 2 players, 3.7 checks, about 1.5 minutes
 node tests/ui_taps.js index.html # another file, e.g. the open site
 ```
 
@@ -26,8 +30,8 @@ saves a screenshot of the moment to `tests/out/` (not committed).
 
 ## Rule
 
-A change merges to `/dev` only when the full run passes, next to the jsdom suite
-(`node tests/run.js dev/index.html tests/t_*.js`).
+Uriel's choice (Dec 25, 2026): every update runs the quick run (`--quick`) and must pass it before it merges to `/dev`.
+Big releases also run the full run and the whole jsdom suite (`node tests/run.js dev/index.html tests/t_*.js`).
 
 ## When you add screen parts
 

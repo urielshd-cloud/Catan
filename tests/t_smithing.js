@@ -46,6 +46,8 @@ const tg=[...targets().v];ok('level limit respected (no 3rd strong knight)',tg.l
 // H. paid promotion still works and quick-activate still works when nothing to promote
 p=setup(1,1);k=G.ck.kn.find(k=>k.o===0);T.give(0,{pasture:1,mountains:1});render();tap(k.v);document.querySelector('[data-kn="pro"]').click();
 ok('paid promote',k.l===2&&p.res.pasture===0&&p.res.mountains===0);
-k.p=true;render();ok('quick activate when promotion not possible',tap(k.v)==='kact'&&k.a&&p.res.fields===0);
+k.p=true;render();const tk=tap(k.v);ok('activate: one tap only opens the bubble',tk==='kact'&&!k.a&&p.res.fields===1&&sel&&sel.kact,tk);
+const fb=document.querySelector('#svg [data-fl="0"]');ok('activate bubble is on the board',!!fb);
+if(fb)fb.dispatchEvent(new MouseEvent('click',{bubbles:true}));ok('quick activate when promotion not possible (second tap on the bubble)',k.a&&p.res.fields===0&&!sel);
 }catch(e){pass=false;out.push('ERR '+e.stack);}
 return out.join('\n')+'\nPASS='+pass;})()

@@ -184,6 +184,6 @@ T.start(4,OPT);{const s=snap();loadState(s);render();
  ok('state stays well under the room limit',s.length<120000,s.length);}
 T.start(6,OPT);render();ok('6 players render with no error',document.querySelector('#svg').querySelectorAll('*').length>100);
 ok('help explains the combined mode',baHelp().includes('עולם חדש'));
-ok("what's new for 3.6 names the combined mode",WHATSNEW['3.6']&&WHATSNEW['3.6'].l[0].includes('עולם חדש')&&APP_VERSION==='3.6');
+ok("what's new for 3.6 names the combined mode",WHATSNEW['3.6']&&WHATSNEW['3.6'].l[0].includes('עולם חדש')&&verCmp(APP_VERSION,'3.6')>=0);
 }catch(e){out.push('ERR '+e.stack);pass=false;}
 out.push('PASS='+pass);return out.join(' | ');})()

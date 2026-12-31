@@ -91,7 +91,9 @@ MP.on=true;MP.code='ABCD';MP.uid='u1';MP.host=false;MP.room={host:'h'};MP.seats=
 show('mplobby');drawMpLobby();
 const dot=document.querySelector('#mpSeats [data-col]');ok('my colour shown',dot&&/240, ?138, ?36|f08a24/i.test(dot.getAttribute('style')),dot&&dot.getAttribute('style'));
 ok('ready button shows ready',!!document.querySelector('#mpSeats .rdy.on'));
-dot.click();await wait(20);ok('tap changes colour to next free',upd.length&&upd[0][1].c===4,JSON.stringify(upd));
+dot.click();await wait(20);const cp=document.getElementById('colpick');ok('tap opens the colour picker with every colour',cp&&cp.querySelectorAll('[data-cp]').length===COLORS.length);
+ok('colours of other players are taken',cp&&cp.querySelector('[data-cp="0"]').disabled===true&&cp.querySelector('[data-cp="1"]').disabled===true&&!cp.querySelector('[data-cp="4"]').disabled);
+cp.querySelector('[data-cp="4"]').click();await wait(20);ok('picking a colour saves it',upd.length&&upd[0][1].c===4&&!document.getElementById('colpick'),JSON.stringify(upd));
 document.querySelector('#mpSeats [data-rdy]').click();await wait(20);ok('ready toggles',upd[1]&&upd[1][1].r===false);
 MP.host=true;MP.uid='h';drawMpLobby();ok('host sees ready count',$('#mpHint').textContent.includes('1 מתוך 2'),$('#mpHint').textContent);
 MP.on=false;MP.code=null;

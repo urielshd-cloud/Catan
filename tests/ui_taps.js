@@ -6,7 +6,7 @@
 //   - a button that was on screen before the tap is not visible in some animation frame (checked every frame),
 //   - a redraw with nothing changed touches the side buttons, action buttons, bank strip, player panels or hand,
 //   - the zoomed combined map needs more graphics layers than a phone can hold (a frame of missing buttons on phones).
-// Usage:  node tests/ui_taps.js [dev/index.html] [--quick]
+// Usage:  node tests/ui_taps.js [dev/index.html] [--quick]   (--quick: every update; full run: big releases)
 // Exit code 0 = pass. On failure, screenshots go to tests/out/.
 'use strict';
 const path=require('path'),fs=require('fs');
@@ -24,6 +24,10 @@ const MODES={
   barbarians:{n:4,o:{ba:true,ck:true}},
   combined:{n:4,o:{ba:true,ck:true,sf:'world',win:15}},
   combined6:{n:6,o:{ba:true,ck:true,sf:'world',win:15}},
+  duo:{n:2,o:{duo:true}},                                  // CATAN for Two: 2 players + 2 neutral players, token button
+  duock:{n:2,o:{duo:true,ck:true}},
+  duobarb:{n:2,o:{duo:true,ba:true}},
+  duocombined:{n:2,o:{duo:true,ba:true,ck:true,sf:'world',win:15}},
 };
 const WIDTHS=QUICK?[[393,852]]:[[360,780],[393,852],[412,915]];
 const LAYER_MAX=75,AREA_MAX=10.5; // drawing layers and their area in screens, combined map zoomed in (3.6.3 had 104 and 11.3)
@@ -64,11 +68,12 @@ async function tapSel(p,sel){
   const r=await p.evaluate(s=>{const e=document.querySelector(s);if(!e||!window.__vis(e))return null;e.scrollIntoView({block:'nearest'});const q=e.getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2];},sel);
   if(!r)return false;await p.touchscreen.tap(r[0],r[1]);return true;
 }
-async function step(p,tag,label,fn,keepPanel){
+async function step(p,tag,label,fn,keepPanel,allow){
   const n=await p.evaluate(k=>window.__arm(k),!!keepPanel);
   const did=await fn();await wait(650);
   const res=await p.evaluate(()=>{window.__on=false;return {rm:window.__rm.slice(0,6),bad:[...new Set(window.__bad)].slice(0,6),frames:window.__frames};});
   if(did===false)return;
+  if(allow)res.rm=res.rm.filter(x=>!allow.test(x));
   ok(`${tag} ${label}: nothing on screen removed or rebuilt`,!res.rm.length,res.rm.join(', '));
   ok(`${tag} ${label}: every button stays visible in all ${res.frames} frames (${n} watched)`,!res.bad.length,res.bad.join(', '));
   if(res.rm.length||res.bad.length){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,(tag+'_'+label).replace(/[^\w]+/g,'_')+'.png')});}
@@ -79,7 +84,7 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
   if(!fs.existsSync(FILE)){console.log('no such file',FILE);process.exit(2);}
   const b=await puppeteer.launch({args:['--no-sandbox']});
   for(const [w,h] of WIDTHS)for(const mode of Object.keys(MODES)){
-    if(QUICK&&!['base','ck','combined'].includes(mode))continue;
+    if(QUICK&&!['base','ck','combined','duo'].includes(mode))continue;
     const tag=`${w}px ${mode}`;console.log(tag);
     const {p,errs}=await setup(b,w,h,mode);
     // a redraw with nothing changed must not touch the screen's buttons
@@ -115,6 +120,86 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
       await tapSel(p,'#devPanel [data-dv="close"]');await wait(200);
     }
     ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+    await p.close();
+  }
+  // screens before the game: home, room setup, lobby and its colour picker (quick and full)
+  {const tag=`${WIDTHS[0][0]}px screens`;console.log(tag);
+   const p=await b.newPage();await p.setRequestInterception(true);p.on('request',r=>{r.url().startsWith('file:')?r.continue():r.abort();});
+   const errs=[];p.on('pageerror',e=>errs.push(e.message));
+   await p.setViewport({width:WIDTHS[0][0],height:WIDTHS[0][1],deviceScaleFactor:3,isMobile:true,hasTouch:true});
+   await p.goto('file://'+FILE,{waitUntil:'load'});await wait(1100); // the "what's new" window opens 0.7 s after load: let it, then close it
+   const vis=s=>p.evaluate(q=>{const e=document.querySelector(q);return !!e&&e.isConnected&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().width>0;},s);
+   await p.evaluate(()=>{const g=document.getElementById('devGate');if(g)g.remove();try{closeModal();}catch(e){}window.__vis=e=>e.isConnected&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().width>0;show('home');});await wait(300);
+   ok(`${tag} home screen shows`,await vis('#home h1'));
+   await p.evaluate(()=>show('room'));await wait(200);ok(`${tag} room setup shows`,await vis('#createRoom'));
+   // 4.0: icon tiles, tabs, stepper and sliders of the room setup, by real taps; no screen wider than the phone
+   const wide=()=>p.evaluate(()=>[...document.querySelectorAll('.screen:not([hidden]) .scroll')].some(e=>e.scrollWidth>e.clientWidth+1));
+   ok(`${tag} 4.0 room: tabs and tiles have their drawings`,await p.evaluate(()=>document.querySelectorAll('#room .tab svg').length===3&&document.querySelectorAll('#roomBody .tile4 .ti svg').length>=7));
+   await tapSel(p,'#roomBody [data-m="ck"]');await wait(250);
+   ok(`${tag} 4.0 room: tap on a mode tile selects it`,await p.evaluate(()=>S.ck&&!!document.querySelector('#roomBody [data-m="ck"].on')&&/ערים ואבירים/.test($('#roomSum').textContent)));
+   await tapSel(p,'#roomBody [data-m="base"]');await wait(250);
+   await tapSel(p,'#room [data-tab="set"]');await wait(250);
+   ok(`${tag} 4.0 room: tab switches to rules and settings`,await p.evaluate(()=>S.tab==='set'&&!!document.querySelector('#roomBody [data-r="friendly"]')));
+   const fr0=await p.evaluate(()=>!!S.friendly);await tapSel(p,'#roomBody [data-r="friendly"]');await wait(250);
+   ok(`${tag} 4.0 room: tap on a rule tile toggles it`,await p.evaluate(f=>!!S.friendly!==f&&document.querySelector('#roomBody [data-r="friendly"]').classList.contains('on')!==f,fr0));
+   const t0=await p.evaluate(()=>S.timer);await tapSel(p,'#roomBody [data-st="1"]');await wait(250);
+   ok(`${tag} 4.0 room: + makes the turn timer longer`,await p.evaluate(t=>S.timer>t&&$('#roomBody .sv').textContent.includes(String(S.timer)),t0));
+   const sr=await p.evaluate(()=>{const e=document.getElementById('win');e.scrollIntoView({block:'center'});const q=e.getBoundingClientRect();return [q.left+20+(q.width-40)*0.85,q.top+q.height/2];});
+   await p.touchscreen.tap(sr[0],sr[1]);await wait(250);
+   ok(`${tag} 4.0 room: a tap on the points slider moves it and the number on the thumb`,await p.evaluate(()=>S.win>=16&&$('#winv').textContent===String(S.win)&&Math.abs(+$('#win').parentNode.style.getPropertyValue('--f')-(S.win-3)/17)<.01),await p.evaluate(()=>S.win));
+   ok(`${tag} 4.0 room: nothing wider than the phone`,!(await wide()));
+   await p.evaluate(()=>{S.friendly=false;S.timer=0;S.win=10;S.tab='mode';});
+   await p.evaluate(()=>show('home'));await wait(250);ok(`${tag} 4.0 home: nothing wider than the phone`,!(await wide()));
+   await p.evaluate(()=>show('settings'));await wait(250);ok(`${tag} 4.0 settings: nothing wider than the phone`,!(await wide()));
+   await p.evaluate(()=>{S.players=[{name:'A'},{name:'B'},{name:'C'}];S.mp=false;show('lobby');});await wait(200);
+   ok(`${tag} lobby shows the players`,await vis('#lobbyBody [data-lcol="1"]'));
+   ok(`${tag} 4.0 lobby: nothing wider than the phone`,!(await wide()));
+   await tapSel(p,'#lobbyBody [data-lcol="1"]');await wait(300);
+   ok(`${tag} tap on a colour opens the colour picker`,await vis('#colpick [data-cp="4"]'));
+   await tapSel(p,'#colpick [data-cp="4"]');await wait(300);
+   ok(`${tag} one tap picks the colour and closes the picker`,await p.evaluate(()=>!document.getElementById('colpick')&&S.players[1].c===4));
+   await tapSel(p,'#startGame');await wait(400);
+   ok(`${tag} start game opens the board`,await p.evaluate(()=>!!G&&!document.getElementById('game').hidden&&G.players[1].color===COLORS[4]));
+   ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+   if(fails.some(f=>f.startsWith(tag))){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,'screens.png')});}
+   await p.close();}
+  // 3.7: harbor round (tap a coast edge, then the harbor bubble) and knight activation (tap, then the bubble)
+  for(const [w,h] of WIDTHS.slice(0,QUICK?1:2)){
+    const tag=`${w}px v3.7`;console.log(tag);
+    const {p,errs}=await setup(b,w,h,'combined');
+    await p.evaluate(()=>{T.start(4,{ba:true,ck:true,sf:'world',win:15,raw:true,pass:false});closeModal();render();});await wait(400);
+    const tapEdge=async()=>{const r=await p.evaluate(()=>{const i=[...targets().e].find(i=>{const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b],m=document.getElementById('svg').getScreenCTM(),pt=new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(m),q=document.getElementById('bclip').getBoundingClientRect();return pt.x>q.left+40&&pt.x<q.right-40&&pt.y>q.top+90&&pt.y<q.bottom-30;});if(i==null)return null;const e=G.edges[i],a=G.verts[e.a],b=G.verts[e.b],pt=new DOMPoint((a.x+b.x)/2,(a.y+b.y)/2).matrixTransform(document.getElementById('svg').getScreenCTM());return [pt.x,pt.y];});if(!r)return false;await p.touchscreen.tap(r[0],r[1]);return true;};
+    const n0=await p.evaluate(()=>G.ports.length);
+    await step(p,tag,'harbor: tap a coast edge',tapEdge);
+    const hasB=await p.evaluate(()=>!!(sel&&sel.opts&&sel.opts[0].pc==='port'));ok(`${tag} harbor bubble shows`,hasB);
+    await step(p,tag,'harbor: tap the bubble',()=>tapSel(p,'#svg [data-fl="0"]'),false,/^#players > div\.tag$/); // the turn label moves to the next player: expected
+    ok(`${tag} harbor placed by the two taps`,await p.evaluate(n=>G.ports.length===n+1,n0));
+    await p.evaluate(()=>{T.start(3,{ck:true,pass:false});closeModal();G.phase='main';G.turn=0;T.clr(0);T.give(0,{fields:3});const v=[...recruitTargets(0)][0];G.ck.kn.push({v,o:0,l:1,a:false,n:false,p:false});render();});await wait(300);
+    await step(p,tag,'knight: first tap opens the bubble',()=>tapSel(p,'#svg [data-k="kact"]'));
+    ok(`${tag} first tap does not activate`,await p.evaluate(()=>!G.ck.kn.find(k=>k.o===0).a&&!!(sel&&sel.kact)));
+    await step(p,tag,'knight: tap the bubble',()=>tapSel(p,'#svg [data-fl="0"]'));
+    ok(`${tag} second tap activates`,await p.evaluate(()=>G.ck.kn.find(k=>k.o===0).a));
+    await p.evaluate(()=>{G.discardQ=[1];G.phase='discard';render();});await p.evaluate(()=>window.__arm(false));
+    const dr=await p.evaluate(()=>{render();render();return new Promise(r=>setTimeout(()=>{window.__on=false;r(window.__rm.slice(0,6));},80));});
+    ok(`${tag} discard label: unchanged redraw leaves every button in place`,!dr.length,dr.join(', '));
+    ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+    await p.close();
+  }
+  // 3.9: build-phase bell on the player boxes (5-6 players), and the build phase itself
+  for(const [w,h] of WIDTHS.slice(0,QUICK?1:2)){
+    const tag=`${w}px v3.9`;console.log(tag);
+    const {p,errs}=await setup(b,w,h,'base');
+    await p.evaluate(()=>{T.start(5,{pass:false});closeModal();G.phase='main';G.turn=0;G.root=0;G.sub=false;render();});await wait(400);
+    ok(`${tag} every other player has a bell, the player whose turn it is has none`,await p.evaluate(()=>document.querySelectorAll('#players .bell').length===4&&!document.querySelector('#players .pc[data-pi="0"] .bell')));
+    await step(p,tag,'tap the bell of player 3',()=>tapSel(p,'#players [data-bell="2"]'));
+    ok(`${tag} the bell is on after one tap`,await p.evaluate(()=>bellOn(2)&&!!document.querySelector('#players [data-bell="2"].on')));
+    ok(`${tag} tapping the bell opens no player info`,await p.evaluate(()=>!M));
+    await p.evaluate(()=>{endTurn();});await wait(400);
+    ok(`${tag} end of turn: player 3 gets the build phase`,await p.evaluate(()=>G.sub&&G.turn===2&&G.phase==='main'));
+    ok(`${tag} trade button is off in the build phase`,await p.evaluate(()=>!!document.querySelector('#acts [data-act="trade"][disabled]')));
+    await step(p,tag,'open the build window in the build phase',()=>tapSel(p,'#acts [data-act="build"]'),true);
+    ok(`${tag} no script errors`,!errs.length,errs.slice(0,3).join(' | '));
+    if(fails.some(f=>f.startsWith(tag))){fs.mkdirSync(OUT,{recursive:true});await p.screenshot({path:path.join(OUT,'v39.png')});}
     await p.close();
   }
   // graphics layers: combined map zoomed in on a phone
