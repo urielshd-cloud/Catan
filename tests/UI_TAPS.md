@@ -12,6 +12,8 @@ trade, city improvements), the build window, the board and the test-settings pan
   red "discarding" label makes a redraw touch the buttons,
 - (4.0) a mode or rule tile, a room tab, the turn-timer + button or the points slider doesn't work by a real tap, or the home,
   room, lobby or settings screen is wider than the phone,
+- (4.1) the players table button on the home screen doesn't open the table by a real tap, or the table or the
+  points cards on the win screen are wider than the phone,
 - the zoomed combined map needs more than 75 graphics layers or more than 10.5 screens of layer area
   (too much for a phone's graphics memory; phones then drop layers for a frame and buttons blink).
 

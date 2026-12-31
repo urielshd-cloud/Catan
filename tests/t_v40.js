@@ -2,7 +2,7 @@
 // Run: node tests/run.js dev/index.html tests/t_v40.js
 (async()=>{const out=[];let pass=true;try{const ok=(name,c,extra)=>{out.push(name+'='+(c?'ok':'FAIL')+(extra!==undefined&&extra!==''?' ('+extra+')':''));if(!c)pass=false;};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-ok('V1 version 4.0 with what\'s new',APP_VERSION==='4.0'&&!!WHATSNEW['4.0']&&WHATSNEW['4.0'].l.length>=3);
+ok('V1 version 4.0 or later with 4.0 what\'s new',verCmp(APP_VERSION,'4.0')>=0&&!!WHATSNEW['4.0']&&WHATSNEW['4.0'].l.length>=3);
 ok('V1 icons drawn for every tile',['base','castle','helmet','ship','islands','desert','globe','dice','scale','pin','eyeoff','robber','fair','two','lock','pass','logo'].every(k=>typeof ICO[k]==='string'&&ICO[k].startsWith('<svg')));
 // home
 show('home');
@@ -52,6 +52,6 @@ $('#addp').click();ok('L2 add player',S.players.length===3&&document.querySelect
 openSettings('home');ok('S1 settings sections have icons',document.querySelectorAll('#setBody .sset h2 svg').length>=5);
 show('home');
 // windows still open and close
-{M=null;try{localStorage.removeItem('catanSeenVer');}catch(e){}whatsNew();ok('W1 what\'s new 4.0 opens once',!$('#modal').hidden&&$('#mbox').textContent.includes('4.0'));closeModal();M=null;whatsNew();ok('W1 not again',$('#modal').hidden);}
+{M=null;try{localStorage.setItem('catanSeenVer','3.9');}catch(e){}whatsNew();ok('W1 what\'s new 4.0 opens once',!$('#modal').hidden&&$('#mbox').textContent.includes('4.0'));closeModal();M=null;whatsNew();ok('W1 not again',$('#modal').hidden);}
 }catch(e){out.push('ERR '+e.message+' '+(e.stack||'').split('\n').slice(1,3).join(' '));pass=false;}
 return out.join(' | ')+' | PASS='+pass;})()
