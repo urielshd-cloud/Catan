@@ -607,6 +607,198 @@ body.noanim .bat3{display:none!important}
 body.noanim :is(#svg,#svgbg,.fxlay) :is(.smoke,.fish,.tumble,.cloud){display:none}
 body.noanim #barb .bship{transition:none}
 </style>
+<style id="ui4">
+/* ===== 4.0 UI: one design language for the screens before the game (home, room setup, lobbies, settings) and the windows.
+   Own look: deep sea with a faint hex pattern, navy cards with a light top edge, chunky buttons that press down,
+   gold for "selected". Only CSS here and in the menu screens: the game HUD keeps its 3.0 look and its setHTML redraw rules.
+   No blur filters (slow on phones). Motion is short (≤220ms) and goes off with the game's own animation setting (body.noanim). */
+:root{--g1:#6fd967;--g2:#2fae2b;--ge:#1b7a19;--b1:#4aa6f7;--b2:#1f74d6;--be:#134d93;--au:#ffcc3d;--au2:#f0a91a;
+  --card:#123b6c;--card2:#0f2f58;--tile:#1a5ba6;--tile2:#174f91;--line:rgba(255,255,255,.1);--mut:#b9d1ec}
+.m4{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16v33L28 65 0 49V16zM28 65v32M0 16l-28-16M56 16l28-16' fill='none' stroke='%23fff' stroke-opacity='.045' stroke-width='1.5'/%3E%3C/svg%3E");background-size:56px 97px}
+.m4:not([hidden]){animation:scr4 .2s ease-out}
+@keyframes scr4{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:none}}
+body.noanim .m4,body.noanim .mbox,body.noanim .sheet{animation:none!important}
+.m4 .pagehead{padding:8px 0 8px}
+.m4 .pagehead h1{font-size:24px;letter-spacing:.2px;text-shadow:0 2px 0 rgba(0,0,0,.22)}
+.m4 .xbtn{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.13);font-size:26px;display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.18);flex:none}
+.m4 .xbtn:active,.m4 .refbtn:active{transform:scale(.92)}
+.m4 .refbtn{border-radius:50%;background:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);display:grid;place-items:center}
+.m4 .refbtn svg,.m4 .xbtn svg{width:22px;height:22px}
+.m4 .scroll{padding-bottom:14px}
+
+/* chunky buttons: gradient face, darker bottom edge, press moves down */
+.bigbtn,.btn4{position:relative;border:0;border-radius:16px;color:#fff;font-weight:800;background:linear-gradient(180deg,var(--g1),var(--g2))!important;
+  box-shadow:0 5px 0 var(--ge),0 8px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.4)!important;text-shadow:0 1px 1px rgba(0,0,0,.3);transition:transform .07s,box-shadow .07s;margin-bottom:5px}
+.bigbtn:active:not(:disabled),.btn4:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--ge),0 2px 4px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4)!important}
+.bigbtn.blue,.btn4.blue{background:linear-gradient(180deg,var(--b1),var(--b2))!important;box-shadow:0 5px 0 var(--be),0 8px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)!important}
+.bigbtn.blue:active:not(:disabled),.btn4.blue:active:not(:disabled){box-shadow:0 1px 0 var(--be),0 2px 4px rgba(0,0,0,.25)!important}
+.bigbtn:disabled{filter:saturate(.3);opacity:.6}
+.bigbtn{min-height:60px;font-size:19px}
+/* big buttons with an icon and a second line */
+.cta4{display:flex;align-items:center;gap:14px;padding:10px 16px;text-align:start;min-height:76px}
+.cta4 .bi{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.cta4 .bi svg{width:30px;height:30px}
+.cta4 .bt{display:grid;gap:1px;min-width:0}.cta4 .bt b{font-size:19px;line-height:1.2}.cta4 .bt small{font-size:13px;font-weight:600;opacity:.9;text-shadow:none}
+.cta4::after{content:'›';margin-inline-start:auto;font-size:30px;line-height:1;opacity:.75}
+
+/* cards */
+.card4,.m4 .set{background:linear-gradient(180deg,var(--card),var(--card2));border-radius:18px;padding:14px;box-shadow:inset 0 1px 0 var(--line),0 6px 14px rgba(0,0,0,.18);margin-bottom:12px}
+.ch4{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:10px}
+.ch4 svg,.sset h2 svg{width:22px;height:22px;flex:none;color:var(--au)}
+.m4 input:not([type=range]):not([type=checkbox]){background:#0a2445!important;color:#fff!important;border:2px solid rgba(255,255,255,.12)!important;border-radius:14px!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.35);transition:border-color .15s}
+.m4 input:not([type=range]):not([type=checkbox]){min-width:0;width:100%;box-sizing:border-box}
+.m4 input:not([type=range])::placeholder{color:#7f9dc0;opacity:1}
+.m4 input:not([type=range]):focus{outline:0;border-color:var(--au)!important}
+.ghostbtn{border-radius:14px!important;background:rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.ghostbtn:active{transform:scale(.98)}
+
+/* home */
+#home .pagehead{justify-content:space-between}
+#home .pagehead .sp4{flex:1}
+.hero4{display:grid;justify-items:center;gap:2px;margin:2px 0 14px}
+.logo4{width:84px;height:84px;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+.logo4 svg{width:100%;height:100%}
+.hero4 h1{margin:2px 0 0;font-size:38px;font-weight:800;line-height:1.05;background:linear-gradient(180deg,#fff5cf,#ffd34d 55%,#f3a516);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(8,30,60,.55))}
+.hero4 .tg4{margin:0;color:var(--mut);font-weight:600;font-size:14px}
+.wait4{display:flex;justify-content:center;align-items:center;gap:6px;color:var(--mut);font-weight:700;margin:8px 0 14px}
+.wait4 i{width:8px;height:8px;border-radius:50%;background:var(--au);animation:dot4 1s ease-in-out infinite}
+.wait4 i:nth-child(2){animation-delay:.15s}.wait4 i:nth-child(3){animation-delay:.3s}
+@keyframes dot4{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:none}}
+.stack4{display:grid;gap:12px}
+.prof4{display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,var(--card),var(--card2));border-radius:18px;padding:12px 14px;box-shadow:inset 0 1px 0 var(--line),0 6px 14px rgba(0,0,0,.18)}
+.av4{width:54px;height:54px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(160deg,#ffcf56,#e8901a);border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.prof4 .pf{flex:1;min-width:0;display:grid;gap:4px}
+.prof4 label{font-size:12px;font-weight:700;color:var(--mut)}
+.prof4 input{min-height:46px!important;padding:8px 12px!important;text-align:start!important;font-weight:800!important}
+#homeStats{margin:0!important;font-size:13px;color:var(--mut)!important;text-align:start!important}
+.join4 .rowbtns{grid-template-columns:1fr 112px;margin:0}
+.join4 #joinCode{font-size:20px!important;font-weight:800;letter-spacing:5px}
+.join4 #joinCode::placeholder{letter-spacing:0;font-size:16px;font-weight:600}
+.join4 .rowbtns button{margin-bottom:5px;min-height:52px}
+.rej4{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:2px solid rgba(255,204,61,.6)!important;border-radius:16px;background:linear-gradient(180deg,#2c4f7c,#1c3a62)!important;font-weight:800;font-size:17px;color:#fff}
+.rej4::before{content:'';width:10px;height:10px;border-radius:50%;background:#3fe05a;box-shadow:0 0 0 0 rgba(63,224,90,.6);animation:pls4 1.6s infinite}
+@keyframes pls4{70%{box-shadow:0 0 0 10px rgba(63,224,90,0)}100%{box-shadow:0 0 0 0 rgba(63,224,90,0)}}
+.err4{color:#ffd0cc;font-weight:800;text-align:center;min-height:20px;margin:4px 0}
+#homeLocal{margin-top:2px}
+#openGames>b{display:flex;align-items:center;gap:8px;font-size:16px}
+#openGames>b::before{content:'';width:9px;height:9px;border-radius:50%;background:#3fe05a;flex:none}
+.ogrow{border-radius:14px!important;background:rgba(255,255,255,.08)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1);min-height:62px!important;gap:12px!important;justify-content:flex-start!important}
+.ogrow>span:not(.oga){flex:1;min-width:0}
+.ogrow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oga{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;background:linear-gradient(160deg,#5fb2ff,#2a6fd6);border:2px solid rgba(255,255,255,.8)}
+.ogrow em{background:linear-gradient(180deg,var(--g1),var(--g2))!important;box-shadow:0 3px 0 var(--ge);border-radius:10px!important;flex:none}
+.ogrow em.sp{background:linear-gradient(180deg,var(--b1),var(--b2))!important;box-shadow:0 3px 0 var(--be)}
+.ogrow:active{transform:scale(.98)}
+.empty4{display:flex;align-items:center;gap:10px;color:var(--mut);margin:8px 0 2px!important;font-size:14px}
+.empty4 svg{width:34px;height:34px;flex:none;opacity:.7}
+
+/* room setup: segmented tabs with icons */
+#room .tabs{background:#0b2547;border-radius:16px;padding:5px;gap:4px;margin:2px 0 12px;box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+#room .tab{border-radius:12px!important;background:transparent!important;padding:9px 4px!important;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px!important;font-weight:700!important;color:var(--mut);transition:background .15s,color .15s}
+#room .tab svg{width:22px;height:22px}
+#room .tab.on{background:linear-gradient(180deg,var(--b1),var(--b2))!important;color:#fff;font-weight:800!important;box-shadow:0 3px 0 var(--be),inset 0 1px 0 rgba(255,255,255,.3)}
+.sec4{display:flex;align-items:center;gap:8px;margin:4px 2px 10px;font-weight:800;font-size:16px}
+.sec4 small{font-weight:600;color:var(--mut);font-size:12.5px}
+/* icon tiles (modes, maps, rules) */
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid4.r3{grid-template-columns:repeat(3,1fr);gap:8px}
+.tile4{position:relative;border:0;border-radius:18px;background:linear-gradient(180deg,var(--tile),var(--tile2));min-height:128px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;font-weight:700;font-size:15px;line-height:1.2;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 0 rgba(6,26,52,.55);transition:transform .1s,box-shadow .12s,background .12s}
+.tile4 .ti{width:58px;height:58px;display:block;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));transition:transform .15s}
+.tile4 .ti svg{width:100%;height:100%;display:block}
+.tile4 .tl{display:block}
+.tile4 .tl small{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
+.tile4:active{transform:scale(.96)}
+.tile4.on{background:linear-gradient(180deg,#2f95ff,#1d72dc);box-shadow:0 0 0 3px var(--au),inset 0 1px 0 rgba(255,255,255,.3),0 4px 0 rgba(6,26,52,.55),0 0 18px rgba(255,204,61,.35)}
+.tile4.on .ti{transform:scale(1.07)}
+.tile4.on .tl small{color:#e2efff}
+.tile4 .tck{position:absolute;top:8px;inset-inline-end:8px;width:24px;height:24px;border-radius:50%;background:var(--au);color:#3b2a00;display:grid;place-items:center;font-size:14px;font-weight:900;transform:scale(0);transition:transform .15s cubic-bezier(.3,1.6,.6,1);box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.tile4.on .tck{transform:scale(1)}
+.tile4 .tpt{position:absolute;top:8px;inset-inline-start:8px;font-size:11px;font-weight:800;background:rgba(0,0,0,.25);border-radius:8px;padding:1px 6px;color:#e6f1ff}
+.grid4.r3 .tile4{min-height:112px;font-size:13px;padding:10px 4px 8px;border-radius:16px}
+.grid4.r3 .tile4 .ti{width:46px;height:46px}
+.grid4.r3 .tile4 .tck{width:20px;height:20px;font-size:12px;top:6px;inset-inline-end:6px}
+.info4{display:flex;gap:10px;align-items:flex-start;background:rgba(9,32,62,.55);border-radius:14px;padding:11px 12px;margin:12px 0 4px;font-size:13.5px;line-height:1.5;color:#dbe8f7}
+.info4::before{content:'i';flex:none;width:22px;height:22px;border-radius:50%;background:var(--au);color:#3b2a00;font:900 14px/22px Georgia,serif;text-align:center;margin-top:1px}
+.info4 b{color:#fff}
+/* settings cards: stepper and sliders */
+.st4{background:linear-gradient(180deg,var(--card),var(--card2));border-radius:18px;padding:12px 14px 14px;margin-bottom:10px;box-shadow:inset 0 1px 0 var(--line),0 5px 12px rgba(0,0,0,.16)}
+.st4 .sh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px}
+.st4 .sh svg{width:22px;height:22px;color:var(--au);flex:none}
+.st4 .sh em{font-style:normal;margin-inline-start:auto;font-size:12.5px;font-weight:600;color:var(--mut)}
+.step4{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px;direction:ltr}
+.step4 button{width:52px;height:46px;border:0;border-radius:14px;color:#fff;font-size:26px;font-weight:800;line-height:1;background:linear-gradient(180deg,var(--b1),var(--b2));box-shadow:0 4px 0 var(--be),inset 0 1px 0 rgba(255,255,255,.3);margin-bottom:4px}
+.step4 button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--be)}
+.step4 button:disabled{opacity:.35}
+.step4 .sv{min-width:118px;text-align:center;background:#0a2445;border-radius:14px;padding:10px 8px;font-size:19px;font-weight:800;box-shadow:inset 0 2px 4px rgba(0,0,0,.35);direction:rtl}
+.rng4{display:grid;grid-template-columns:24px 1fr 24px;gap:10px;align-items:center;margin-top:12px;direction:ltr;font-weight:700;color:var(--mut);font-size:14px;text-align:center}
+.rng4 .rt{position:relative;height:40px;--f:.5}
+.rng4 input{-webkit-appearance:none;appearance:none;width:100%;height:40px;margin:0;background:transparent;position:relative;z-index:1;cursor:pointer;touch-action:none}
+.rng4 .rt::before{content:'';position:absolute;inset-inline:0;top:14px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--g2) 0,var(--g1) calc(20px + (100% - 40px)*var(--f)),#0a2445 calc(20px + (100% - 40px)*var(--f)));box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
+.rng4 input::-webkit-slider-runnable-track{height:40px;background:transparent}
+.rng4 input::-moz-range-track{height:40px;background:transparent}
+.rng4 input::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:transparent;border:0}
+.rng4 input::-moz-range-thumb{width:40px;height:40px;border-radius:50%;background:transparent;border:0}
+.rng4 output{position:absolute;top:0;left:calc((100% - 40px)*var(--f));width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#fff,#e7eef7);color:#1658b8;display:grid;place-items:center;font-size:17px;font-weight:900;box-shadow:0 3px 0 #9fb4cc,0 4px 8px rgba(0,0,0,.35);pointer-events:none;z-index:2}
+/* summary line over the room button */
+.sum4{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 10px}
+.sum4 span{background:rgba(9,32,62,.6);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:700;color:#dbe8f7;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.sum4 span:first-child{background:rgba(255,204,61,.18);color:#ffe7a3}
+
+/* lobbies: player cards */
+.m4 .plslot{background:linear-gradient(180deg,var(--card),var(--card2));border-radius:18px;padding:10px 12px;min-height:76px;box-shadow:inset 0 1px 0 var(--line),0 5px 12px rgba(0,0,0,.16);gap:12px}
+.m4 .plslot .dot{width:48px!important;height:48px!important;position:relative;box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 -4px 0 rgba(0,0,0,.18)!important}
+.m4 .plslot .dot[data-lcol]::after,.m4 .plslot .dot[data-col]::after{content:'';position:absolute;bottom:-4px;inset-inline-end:-4px;width:20px;height:20px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 17.5V20h2.5L17 9.5 14.5 7zM19.7 6.8a1 1 0 000-1.4l-1.1-1.1a1 1 0 00-1.4 0L16 5.5 18.5 8z' fill='%231658b8'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.m4 .plslot input{background:#0a2445!important}
+.m4 .plslot b{font-size:17px}
+.m4 .plslot .ready{background:rgba(63,224,90,.15);color:#6dff83;border-radius:999px;padding:4px 10px;font-size:13px}
+.m4 .rdy{border-radius:12px}
+.seat4{font-size:12px;font-weight:700;color:var(--mut);flex:none}
+#addp{width:100%!important;min-height:64px!important;border:2px dashed rgba(255,255,255,.35)!important;background:rgba(255,255,255,.05)!important;box-shadow:none!important;border-radius:18px!important;color:#fff;font-size:17px!important;display:flex!important;align-items:center;justify-content:center;gap:8px}
+#addp::before{content:'+';width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,var(--g1),var(--g2));display:grid;place-items:center;font-size:22px;line-height:1}
+.cnt4{display:flex;justify-content:center;gap:5px;margin:4px 0 2px}
+.cnt4 i{width:22px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}.cnt4 i.on{background:var(--au)}
+/* online lobby: room code ticket */
+.code4{text-align:center;position:relative;overflow:hidden;border:2px dashed rgba(255,204,61,.45)}
+.code4 small{display:block;color:var(--mut);font-weight:700;font-size:13px}
+.code4 #mpCode{font-size:44px!important;letter-spacing:10px!important;font-weight:800;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);margin:2px 0 6px;padding-inline-start:10px}
+.code4 #mpCopy{width:auto!important;padding:0 22px;min-height:42px!important;font-size:15px!important;border-radius:12px!important;background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.code4 .sharerow button{border-radius:14px;min-height:50px;box-shadow:0 4px 0 rgba(0,0,0,.3);margin-bottom:4px}
+.code4 .sharerow button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.chip4{display:block;width:max-content;max-width:100%;margin:-2px auto 10px;background:rgba(255,204,61,.18);color:#ffe7a3;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+#mplobby .chatwrap{background:linear-gradient(180deg,var(--card),var(--card2))!important;border-radius:18px!important;padding:12px!important;box-shadow:inset 0 1px 0 var(--line)}
+#mplobby .chatform button{border-radius:12px;box-shadow:0 3px 0 var(--ge)}
+
+/* settings page */
+.m4 .sset h2{display:flex;align-items:center;gap:8px;font-size:16px;margin-bottom:4px}
+.m4 .srow{border-top-color:var(--line)!important;padding:12px 0}
+.srow .sw{width:58px!important;height:34px!important;border-radius:17px!important;background:#0a2445!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.4);transition:background .18s}
+.srow .sw::after{width:28px!important;height:28px!important;top:3px!important;box-shadow:0 2px 4px rgba(0,0,0,.4)!important;transition:inset-inline-start .18s cubic-bezier(.3,1.4,.6,1)!important}
+.srow .sw.on{background:linear-gradient(180deg,var(--g1),var(--g2))!important}.srow .sw.on::after{inset-inline-start:27px!important}
+
+/* windows: pop in, chunky buttons */
+.modal:not([hidden]) .mbox{animation:pop4 .2s cubic-bezier(.3,1.35,.6,1)}
+@keyframes pop4{from{opacity:.4;transform:scale(.9)}to{opacity:1;transform:none}}
+.mbox{border-radius:20px!important;padding:18px!important}
+.mbox h3{font-size:20px!important}
+.primary{border-radius:14px!important;background:linear-gradient(180deg,var(--g1),var(--g2))!important;box-shadow:0 4px 0 var(--ge),inset 0 1px 0 rgba(255,255,255,.35);text-shadow:0 1px 1px rgba(0,0,0,.3);margin-bottom:4px;transition:transform .07s,box-shadow .07s}
+.primary:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ge)}
+.primary[style*="c4161c"]{background:linear-gradient(180deg,#f0564b,#c4161c)!important;box-shadow:0 4px 0 #7c0f13}
+.ghost2{border-radius:14px!important;box-shadow:0 3px 0 #cdd6df;margin-bottom:4px}
+.ghost2:active{transform:translateY(2px);box-shadow:0 1px 0 #cdd6df}
+.wnew li{margin:4px 0;line-height:1.45}
+.colpick .cpbox{border-radius:20px!important;background:linear-gradient(180deg,var(--card),var(--card2))!important;animation:pop4 .2s cubic-bezier(.3,1.35,.6,1)}
+body.noanim .colpick .cpbox{animation:none}
+.colpick .cpc span{transition:transform .12s}.colpick .cpc:active span{transform:scale(.9)}
+/* game: the build window slides up; the trade panel keeps its place */
+#sheet:not([hidden]){animation:up4 .18s ease-out}
+@keyframes up4{from{transform:translateY(24px);opacity:.5}to{transform:none;opacity:1}}
+.sheet{border-radius:20px 20px 0 0!important}
+.sheet:not(.tpanel)::before{content:'';position:absolute;top:6px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(29,42,58,.18)}
+.bopt{border-radius:14px!important;box-shadow:0 3px 0 #5c9cc9,inset 0 1px 0 rgba(255,255,255,.6);background:linear-gradient(180deg,#d6f0fd,#a9daf4)!important;margin-bottom:3px}
+.bopt:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #5c9cc9}
+.passcover .bigbtn{max-width:320px}
+</style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -622,7 +814,7 @@ body.noanim #barb .bship{transition:none}
 </style>
 <script>
 window.DEVBUILD=true;
-window.DEV_BUILD='3.9'; // test build number: goes up with every merge to the test build, shown on the orange tag
+window.DEV_BUILD='4.0'; // test build number: goes up with every merge to the test build, shown on the orange tag
 /* גרסת בדיקה: ההגדרות במכשיר נשמרות בנפרד מהאתר הפתוח (קידומת dev:), כדי שבדיקות לא ישנו את המשחק הרגיל באותו דפדפן */
 (function(){
   try{
@@ -710,25 +902,26 @@ LIVEONLY-->
 </head>
 
 <body>
-<div id="home" class="screen rtl"><div class="pagehead"><button class="refbtn" id="homeSet" aria-label="הגדרות">⚙</button><button class="refbtn" id="homeHelp" aria-label="איך משחקים">?</button><h1 style="margin-inline-end:0">קליפקאטן</h1><button class="refbtn" id="homeRefresh" aria-label="רענן">⟳</button></div>
-  <div class="scroll"><p id="mpWait" style="color:#cfe0f3;text-align:center;font-weight:700;margin:6px 0 10px">מתחבר לשרת…</p><div id="mpBtns" style="display:grid;gap:10px" hidden><input id="myNameIn" maxlength="14" placeholder="השם שלך" aria-label="השם שלך" style="border:0;border-radius:8px;padding:12px;font:inherit;min-height:50px;text-align:center"><p id="homeStats" hidden style="margin:-2px 0 0;text-align:center;color:#cfe0f3;font-weight:700"></p><button class="bigbtn" id="homeCreate">צור חדר לשחקנים מרחוק</button>
-  <div class="set" style="text-align:start">הצטרף לחדר<div class="rowbtns" style="margin:8px 0 0"><input id="joinCode" maxlength="6" placeholder="קוד החדר" style="border:0;border-radius:8px;padding:12px;font:inherit;text-transform:uppercase;direction:ltr;text-align:center;min-height:50px"><button id="homeJoin">הצטרף</button></div></div>
-  <button id="rejoin" style="border:0;background:var(--sea2);border-radius:10px;min-height:50px;font-weight:800;width:100%" hidden></button><div class="set" id="openGames" style="text-align:start"><b>משחקים פתוחים</b><p class="hint" style="margin:6px 0 0;color:#cfe0f3">טוען…</p></div></div>
-  <div id="mpOff" class="set" hidden><p style="margin:0 0 8px">משחק מרחוק לא זמין כרגע. בדוק חיבור לאינטרנט ונסה שוב.</p><button class="addp" id="mpRetry" style="width:60%;min-height:46px">⟳ רענן</button></div>
-  <p id="homeErr" style="color:#ffd0cc;font-weight:800;text-align:center;min-height:22px"></p>
-  <button class="bigbtn" id="homeLocal" style="background:var(--sea2)">משחק על מכשיר אחד</button><p class="ver" id="homeVer"></p></div></div>
-<div id="settings" class="screen rtl" hidden><div class="pagehead"><button class="xbtn" id="setBack" aria-label="חזרה">‹</button><h1>הגדרות</h1></div>
+<div id="home" class="screen rtl m4"><div class="pagehead"><button class="refbtn" id="homeSet" aria-label="הגדרות"></button><button class="refbtn" id="homeHelp" aria-label="איך משחקים"></button><span class="sp4"></span><button class="refbtn" id="homeRefresh" aria-label="רענן"></button></div>
+  <div class="scroll"><div class="hero4"><span class="logo4" id="homeLogo"></span><h1>קליפקאטן</h1><p class="tg4">קאטן עם החברים, מכל מקום</p></div>
+  <p id="mpWait" class="wait4"><i></i><i></i><i></i><span>מתחבר לשרת…</span></p><div id="mpBtns" class="stack4" hidden><div class="prof4"><span class="av4" id="homeAv" aria-hidden="true">?</span><div class="pf"><label for="myNameIn">השם שלך</label><input id="myNameIn" maxlength="14" placeholder="איך יקראו לך במשחק?" aria-label="השם שלך"><p id="homeStats" hidden></p></div></div><button class="bigbtn cta4" id="homeCreate"><span class="bi" data-ico="users"></span><span class="bt"><b>צור חדר לשחקנים מרחוק</b><small>מזמינים חברים בלינק או בקוד</small></span></button>
+  <div class="card4 join4"><div class="ch4"><span data-ico="key"></span>הצטרף לחדר</div><div class="rowbtns"><input id="joinCode" maxlength="6" placeholder="קוד החדר" style="text-transform:uppercase;direction:ltr;text-align:center;min-height:52px;padding:10px" autocomplete="off"><button id="homeJoin" class="btn4 blue">הצטרף</button></div></div>
+  <button id="rejoin" class="rej4" hidden></button><div class="card4" id="openGames" style="text-align:start"><b>משחקים פתוחים</b><p class="hint" style="margin:6px 0 0;color:#cfe0f3">טוען…</p></div></div>
+  <div id="mpOff" class="card4" hidden style="text-align:center"><p style="margin:0 0 10px;font-weight:700">משחק מרחוק לא זמין כרגע. בדוק חיבור לאינטרנט ונסה שוב.</p><button class="bigbtn blue" id="mpRetry" style="width:60%;min-height:48px;font-size:16px">⟳ רענן</button></div>
+  <p id="homeErr" class="err4"></p>
+  <button class="bigbtn cta4 blue" id="homeLocal"><span class="bi" data-ico="phoneW"></span><span class="bt"><b>משחק על מכשיר אחד</b><small>מעבירים את הטלפון בין השחקנים</small></span></button><p class="ver" id="homeVer"></p></div></div>
+<div id="settings" class="screen rtl m4" hidden><div class="pagehead"><button class="xbtn" id="setBack" aria-label="חזרה">‹</button><h1>הגדרות</h1></div>
   <div class="scroll" id="setBody"></div></div>
-<div id="mplobby" class="screen rtl" hidden><div class="pagehead"><h1>הלובי</h1></div>
-  <div class="scroll"><div class="set">קוד החדר<div style="font-size:40px;letter-spacing:6px;direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy" style="width:50%;min-height:44px;font-size:15px">העתק קוד</button><div class="sharerow"><button class="wa" id="mpShare">📤 הזמן חברים</button><button class="lk" id="mpLink">🔗 העתק לינק</button></div></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><div class="chatwrap"><b>צ'אט</b><div class="chatlist" id="lobbyChatList"></div><form class="chatform" data-chat="1"><input maxlength="200" placeholder="כתוב הודעה" aria-label="הודעה לצ'אט" autocomplete="off"><button>שלח</button></form></div><div class="pttrow"><button class="bigbtn pttb" style="background:var(--sea2)">🎤 החזק כדי להקליט הודעה</button><button class="bigbtn pttm" style="background:var(--sea2);flex:0 0 64px"></button></div></div>
+<div id="mplobby" class="screen rtl m4" hidden><div class="pagehead"><h1>הלובי</h1></div>
+  <div class="scroll"><p class="chip4" id="mpMode" hidden></p><div class="card4 code4"><small>קוד החדר</small><div style="direction:ltr" id="mpCode"></div><button class="addp" id="mpCopy">העתק קוד</button><div class="sharerow"><button class="wa" id="mpShare">📤 הזמן חברים</button><button class="lk" id="mpLink">🔗 העתק לינק</button></div></div><div id="mpSeats"></div><p id="mpHint" class="hint" style="color:#cfe0f3;text-align:center"></p><div class="chatwrap"><b>צ'אט</b><div class="chatlist" id="lobbyChatList"></div><form class="chatform" data-chat="1"><input maxlength="200" placeholder="כתוב הודעה" aria-label="הודעה לצ'אט" autocomplete="off"><button>שלח</button></form></div><div class="pttrow"><button class="bigbtn blue pttb">🎤 החזק כדי להקליט הודעה</button><button class="bigbtn blue pttm" style="flex:0 0 64px"></button></div></div>
   <button class="bigbtn" id="mpStart" hidden>התחל משחק</button></div>
-<div id="room" class="screen rtl" hidden>
+<div id="room" class="screen rtl m4" hidden>
   <div class="pagehead"><button class="xbtn" id="roomBack" aria-label="חזרה">‹</button><h1 id="roomTitle">עריכת חדר</h1></div>
-  <div class="tabs" role="tablist"><button class="tab on" data-tab="mode">מצב</button><button class="tab" data-tab="map">מפה</button><button class="tab" data-tab="set">הגדרות</button></div>
+  <div class="tabs" role="tablist"><button class="tab on" data-tab="mode" role="tab"><span data-ico="tmode"></span>מצב</button><button class="tab" data-tab="map" role="tab"><span data-ico="tmap"></span>מפה</button><button class="tab" data-tab="set" role="tab"><span data-ico="tset"></span>חוקים והגדרות</button></div>
   <div class="scroll" id="roomBody"></div>
-  <button class="bigbtn" id="createRoom">צור חדר</button>
+  <div class="sum4" id="roomSum"></div><button class="bigbtn" id="createRoom">צור חדר</button>
 </div>
-<div id="lobby" class="screen rtl" hidden>
+<div id="lobby" class="screen rtl m4" hidden>
   <div class="pagehead"><button class="xbtn" id="lobbyBack" aria-label="חזרה">‹</button><h1>הלובי</h1></div>
   <div class="scroll" id="lobbyBody"></div>
   <button class="bigbtn" id="startGame">התחל משחק</button>
@@ -783,7 +976,7 @@ let WIN_VP=10, HAND_LIMIT=7;
 const CFG={sf:'',ck:false,ba:false,duo:true,timer:0,friendly:false,balanced:false,hideBank:false,map:'r',pass:true};
 /* App version, shown on the settings page and small on the home screen.
    1.0 was the first live version. Every release goes up by 0.1: 1.1, 1.2, 1.3 ... */
-const APP_VERSION='3.9';
+const APP_VERSION='4.0';
 /* This player's own preferences. Kept only on this device (localStorage), never on the server. */
 const PREF_KEY='catanPrefs';
 const PREF_DEF={vib:true,anim:true,confirmEnd:false,wake:false};
@@ -3053,23 +3246,81 @@ $('#newGame').onclick=()=>location.reload();
 /* ================= UI: room & lobby ================= */
 const S={sf:'',ck:false,ba:false,duo:true,tab:'mode',hide:false,friendly:false,balanced:false,timer:0,win:10,limit:7,map:'r',pass:true,priv:false,players:[{name:'שחקן 1'},{name:'שחקן 2'},{name:'שחקן 3'}]};
 function vcShow(){if(typeof vmShow==='function')vmShow();}
-function show(id){vcShow();if(id!=='home'){const t=document.querySelector('.toast');if(t)t.remove();}['home','room','lobby','mplobby','game','settings'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();if(id==='settings')drawSettings();wakeSync();}
+function show(id){vcShow();if(id!=='home'){const t=document.querySelector('.toast');if(t)t.remove();}['home','room','lobby','mplobby','game','settings'].forEach(k=>{$('#'+k).hidden=k!==id;});if(id==='home'){icoFill($('#home'));homeAv();}if(id==='room')drawRoom();if(id==='mplobby')drawMpLobby();if(id==='lobby')drawLobby();if(id==='settings')drawSettings();wakeSync();}
+/* ===== 4.0 UI icons: drawn for קליפקאטן in its own flat style (64x64), used by the screens before the game ===== */
+const ICO=(()=>{
+  const hx=(cx,cy,r)=>{let p='';for(let k=0;k<6;k++){const a=Math.PI/180*(60*k-90);p+=(k?'L':'M')+(cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1);}return p+'Z';};
+  const S=(b)=>`<svg viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`;
+  const O='stroke="#0b2a4d" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
+  const cl=['#9bb7ae','#2fb33a','#f2b01e','#e8d39a','#d96a5f','#8de03a','#2fb33a'];
+  const nb=[[0,0],[1,0],[.5,.866],[-.5,.866],[-1,0],[-.5,-.866],[.5,-.866]];
+  const base=S(nb.map((o,i)=>`<path d="${hx(32+o[0]*18.6,32+o[1]*18.6,10.6)}" fill="${cl[(i+3)%7]}" ${O}/>`).join('')+`<circle cx="32" cy="32" r="4.5" fill="#fff6d8" ${O}/>`);
+  const castle=S(`<path d="M8 54V18h4v4h4v-4h4v4h4V18h0v12h16V18h4v4h4v-4h4v4h4v-4h0v36z" fill="#c9d3dc" ${O}/><path d="M24 30h16v24H24z" fill="#aab7c3" ${O}/><path d="M27 54V44a5 5 0 0110 0v10z" fill="#6b4a2c" ${O}/><path d="M32 30V10" ${O} fill="none"/><path d="M32 10h11l-3 4 3 4H32z" fill="#ffcc3d" ${O}/><path d="M12 32h4v6h-4zM48 32h4v6h-4z" fill="#0b2a4d"/>`);
+  const helmet=S(`<path d="M14 30c-6-4-8-12-6-18 4 4 8 8 13 9" fill="#f4ead2" ${O}/><path d="M50 30c6-4 8-12 6-18-4 4-8 8-13 9" fill="#f4ead2" ${O}/><path d="M14 42c0-14 8-24 18-24s18 10 18 24z" fill="#b9c4cf" ${O}/><path d="M12 42h40v7H12z" fill="#8a6a3e" ${O}/><path d="M29 42h6v14l-3 3-3-3z" fill="#b9c4cf" ${O}/><circle cx="20" cy="45.5" r="1.6" fill="#ffcc3d"/><circle cx="44" cy="45.5" r="1.6" fill="#ffcc3d"/><path d="M32 18v24" stroke="#8b99a7" stroke-width="2"/>`);
+  const ship=S(`<path d="M30 8v34" ${O}/><path d="M32 12c10 4 15 12 15 24H32z" fill="#fff" ${O}/><path d="M28 16c-7 4-11 11-11 20h11z" fill="#f3e6c6" ${O}/><path d="M32 22h13" stroke="#d6403a" stroke-width="3"/><path d="M10 42h44l-6 10H17z" fill="#8a5a30" ${O}/><path d="M4 56c5 0 5-3 10-3s5 3 10 3 5-3 10-3 5 3 10 3 5-3 10-3 5 3 6 3" fill="none" stroke="#7cc6ee" stroke-width="3" stroke-linecap="round"/>`);
+  const islands=S(`<rect x="5" y="5" width="54" height="54" rx="14" fill="#2a86d8" ${O}/><path d="M12 22c2-7 12-8 15-2 2 4-2 9-8 8s-8-2-7-6z" fill="#e8d39a" ${O}/><path d="M37 14c5-3 13 0 13 6s-8 8-12 5-4-8-1-11z" fill="#2fb33a" ${O}/><path d="M14 42c3-5 12-4 13 1 1 6-6 8-10 7s-5-4-3-8z" fill="#8de03a" ${O}/><path d="M38 40c4-4 12-2 12 4 0 5-6 7-10 6s-5-6-2-10z" fill="#9bb7ae" ${O}/>`);
+  const desert=S(`<circle cx="46" cy="16" r="8" fill="#ffcc3d" ${O}/><path d="M4 50c10-10 22-12 34-4 6-4 14-6 22-2v12H4z" fill="#f2c96a" ${O}/><path d="M22 52V28a4 4 0 018 0v24" fill="#2fb33a" ${O}/><path d="M22 40h-5a3 3 0 01-3-3v-5M30 36h5a3 3 0 003-3v-4" fill="none" ${O}/>`);
+  const globe=S(`<circle cx="30" cy="30" r="22" fill="#2a86d8" ${O}/><path d="M16 20c6-2 10 2 9 7s-7 5-8 10-6 2-7-3c-1-6 1-12 6-14zM34 12c6 0 12 4 14 10-5 2-9-1-10 4s3 9-1 12-9-1-9-6 4-8 2-12 0-8 4-8z" fill="#2fb33a" ${O}/><rect x="38" y="38" width="20" height="20" rx="5" fill="#fff" ${O}/><circle cx="43.5" cy="43.5" r="1.9" fill="#0b2a4d"/><circle cx="48" cy="48" r="1.9" fill="#0b2a4d"/><circle cx="52.5" cy="52.5" r="1.9" fill="#0b2a4d"/>`);
+  const die=(x,y,s,r,dots,fill)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${r}" fill="${fill||'#fff'}" ${O}/>`+dots.map(d=>`<circle cx="${x+d[0]*s}" cy="${y+d[1]*s}" r="${s/11}" fill="${fill?'#fff':'#0b2a4d'}"/>`).join('');
+  const dice=S(die(6,18,28,6,[[.25,.25],[.75,.25],[.5,.5],[.25,.75],[.75,.75]])+`<g transform="rotate(14 46 34)">${die(32,20,26,6,[[.27,.27],[.73,.73]],'#d6403a')}</g>`);
+  const scale=S(`<path d="M32 10v42M18 52h28" ${O}/><path d="M10 20h44" ${O}/><circle cx="32" cy="10" r="3.5" fill="#ffcc3d" ${O}/><path d="M10 20l-7 16h14zM54 20l-7 16h14z" fill="none" ${O}/><path d="M2 36a8 5 0 0016 0zM46 36a8 5 0 0016 0z" fill="#ffcc3d" ${O}/>`);
+  const pin=S(`<path d="M6 16l16-6 20 6 16-6v38l-16 6-20-6-16 6z" fill="#f3e6c6" ${O}/><path d="M22 10v38M42 16v38" ${O} fill="none"/><path d="M12 30c4-3 8 2 12 0s6-4 10 0" fill="none" stroke="#2fb33a" stroke-width="3" stroke-linecap="round"/><path d="M46 8a8 8 0 00-8 8c0 6 8 14 8 14s8-8 8-14a8 8 0 00-8-8z" fill="#d6403a" ${O}/><circle cx="46" cy="16" r="3" fill="#fff"/>`);
+  const eyeoff=S(`<rect x="14" y="6" width="36" height="52" rx="6" fill="#3b7ee0" ${O}/><path d="M18 32c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10s-10-3-14-10z" fill="#fff" ${O}/><circle cx="32" cy="32" r="5" fill="#0b2a4d"/><path d="M14 50L50 14" stroke="#d6403a" stroke-width="5" stroke-linecap="round"/>`);
+  const robber=S(`<path d="M20 56c0-10 4-16 6-20a10 10 0 1112 0c2 4 6 10 6 20z" fill="#5b6470" ${O}/><circle cx="32" cy="22" r="9" fill="#6d7783" ${O}/><path d="M44 14c0-3 4-5 6-2 2-3 6-1 6 2 0 4-6 8-6 8s-6-4-6-8z" fill="#ff6b9a" ${O}/>`);
+  const fair=S(die(10,12,40,9,[[.25,.25],[.75,.25],[.25,.75],[.75,.75]])+`<circle cx="48" cy="48" r="11" fill="#2fae2b" ${O}/><path d="M43 48l4 4 7-8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const pawn=(x,c)=>`<path d="M${x-10} 54c0-9 3-14 5-17a8 8 0 1110 0c2 3 5 8 5 17z" fill="${c}" ${O}/><circle cx="${x}" cy="${26}" r="7.5" fill="${c}" ${O}/>`;
+  const two=S(pawn(22,'#d6403a')+pawn(42,'#3b7ee0'));
+  const lock=S(`<path d="M20 28v-7a12 12 0 0124 0v7" fill="none" stroke="#0b2a4d" stroke-width="7" stroke-linecap="round"/><path d="M20 28v-7a12 12 0 0124 0v7" fill="none" stroke="#c9d3dc" stroke-width="3" stroke-linecap="round"/><rect x="12" y="28" width="40" height="28" rx="7" fill="#ffcc3d" ${O}/><circle cx="32" cy="40" r="4" fill="#0b2a4d"/><path d="M32 42v6" stroke="#0b2a4d" stroke-width="3" stroke-linecap="round"/>`);
+  const phone=S(`<rect x="18" y="6" width="28" height="52" rx="7" fill="#1d3f6e" ${O}/><rect x="22" y="12" width="20" height="36" rx="2" fill="#7cc6ee"/><circle cx="32" cy="53" r="2" fill="#7cc6ee"/>`);
+  const pass=S(`<rect x="10" y="12" width="22" height="40" rx="6" fill="#1d3f6e" ${O}/><rect x="13.5" y="17" width="15" height="26" rx="2" fill="#7cc6ee"/><path d="M38 22c8 0 14 5 14 12" fill="none" ${O}/><path d="M47 30l5 5 5-6" fill="none" ${O}/><path d="M52 44c-2 5-7 8-14 8" fill="none" stroke="#ffcc3d" stroke-width="3" stroke-linecap="round"/>`);
+  const users=S(`<circle cx="24" cy="22" r="9" fill="#fff"/><path d="M8 50c0-10 7-16 16-16s16 6 16 16z" fill="#fff"/><circle cx="44" cy="24" r="7" fill="#fff" opacity=".75"/><path d="M38 50c0-6-1-9-3-12 2-1 5-2 9-2 8 0 13 5 13 14z" fill="#fff" opacity=".75"/>`);
+  const phoneW=S(`<rect x="18" y="6" width="28" height="52" rx="7" fill="none" stroke="#fff" stroke-width="4"/><path d="M27 50h10" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M26 20l6 6 6-6M38 36l-6-6-6 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+  const key=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a4 4 0 110-.1zM13.5 12H21v3M18 12v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const s24=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const logo=`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg4a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#e79a12"/></linearGradient><linearGradient id="lg4b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa0ff"/><stop offset="1" stop-color="#145cb0"/></linearGradient></defs><path d="${hx(50,50,47)}" fill="url(#lg4a)" stroke="#5a3a00" stroke-width="3"/><path d="${hx(50,50,39)}" fill="url(#lg4b)" stroke="#0b2a4d" stroke-width="2.5"/><path d="${hx(50,56,17)}" fill="#2fb33a" stroke="#0b2a4d" stroke-width="2.5"/><path d="${hx(35,30,9)}" fill="#f2b01e" stroke="#0b2a4d" stroke-width="2"/><path d="${hx(66,32,9)}" fill="#d96a5f" stroke="#0b2a4d" stroke-width="2"/><path d="M42 60V50l8-7 8 7v10z" fill="#fff4dc" stroke="#0b2a4d" stroke-width="2.5" stroke-linejoin="round"/><path d="M40 51l10-9 10 9" fill="none" stroke="#d6403a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M47.5 60v-6h5v6" fill="#6b4a2c"/><path d="M24 74c4 0 4-2 8-2s4 2 8 2 4-2 8-2 4 2 8 2 4-2 8-2 4 2 8 2" fill="none" stroke="#bfe6ff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/></svg>`;
+  return {base,castle,helmet,ship,islands,desert,globe,dice,scale,pin,eyeoff,robber,fair,two,lock,phone,pass,users,phoneW,logo,key,
+    tmode:s24('M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z'),tmap:s24('M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14'),tset:s24('M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6'),
+    timer:s24('M12 21a8 8 0 100-16 8 8 0 000 16zM12 9v4l2.5 2M9 2h6'),trophy:s24('M8 4h8v5a4 4 0 01-8 0zM8 6H4v2a3 3 0 003 3M16 6h4v2a3 3 0 01-3 3M12 13v4M8 21h8M9 17h6'),
+    cards:s24('M5 7l7-3 7 3v12l-7 3-7-3zM12 4v18'),user:s24('M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-7 8-7s8 3 8 7'),sound:s24('M4 10v4h4l5 4V6L8 10zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12'),
+    bell:s24('M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4'),game:s24('M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01'),book:s24('M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM19 19v2H6'),
+    chart:s24('M4 20V10M10 20V4M16 20v-7M22 20H2'),help:s24('M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9a2.5 2.5 0 014.6 1.3c0 1.7-2.1 2-2.1 3.7M12 17h.01'),
+    gear:s24('M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z'),
+    refresh:s24('M20 11a8 8 0 10-2.3 5.7M20 4v7h-7'),qmark:s24('M9 9a3 3 0 015.8 1c0 2-3 2.5-3 4.5M12 18h.01'),back:s24('M9 5l7 7-7 7'),
+    boat:s24('M12 3v12M12 4l6 9h-6M3 17h18l-2 4H5z')};
+})();
+
+function icoFill(root){(root||document).querySelectorAll('[data-ico]').forEach(e=>{const k=e.dataset.ico;if(ICO[k]&&e.dataset.icoOn!==k){e.innerHTML=ICO[k];e.dataset.icoOn=k;}});}
 const lockMark='<span class="lk">🔒</span>';
-function opt(label,on,locked,data){return `<button class="opt2 ${on?'on':''} ${locked?'lock':''}" ${data} ${locked?'aria-disabled="true"':''}>${locked?lockMark:''}<span>${label}${locked?'<br><small>בקרוב</small>':''}</span></button>`;}
+function opt(label,on,locked,data,ico,sub,pt){return `<button class="tile4 ${on?'on':''} ${locked?'lock':''}" ${data} aria-pressed="${on?'true':'false'}" ${locked?'aria-disabled="true"':''}>${pt?`<span class="tpt">${pt}</span>`:''}<span class="tck" aria-hidden="true">✓</span><span class="ti">${ICO[ico]||''}</span><span class="tl">${label}${sub?`<small>${sub}</small>`:''}</span></button>`;}
+/* slider fill: --f is the thumb's place from 0 to 1, the value bubble sits on the thumb */
+const rngF=(v,a,b)=>((v-a)/(b-a)).toFixed(4);
+function rng4(id,label,ico,v,a,b,note){return `<div class="st4"><div class="sh">${ICO[ico]}<b>${label}</b>${note?`<em>${note}</em>`:''}</div><div class="rng4"><span>${a}</span><div class="rt" style="--f:${rngF(v,a,b)}"><input id="${id}" type="range" min="${a}" max="${b}" value="${v}" aria-label="${label}"><output id="${id}v">${v}</output></div><span>${b}</span></div></div>`;}
+const TSTEPS=[0,30,60,90,120,180];
+function roomSum(){
+  const a=[modeLabel(S)];
+  if(S.tab!=='set'){a.push(S.win+' נק׳ לניצחון');a.push(S.timer?'טיימר '+S.timer+' שנ׳':'בלי טיימר');}
+  else{const on=[S.friendly&&'שודד ידידותי',S.balanced&&'קוביות מאוזנות',S.hide&&'בנק מוסתר',S.mp&&S.priv&&'חדר פרטי'].filter(Boolean);a.push(on.length?on.length+' חוקים מיוחדים':'חוקים רגילים');}
+  return a.map(x=>`<span>${esc(x)}</span>`).join('');
+}
 function drawRoom(){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===S.tab));
+  document.querySelectorAll('#room .tab').forEach(t=>{t.classList.toggle('on',t.dataset.tab===S.tab);t.setAttribute('aria-selected',t.dataset.tab===S.tab?'true':'false');});
+  icoFill($('#room'));
   $('#roomTitle').textContent=S.mp?'עריכת חדר':'הגדרות משחק';$('#createRoom').textContent=S.mp?'צור חדר':'המשך';
   const b=$('#roomBody');
-  if(S.tab==='mode')b.innerHTML=`<div class="grid2">${opt('בסיס',!S.ck&&!S.sf&&!S.ba,false,'data-m="base"')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"')}${opt('סוחרים וברברים: התקפת הברברים',S.ba,false,'data-m="ba"')}${opt('יורדי ים: אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"')}${opt('יורדי ים: ארבעה איים',S.sf==='four',false,'data-m="sf:four"')}${opt('יורדי ים: דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"')}${opt('יורדי ים: עולם חדש (מפה אקראית)',S.sf==='world',false,'data-m="sf:world"')}</div><p style="margin:10px 4px 0;opacity:.8;font-size:13px;line-height:1.4">${S.ba&&S.sf?`<b style="opacity:1">מצב משולב: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש (עד 15 נקודות).</b><br>`:S.ba?`<b style="opacity:1">התקפת הברברים${S.ck?' עם ערים ואבירים (עד 13 נקודות)':' (עד 12 נקודות)'}.</b><br>`:S.ck&&S.sf?`<b style="opacity:1">מצב משולב: ערים ואבירים על ${esc(SF[S.sf].name)}.</b><br>`:'אפשר לבחור ערים ואבירים יחד עם מפה של יורדי ים, או יחד עם התקפת הברברים, או את שלושתם יחד עם עולם חדש (מפה אקראית).<br>'}עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</p>`;
-  else if(S.tab==='map')b.innerHTML=`<div class="grid2">${opt('לוח אקראי',S.map==='r',false,'data-mp="r"')}${opt('לוח מאוזן',S.map==='fair',false,'data-mp="fair"')}${opt('מפה קבועה',S.map==='fixed',false,'data-mp="fixed"')}</div><p style="margin:10px 4px 0;opacity:.85;font-size:13px;line-height:1.45">${S.ba&&S.sf?'המפה של עולם חדש נבנית באקראי בכל משחק, והטירה עומדת על האי הגדול. הבחירה כאן לא משפיעה.':S.ba?'בהתקפת הברברים המספרים, הטירה והמדבר במקומות קבועים לפי החוברת, והמשאבים מתערבבים בכל משחק. הבחירה כאן לא משפיעה.':S.sf?'במשחק יורדי ים המפה נקבעת לפי התרחיש, והבחירה כאן לא משפיעה.':'לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי. מפה קבועה: אותו לוח מאוזן בכל משחק, טוב למתחילים. עם 5–6 שחקנים המפה הקבועה מוחלפת בלוח מאוזן.'}</p>`;
+  const ckw=S.ck?3:0;
+  if(S.tab==='mode')b.innerHTML=`<div class="sec4">בחר מצב משחק <small>אפשר לשלב כמה</small></div><div class="grid4">${opt('בסיס',!S.ck&&!S.sf&&!S.ba,false,'data-m="base"','base','הקלאסי','10 נק׳')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"','castle','הרחבה','13 נק׳')}${opt('התקפת הברברים',S.ba,false,'data-m="ba"','helmet','סוחרים וברברים',S.ck?'13 נק׳':'12 נק׳')}${opt('אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"','ship','יורדי ים',(SF.new.win+ckw)+' נק׳')}${opt('ארבעה איים',S.sf==='four',false,'data-m="sf:four"','islands','יורדי ים',(SF.four.win+ckw)+' נק׳')}${opt('דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"','desert','יורדי ים',(SF.desert.win+ckw)+' נק׳')}${opt('עולם חדש',S.sf==='world',false,'data-m="sf:world"','globe','יורדי ים · מפה אקראית',(SF.world.win+ckw)+' נק׳')}</div><div class="info4"><span>${S.ba&&S.sf?`<b>מצב משולב: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש (עד 15 נקודות).</b><br>`:S.ba?`<b>התקפת הברברים${S.ck?' עם ערים ואבירים (עד 13 נקודות)':' (עד 12 נקודות)'}.</b><br>`:S.ck&&S.sf?`<b>מצב משולב: ערים ואבירים על ${esc(SF[S.sf].name)}.</b><br>`:'אפשר לבחור ערים ואבירים יחד עם מפה של יורדי ים, או יחד עם התקפת הברברים, או את שלושתם יחד עם עולם חדש (מפה אקראית).<br>'}עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</span></div>`;
+  else if(S.tab==='map')b.innerHTML=`<div class="sec4">איך ייראה הלוח</div><div class="grid4">${opt('לוח אקראי',S.map==='r',false,'data-mp="r"','dice','שונה בכל משחק')}${opt('לוח מאוזן',S.map==='fair',false,'data-mp="fair"','scale','בלי מספרים חמים צמודים')}${opt('מפה קבועה',S.map==='fixed',false,'data-mp="fixed"','pin','אותו לוח, טוב למתחילים')}</div><div class="info4"><span>${S.ba&&S.sf?'המפה של עולם חדש נבנית באקראי בכל משחק, והטירה עומדת על האי הגדול. הבחירה כאן לא משפיעה.':S.ba?'בהתקפת הברברים המספרים, הטירה והמדבר במקומות קבועים לפי החוברת, והמשאבים מתערבבים בכל משחק. הבחירה כאן לא משפיעה.':S.sf?'במשחק יורדי ים המפה נקבעת לפי התרחיש, והבחירה כאן לא משפיעה.':'לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי. מפה קבועה: אותו לוח מאוזן בכל משחק, טוב למתחילים. עם 5–6 שחקנים המפה הקבועה מוחלפת בלוח מאוזן.'}</span></div>`;
   else{
-    const rl=(k,l,on)=>`<button class="rule ${on?'on':''}" data-r="${k}">${l}</button>`;
-    b.innerHTML=`<div class="rules">${rl('hide','הסתר קלפי בנק',S.hide)}${rl('friendly','שודד ידידותי',S.friendly)}${rl('balanced','קוביות מאוזנות',S.balanced)}${rl('duo','קאטן לשניים',S.duo)}${S.mp?rl('priv','חדר פרטי',S.priv):rl('pass','מסך העברת טלפון',S.pass)}</div>
-    <p style="margin:-6px 4px 12px;opacity:.85;font-size:13px;line-height:1.45">${S.duo?'קאטן לשניים: כשיש בדיוק 2 שחקנים, נוספים שני שחקנים ניטרליים, יש שני גלגולים בכל תור ואסימוני מסחר (חוקי סוחרים וברברים). ':''}${S.mp?'חדר פרטי לא מופיע ברשימת המשחקים הפתוחים. מצטרפים אליו רק עם הקוד או הלינק.':'מסך העברת טלפון מסתיר את הקלפים בין תור לתור, עד שהשחקן הבא מאשר שהטלפון אצלו.'}</p>
-    <div class="set">טיימר תור<div class="stepper"><button data-st="-1" aria-label="פחות">−</button><span>${S.timer?S.timer+' שנ׳':'כבוי'}</span><button data-st="1" aria-label="יותר">+</button></div></div>
-    <div class="set">נקודות לניצחון<div class="slider"><span>3</span><input id="win" type="range" min="3" max="20" value="${S.win}"><output id="winv">${S.win}</output></div></div>
-    <div class="set">מגבלת קלפים ב-7<div class="slider"><span>5</span><input id="lim" type="range" min="5" max="20" value="${S.limit}"><output id="limv">${S.limit}</output></div></div>`;
+    const rl=(k,l,on,ico)=>`<button class="tile4 ${on?'on':''}" data-r="${k}" aria-pressed="${on?'true':'false'}"><span class="tck" aria-hidden="true">✓</span><span class="ti">${ICO[ico]}</span><span class="tl">${l}</span></button>`;
+    const ti=Math.max(0,TSTEPS.indexOf(S.timer));
+    b.innerHTML=`<div class="sec4">חוקים <small>לחיצה מפעילה או מכבה</small></div><div class="grid4 r3">${rl('hide','הסתר קלפי בנק',S.hide,'eyeoff')}${rl('friendly','שודד ידידותי',S.friendly,'robber')}${rl('balanced','קוביות מאוזנות',S.balanced,'fair')}${rl('duo','קאטן לשניים',S.duo,'two')}${S.mp?rl('priv','חדר פרטי',S.priv,'lock'):rl('pass','מסך העברת טלפון',S.pass,'pass')}</div>
+    <div class="info4"><span>${S.duo?'קאטן לשניים: כשיש בדיוק 2 שחקנים, נוספים שני שחקנים ניטרליים, יש שני גלגולים בכל תור ואסימוני מסחר (חוקי סוחרים וברברים). ':''}${S.mp?'חדר פרטי לא מופיע ברשימת המשחקים הפתוחים. מצטרפים אליו רק עם הקוד או הלינק.':'מסך העברת טלפון מסתיר את הקלפים בין תור לתור, עד שהשחקן הבא מאשר שהטלפון אצלו.'}</span></div>
+    <div class="sec4" style="margin-top:16px">הגדרות מתקדמות</div>
+    <div class="st4"><div class="sh">${ICO.timer}<b>טיימר תור</b><em>זמן לכל תור</em></div><div class="step4"><button data-st="-1" aria-label="פחות" ${ti<=0?'disabled':''}>−</button><span class="sv">${S.timer?S.timer+' שנ׳':'כבוי'}</span><button data-st="1" aria-label="יותר" ${ti>=TSTEPS.length-1?'disabled':''}>+</button></div></div>
+    ${rng4('win','נקודות לניצחון','trophy',S.win,3,20,'')}
+    ${rng4('lim','מגבלת קלפים ב-7','cards',S.limit,5,20,'מעל זה זורקים חצי')}`;
   }
+  $('#roomSum').innerHTML=roomSum();
 }
 $('#room').addEventListener('click',e=>{
   const t=e.target.closest('.tab');if(t){S.tab=t.dataset.tab;drawRoom();return;}
@@ -3085,20 +3336,20 @@ $('#room').addEventListener('click',e=>{
     S.win=S.sf?SF[S.sf].win+(S.ck?3:0):S.ba?(S.ck?13:12):S.ck?13:10;drawRoom();return;}
   const r=e.target.closest('[data-r]');if(r){S[r.dataset.r]=!S[r.dataset.r];drawRoom();return;}
   const st=e.target.closest('[data-st]');
-  if(st){const steps=[0,30,60,90,120,180];let i=steps.indexOf(S.timer);i=Math.max(0,Math.min(steps.length-1,i+ +st.dataset.st));S.timer=steps[i];drawRoom();}
+  if(st){let i=TSTEPS.indexOf(S.timer);i=Math.max(0,Math.min(TSTEPS.length-1,i+ +st.dataset.st));S.timer=TSTEPS[i];drawRoom();}
 });
 $('#room').addEventListener('input',e=>{
-  if(e.target.id==='win'){S.win=+e.target.value;$('#winv').textContent=S.win;}
-  if(e.target.id==='lim'){S.limit=+e.target.value;$('#limv').textContent=S.limit;}
+  if(e.target.id==='win'){S.win=+e.target.value;$('#winv').textContent=S.win;e.target.parentNode.style.setProperty('--f',rngF(S.win,3,20));$('#roomSum').innerHTML=roomSum();}
+  if(e.target.id==='lim'){S.limit=+e.target.value;$('#limv').textContent=S.limit;e.target.parentNode.style.setProperty('--f',rngF(S.limit,5,20));}
 });
 $('#createRoom').onclick=()=>S.mp?createMpRoom():show('lobby');
 $('#lobbyBack').onclick=()=>show('room');
 function drawLobby(){
   const pl=S.players;
   const lc=seatCols(pl);
-  $('#lobbyBody').innerHTML=pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[lc[i]]};border:3px solid #fff" data-lcol="${i}" role="button" tabindex="0" aria-label="החלף צבע"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="ready">מוכן</span>${pl.length>1?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
+  $('#lobbyBody').innerHTML=`<div class="sec4">השחקנים <small>לחיצה על העיגול מחליפה צבע</small></div>`+pl.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[lc[i]]};border:3px solid #fff" data-lcol="${i}" role="button" tabindex="0" aria-label="החלף צבע"></span><input data-n="${i}" value="${esc(p.name)}" maxlength="14" aria-label="שם שחקן ${i+1}"><span class="seat4">${i===0?'מתחיל':'שחקן '+(i+1)}</span>${pl.length>1?`<button class="delp" data-del="${i}" aria-label="הסר">✕</button>`:''}</div>`).join('')
    +(pl.length<6?'<button class="addp" id="addp">הוסף שחקן</button>':'')
-   +`<p class="hint" style="color:#cfe0f3;text-align:center">${pl.length} מתוך 6 שחקנים. כל השחקנים על אותו מכשיר.</p>`;
+   +`<div class="cnt4" aria-hidden="true">${[0,1,2,3,4,5].map(k=>`<i class="${k<pl.length?'on':''}"></i>`).join('')}</div><p class="hint" style="color:#cfe0f3;text-align:center;margin-top:4px">${pl.length} מתוך 6 שחקנים. כל השחקנים על אותו מכשיר.</p>`;
   $('#startGame').disabled=pl.length<1;
 }
 $('#lobby').addEventListener('input',e=>{if(e.target.dataset.n!==undefined)S.players[+e.target.dataset.n].name=e.target.value;});
@@ -4905,7 +5156,11 @@ const addAmt=(p,r,n)=>{if(r==='gc')p.gc=(p.gc||0)+n;else p.res[r]+=n;};
 const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 
 /* ---- "what's new": once per device after a big update ---- */
-const WHATSNEW={'3.9':{t:'מה חדש בגרסה 3.9',l:[
+const WHATSNEW={'4.0':{t:'מה חדש בגרסה 4.0',l:[
+  'מראה חדש לכל המסכים שלפני המשחק: מסך בית עם פרופיל, כפתורים גדולים שנלחצים פנימה וכרטיסים ברורים.',
+  'עריכת החדר עכשיו עם אריחים מצוירים לכל מצב, מפה וחוק, סימון ברור של מה שנבחר ונקודות הניצחון של כל מצב.',
+  'טיימר עם כפתורי פלוס ומינוס, ומחוונים שמראים את המספר על הידית. מעל כפתור יצירת החדר מופיע סיכום של מה שבחרת.',
+  'לובי עם כרטיס לכל שחקן, קוד חדר גדול, ועמוד הגדרות מסודר עם סמלים. חלונות וחלון הבנייה נפתחים בתנועה קצרה (נכבית יחד עם האנימציות בהגדרות).']},'3.9':{t:'מה חדש בגרסה 3.9',l:[
   '5-6 שחקנים: התור הזוגי הוחלף בשלב בנייה עם פעמון, כמו בחוק הישן. לוחצים על הפעמון הקטן בריבוע שלך בתור של מישהו אחר, ובסוף התור שלו תקבל שלב בנייה קצר. מי שלא לחץ מדולג.',
   'בשלב הבנייה בונים וקונים בלבד: אין מסחר ואין משחק קלפים. הפעמון נכבה לבד אחרי השלב.',
   'באונליין כולם פועלים בבת אחת: זריקת חצי כשיוצא 7, חבלה, חתונה, בחירה משדה זהב ומאמת המים, נמל מסחרי, זריקת קלף התקדמות עודף ובחירת העיר שנפגעת מהברברים. כל אחד בוחר בטלפון שלו ולא מחכים בתור.']},'3.7':{t:'מה חדש בגרסה 3.7',l:[
@@ -5603,6 +5858,7 @@ function onRoom(s){
 function drawMpLobby(){
   const sd=MP.seats;
   $('#mpCode').textContent=MP.code;
+  {const m=$('#mpMode');if(m){const st=MP.room&&MP.room.settings;m.hidden=!st;if(st)m.textContent=modeLabel(st)+(st.win?' · '+st.win+' נק׳':'');}}
   $('#mpSeats').innerHTML=sd.map((p,i)=>`<div class="plslot"><span class="dot" style="width:34px;height:34px;background:${COLORS[seatCols(sd)[i]]||'#888'};border:3px solid #fff" ${p.uid===MP.uid?'data-col="1" role="button" tabindex="0" aria-label="החלף צבע"':''}></span>${p.uid===MP.uid?`<input id="myName" value="${esc(p.name)}" maxlength="14" aria-label="השם שלי">`:`<b style="flex:1">${esc(p.name)}</b>`}${p.uid===MP.room?.host?'<span class="ready">מארח</span>':p.uid===MP.uid?`<button class="rdy ${p.r?'on':''}" data-rdy="1">${p.r?'מוכן ✓':'מוכן?'}</button>`:`<span class="ready" style="${p.r?'':'color:#cfe0f3'}">${p.r?'מוכן':'עוד לא מוכן'}</span>`}</div>`).join('');
   const ok=MP.host&&sd.length>=1&&sd.length<=6;
   $('#mpStart').hidden=!MP.host;
@@ -5761,12 +6017,12 @@ function drawOpen(){
   const sup=window.Notification?(Notification.permission==='denied'?'denied':notifOn()?'on':'off'):'none';
   const bell=sup==='none'?'':sup==='on'?'<button id="notifBtn" class="ghostbtn">🔔 התראות בתוך האפליקציה פעילות (לחץ לכיבוי)</button>':sup==='denied'?'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">ההתראות חסומות. אפשר לאשר אותן בהגדרות הדפדפן לאתר.</p>':'<button id="notifBtn" class="ghostbtn">🔔 קבל התראה כשחבר פותח משחק</button>';
   const ntfy='';
-  const row=(r,act,label,cls,close)=>`<div class="ogwrap"><button class="ogrow" ${act}><span><b>${esc(r.title)}</b><small>${esc(modeLabel(r.settings))}${r.sub?' · '+esc(r.sub):''}</small></span><em class="${cls||''}">${label}</em></button>${close?`<button class="ogx" data-close="${esc(r.code)}" aria-label="סגור חדר">✕</button>`:''}</div>`;
+  const row=(r,act,label,cls,close)=>`<div class="ogwrap"><button class="ogrow" ${act}><span class="oga" aria-hidden="true">${esc(String(r.title||'?').trim().charAt(0)||'?')}</span><span><b>${esc(r.title)}</b><small>${esc(modeLabel(r.settings))}${r.sub?' · '+esc(r.sub):''}</small></span><em class="${cls||''}">${label}</em></button>${close?`<button class="ogx" data-close="${esc(r.code)}" aria-label="סגור חדר">✕</button>`:''}</div>`;
   const mine=OG.mine||[],others=OG.list,play=(OG.play||[]).filter(r=>!(r.order||[]).includes(MP.uid));
   const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<60?`לפני ${m} דק׳`:`לפני ${Math.round(m/60)} שע׳`;};
   let h=`<b>משחקים פתוחים</b>`;
   if(OG.err)h+='<p class="hint" style="margin:6px 0 0;color:#cfe0f3">לא הצלחתי לטעון רשימת משחקים.</p>';
-  else h+=others.length?`<div class="oglist">${others.map(r=>row({...r,title:r.hostName||'חבר',sub:r.players&&r.players.length?(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''},`data-og="${esc(r.code)}"`,'הצטרף')).join('')}</div>`:'<p class="hint" style="margin:6px 0 0;color:#cfe0f3">אין משחקים פתוחים כרגע.</p>';
+  else h+=others.length?`<div class="oglist">${others.map(r=>row({...r,title:r.hostName||'חבר',sub:r.players&&r.players.length?(r.players.length===1?'שחקן אחד':r.players.length+' שחקנים'):''},`data-og="${esc(r.code)}"`,'הצטרף')).join('')}</div>`:`<p class="hint empty4">${ICO.boat}<span>אין משחקים פתוחים כרגע. פתח חדר והזמן חברים.</span></p>`;
   if(play.length)h+=`<b style="display:block;margin-top:12px">משחקים שמשוחקים עכשיו</b><div class="oglist">${play.map(r=>row({...r,title:(r.players||[]).join(', ')||r.hostName||'משחק'},`data-spec="${esc(r.code)}"`,'👁 צפה','sp',false)).join('')}</div>`;
   if(mine.length)h+=`<b style="display:block;margin-top:12px">החדרים שלי</b><div class="oglist">${mine.map(r=>row({...r,title:r.status==='playing'?(r.players||[]).join(', '):'חדר בהמתנה ('+r.code+')',sub:ago(r.at||r.created)},`data-og="${esc(r.code)}"`,'חזור','',r.host===MP.uid)).join('')}</div>${mine.some(r=>r.host===MP.uid)?'<button id="closeAllBtn" class="ghostbtn" style="margin-top:8px">🗑 סגור את כל החדרים שפתחתי</button>':''}`;
   el.innerHTML=h+bell+ntfy;
@@ -6141,7 +6397,7 @@ function roomRulesHTML(){
   if(!G)return '';
   const yn=b=>b?'כן':'לא';
   const rows=[['סוג משחק',modeLabel({sf:CFG.sf,ck:CFG.ck,ba:CFG.ba})],['נקודות לניצחון',WIN_VP],['מגבלת קלפים ב־7',HAND_LIMIT],['טיימר תור',CFG.timer?CFG.timer+' שנ׳':'כבוי'],['שודד ידידותי',yn(CFG.friendly)],['קוביות מאוזנות',yn(CFG.balanced)],['קאטן לשניים (עם 2 שחקנים)',yn(CFG.duo)]];
-  return `<div class="set sset"><h2>החוקים של המשחק הזה</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(String(r[1]))}</td></tr>`).join('')}</table><small style="display:block;opacity:.8;margin-top:6px">את החוקים קובעים כשפותחים חדר, ואי אפשר לשנות אותם באמצע משחק.</small></div>`;
+  return `<div class="set sset"><h2>${ICO.book}החוקים של המשחק הזה</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${esc(String(r[1]))}</td></tr>`).join('')}</table><small style="display:block;opacity:.8;margin-top:6px">את החוקים קובעים כשפותחים חדר, ואי אפשר לשנות אותם באמצע משחק.</small></div>`;
 }
 function drawSettings(){
   const b=$('#setBody');if(!b)return;
@@ -6155,21 +6411,21 @@ function drawSettings(){
   if(!name)name=$('#myNameIn')?$('#myNameIn').value:'';
   const inGame=SET.back==='game'&&G;
   b.innerHTML=`
-  <div class="set sset"><h2>השם שלי</h2><input id="setName" maxlength="14" placeholder="השם שלך" aria-label="השם שלי" value="${esc(name)}"><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">${MP.on?'השם החדש ישמש בחדר הבא. בחדר הנוכחי אפשר לשנות אותו בלובי.':'השם שיופיע לחברים כשתפתח חדר או תצטרף לחדר.'}</small></div>
-  <div class="set sset"><h2>צלילים ורטט</h2>
+  <div class="set sset"><h2>${ICO.user}השם שלי</h2><input id="setName" maxlength="14" placeholder="השם שלך" aria-label="השם שלי" value="${esc(name)}"><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">${MP.on?'השם החדש ישמש בחדר הבא. בחדר הנוכחי אפשר לשנות אותו בלובי.':'השם שיופיע לחברים כשתפתח חדר או תצטרף לחדר.'}</small></div>
+  <div class="set sset"><h2>${ICO.sound}צלילים ורטט</h2>
     ${row('צלילים','קוביות, פעמון כשמגיע התור שלך והתראות במסך.',SND.on,'data-s="snd"')}
     ${row('רטט בתור שלי',vibSub,PREF.vib,'data-pref="vib"',!navigator.vibrate)}
     ${row('השמעה אוטומטית של הודעות קוליות','הודעות קוליות מחברים בחדר מתנגנות מיד כשהן מגיעות.',!VM.mute,'data-s="vm"')}
   </div>
-  <div class="set sset"><h2>התראות</h2>${row('התראה כשחבר פותח משחק',nsub,notifOn(),'data-s="notif"',nsup!=='ok')}</div>
-  <div class="set sset"><h2>משחק</h2>
+  <div class="set sset"><h2>${ICO.bell}התראות</h2>${row('התראה כשחבר פותח משחק',nsub,notifOn(),'data-s="notif"',nsup!=='ok')}</div>
+  <div class="set sset"><h2>${ICO.game}משחק</h2>
     ${row('אישור לפני סיום תור','שואל "לסיים את התור?" לפני שהתור עובר, כדי שלא תסיים בטעות.',PREF.confirmEnd,'data-pref="confirmEnd"')}
     ${row('אנימציות','קלפים שעפים, קוביות מתגלגלות והבהובים על הלוח. כיבוי מזרז את המשחק בטלפונים איטיים.',PREF.anim,'data-pref="anim"')}
     ${row('להשאיר את המסך דולק',wakeSub,PREF.wake,'data-pref="wake"',!navigator.wakeLock)}
   </div>
   ${inGame?roomRulesHTML():''}
-  ${MP.uid?`<div class="set sset"><h2>הסטטיסטיקה שלי</h2><p id="setStats" style="margin:0;font-weight:800">📊 ${statsText()}</p><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">נספרים משחקים אונליין שהגיעו לסוף. הספירה שמורה לפי המכשיר הזה.</small></div>`:''}
-  <div class="set sset"><h2>עזרה ונתונים</h2>
+  ${MP.uid?`<div class="set sset"><h2>${ICO.chart}הסטטיסטיקה שלי</h2><p id="setStats" style="margin:0;font-weight:800">📊 ${statsText()}</p><small style="display:block;opacity:.82;font-size:13px;margin-top:6px">נספרים משחקים אונליין שהגיעו לסוף. הספירה שמורה לפי המכשיר הזה.</small></div>`:''}
+  <div class="set sset"><h2>${ICO.help}עזרה ונתונים</h2>
     <button class="ghostbtn" data-s="help">? איך משחקים</button>
     ${inGame?'':'<button class="ghostbtn" data-s="reload">⟳ טען מחדש וקבל את הגרסה האחרונה</button>'}
     <button class="ghostbtn" data-s="clear">🗑 מחק את הנתונים מהמכשיר הזה</button>
@@ -6208,6 +6464,11 @@ MH.clearLocal=()=>{
   closeModal();location.href=location.pathname;
 };
 $('#setBack').onclick=setBackNow;
+/* 4.0 home: icons, the logo and an avatar with the first letter of the player's name */
+function homeAv(){const a=$('#homeAv'),n=($('#myNameIn')&&$('#myNameIn').value.trim())||'';if(a)a.textContent=n?n.charAt(0):'?';}
+$('#homeSet').innerHTML=ICO.gear;$('#homeHelp').innerHTML=ICO.help;$('#homeRefresh').innerHTML=ICO.refresh;$('#homeLogo').innerHTML=ICO.logo;
+['#setBack','#roomBack','#lobbyBack'].forEach(q=>{const b=$(q);if(b)b.innerHTML=ICO.back;});
+$('#myNameIn').addEventListener('input',homeAv);
 $('#homeSet').onclick=()=>{if(!M)openSettings('home');};
 $('#homeVer').textContent='גרסה '+APP_VERSION;
 applyPrefs();

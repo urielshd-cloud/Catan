@@ -132,8 +132,28 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
    await p.evaluate(()=>{const g=document.getElementById('devGate');if(g)g.remove();try{closeModal();}catch(e){}window.__vis=e=>e.isConnected&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})&&e.getBoundingClientRect().width>0;show('home');});await wait(300);
    ok(`${tag} home screen shows`,await vis('#home h1'));
    await p.evaluate(()=>show('room'));await wait(200);ok(`${tag} room setup shows`,await vis('#createRoom'));
+   // 4.0: icon tiles, tabs, stepper and sliders of the room setup, by real taps; no screen wider than the phone
+   const wide=()=>p.evaluate(()=>[...document.querySelectorAll('.screen:not([hidden]) .scroll')].some(e=>e.scrollWidth>e.clientWidth+1));
+   ok(`${tag} 4.0 room: tabs and tiles have their drawings`,await p.evaluate(()=>document.querySelectorAll('#room .tab svg').length===3&&document.querySelectorAll('#roomBody .tile4 .ti svg').length>=7));
+   await tapSel(p,'#roomBody [data-m="ck"]');await wait(250);
+   ok(`${tag} 4.0 room: tap on a mode tile selects it`,await p.evaluate(()=>S.ck&&!!document.querySelector('#roomBody [data-m="ck"].on')&&/ערים ואבירים/.test($('#roomSum').textContent)));
+   await tapSel(p,'#roomBody [data-m="base"]');await wait(250);
+   await tapSel(p,'#room [data-tab="set"]');await wait(250);
+   ok(`${tag} 4.0 room: tab switches to rules and settings`,await p.evaluate(()=>S.tab==='set'&&!!document.querySelector('#roomBody [data-r="friendly"]')));
+   const fr0=await p.evaluate(()=>!!S.friendly);await tapSel(p,'#roomBody [data-r="friendly"]');await wait(250);
+   ok(`${tag} 4.0 room: tap on a rule tile toggles it`,await p.evaluate(f=>!!S.friendly!==f&&document.querySelector('#roomBody [data-r="friendly"]').classList.contains('on')!==f,fr0));
+   const t0=await p.evaluate(()=>S.timer);await tapSel(p,'#roomBody [data-st="1"]');await wait(250);
+   ok(`${tag} 4.0 room: + makes the turn timer longer`,await p.evaluate(t=>S.timer>t&&$('#roomBody .sv').textContent.includes(String(S.timer)),t0));
+   const sr=await p.evaluate(()=>{const e=document.getElementById('win');e.scrollIntoView({block:'center'});const q=e.getBoundingClientRect();return [q.left+20+(q.width-40)*0.85,q.top+q.height/2];});
+   await p.touchscreen.tap(sr[0],sr[1]);await wait(250);
+   ok(`${tag} 4.0 room: a tap on the points slider moves it and the number on the thumb`,await p.evaluate(()=>S.win>=16&&$('#winv').textContent===String(S.win)&&Math.abs(+$('#win').parentNode.style.getPropertyValue('--f')-(S.win-3)/17)<.01),await p.evaluate(()=>S.win));
+   ok(`${tag} 4.0 room: nothing wider than the phone`,!(await wide()));
+   await p.evaluate(()=>{S.friendly=false;S.timer=0;S.win=10;S.tab='mode';});
+   await p.evaluate(()=>show('home'));await wait(250);ok(`${tag} 4.0 home: nothing wider than the phone`,!(await wide()));
+   await p.evaluate(()=>show('settings'));await wait(250);ok(`${tag} 4.0 settings: nothing wider than the phone`,!(await wide()));
    await p.evaluate(()=>{S.players=[{name:'A'},{name:'B'},{name:'C'}];S.mp=false;show('lobby');});await wait(200);
    ok(`${tag} lobby shows the players`,await vis('#lobbyBody [data-lcol="1"]'));
+   ok(`${tag} 4.0 lobby: nothing wider than the phone`,!(await wide()));
    await tapSel(p,'#lobbyBody [data-lcol="1"]');await wait(300);
    ok(`${tag} tap on a colour opens the colour picker`,await vis('#colpick [data-cp="4"]'));
    await tapSel(p,'#colpick [data-cp="4"]');await wait(300);
