@@ -153,7 +153,7 @@ fresh(5);[1,2].forEach(i=>{T.clr(i);T.give(i,{forest:5,hills:5});});G.phase='rol
 ok('one device: discards one after another as before',M&&M.kind==='discard'&&M.pi===1);autoDiscard();ok('then the next',M&&M.kind==='discard'&&M.pi===2);autoDiscard();
 ok('then the robber',G.phase==='robber');
 ok('help explains the bell',helpHTML().includes('פעמון'));
-ok('version 3.9 with what\'s new',APP_VERSION==='3.9'&&!!WHATSNEW['3.9']);
+ok('what\'s new keeps 3.9',!!WHATSNEW['3.9']);
 }catch(e){out.push('ERR '+e.stack);pass=false;}
 off();
 return out.join(' | ')+' | PASS='+pass;})()
