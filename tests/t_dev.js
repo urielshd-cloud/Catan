@@ -70,7 +70,7 @@ ok('follow mode sits in the acting seat',MP.seat===2);
 G.turn=3;render();ok('follow mode moves with the turn',MP.seat===3);
 D.follow=false;MP.on=false;MP.seat=-1;pushState=realPush;
 // no notifications to friends from the test build
-ok('ntfy push disabled',String(pushNtfy).replace(/\s/g,'')==='function(){}');
+ok('friend notifications disabled',String(pushAnnounce).replace(/\s/g,'')==='function(){}');
 openP();click('#devPanel [data-dv="close"]');
 ok('panel closes',!document.getElementById('devPanel'));
 }catch(e){out.push('ERR '+e.stack);pass=false;}
