@@ -48,10 +48,11 @@ ok('setup spots all touch land',t0.v.size>0&&[...t0.v].every(i=>G.verts[i].hex.s
 ok('setup offers no hex to tap',t0.h.size===0);
 const v0=[...t0.v][0];sel={kind:'v',id:v0};confirmMove();
 ok('first settlement lifts the fog from its hexes',G.verts[v0].hex.every(h=>!h.fog));
-ok('the rest of the land stays fogged',G.hexes.filter(h=>land(h)&&!G.verts[v0].hex.includes(h)).every(h=>h.fog));
+ok('the rest of the land stays fogged (a road not yet placed)',G.hexes.filter(h=>land(h)&&!G.verts[v0].hex.includes(h)).every(h=>h.fog));
 {let g=0;while(G.phase==='setup'&&g++<300){const t=targets();const k=G.stage==='settle'?'v':'e';const s=[...t[k]];if(!s.length)break;sel={kind:k,id:s[Math.floor(Math.random()*s.length)]};confirmMove();if(G.phase==='gold'){let q=0;while(G.phase==='gold'&&q++<8){if(!M)askGold();autoGold();}}}closeModal();}
 ok('after setup every hex by a building is seen',G.hexes.every(h=>!(touchBuilt(h)&&h.fog)));
-ok('after setup the others stay fogged',G.hexes.filter(h=>land(h)&&!touchBuilt(h)).every(h=>h.fog)&&G.hexes.some(h=>h.fog));
+const byRoad=h=>G.edges.some(e=>e.owner>=0&&e.hx.includes(h));
+ok('after setup the others stay fogged',G.hexes.filter(h=>land(h)&&!touchBuilt(h)&&!byRoad(h)).every(h=>h.fog)&&G.hexes.some(h=>h.fog));
 ok('second building (a city) gave its starting cards from the real tiles',G.players.every(p=>sum(p.res)>0||p.settle.every(v=>G.verts[v].hex.every(h=>h.t==='sea'||h.t==='desert'))));
 
 /* ---- the board never shows a hidden number ---- */
@@ -61,18 +62,44 @@ ok('second building (a city) gave its starting cards from the real tiles',G.play
  const hid=G.hexes.filter(h=>h.fog).map(h=>G.hexes.indexOf(h));
  ok('no roll glow on a fogged hex',hid.every(i=>!hexEls[i]||!(hexEls[i].getAttribute('class')||'').includes('hit')));}
 
-/* ---- roads and ships don't lift fog; a settlement does ---- */
+/* ---- roads and ships lift the fog on both their sides and give the discovery card; a settlement lifts its hexes ---- */
 G.phase='main';G.turn=0;G.root=0;G.mode=null;closeModal();
-const p0=G.players[0];T.give(0,{forest:9,hills:9,pasture:9,fields:9});
-let fogBefore=G.hexes.filter(h=>h.fog).length;
-G.mode='road';let te=[...targets().e];
-if(te.length){sel={kind:'e',id:te[0]};confirmMove();}
-ok('a road or ship lifts no fog',G.hexes.filter(h=>h.fog).length===fogBefore);
-// find a fogged land hex and build a settlement next to it by hand (the rules check is not the point here)
+const p0=G.players[0];
+let found=null;
+for(let k=0;k<12&&!found;k++){
+  T.give(0,{forest:2,hills:2,pasture:2});G.mode='road';const te=[...targets().e];G.mode=null;
+  found=te.find(i=>G.edges[i].hx.some(h=>h.fog&&h.t!=='desert'&&h.t!=='gold'));
+  if(!found){const any=te[0];if(any==null)break;G.mode='road';sel={kind:'e',id:any};confirmMove();closeModal();G.phase='main';}
+}
+if(found!=null){
+  const hs=G.edges[found].hx.filter(h=>h.fog),res={...p0.res},bank={...G.bank};
+  G.mode='road';sel={kind:'e',id:found};confirmMove();closeModal();
+  ok('a road or ship lifts the fog on both its sides',hs.every(h=>!h.fog));
+  const gain=RK.filter(r=>p0.res[r]>res[r]-(r==='forest'||r==='hills'?1:0)),want=hs.filter(h=>RK.includes(h.t)).map(h=>h.t);
+  ok('uncovering land gives one card of it',want.every(r=>p0.res[r]-res[r]+(r==='forest'||r==='hills'?1:0)>=want.filter(x=>x===r).length)&&G.log.some(l=>l.includes('גילה יבשה מתחת לערפל')),JSON.stringify({want,gain}));
+  ok('the card comes from the bank',want.every(r=>G.bank[r]<=bank[r]+(r==='forest'||r==='hills'?1:0)));
+}else ok('a road next to the fog (no spot found)',true);
+// gold: a pick of one resource
+{startFog(4,{});G.phase='main';G.turn=0;G.root=0;closeModal();
+ const pl=G.players[0];T.give(0,{forest:3,hills:3});
+ let e=null;
+ for(let k=0;k<12&&e==null;k++){T.give(0,{forest:2,hills:2});G.mode='road';const te=[...targets().e];G.mode=null;
+   e=te.find(i=>G.edges[i].hx.some(h=>h.fog));if(e==null){if(te[0]==null)break;G.mode='road';sel={kind:'e',id:te[0]};confirmMove();let q=0;while(G.phase==='gold'&&q++<6){if(!M)askGold();autoGold();}closeModal();G.phase='main';}}
+ if(e!=null)e=e;
+ if(e!=null){const h=G.edges[e].hx.find(x=>x.fog);h.t='gold';const before=sum(pl.res);
+   G.mode='road';sel={kind:'e',id:e};confirmMove();
+   ok('uncovering gold asks for a pick',G.phase==='gold'&&G.gq.some(q=>q.pi===0));
+   let q=0;while(G.phase==='gold'&&q++<6){if(!M)askGold();autoGold();}closeModal();
+   ok('after the gold pick the turn goes on',G.phase==='main'&&sum(pl.res)>=before-2+1);}
+ else ok('gold discovery (no spot found)',true);}
+// no discovery card in the first placement, none for the neutral or for a robber move
+startFog(4,{ck:true});
+ok('no discovery card during the first placement',!G.log.some(l=>l.includes('גילה יבשה')));
+G.phase='main';G.turn=0;G.root=0;closeModal();
 const fh=G.hexes.find(h=>h.fog);
 const fv=fh&&fh.v.find(v=>legalSettleDist(v));
 if(fv!=null){
-  G.verts[fv].owner=0;p0.settle.push(fv);G.mode=null;sel=null;fogScan();render();
+  G.verts[fv].owner=0;G.players[0].settle.push(fv);G.mode=null;sel=null;fogScan();render();
   ok('a settlement lifts the fog around it',G.verts[fv].hex.every(h=>!h.fog));
 }else ok('a settlement lifts the fog around it (no spot found)',true);
 
@@ -119,6 +146,7 @@ ok('fog tiles drawn in the background',$('#svgbg').innerHTML.includes('tg_fog'))
        else if(G.phase==='main')act();
        closeModal();render();
        if(G.hexes.some(h=>h.fog&&h.v.some(v=>G.verts[v].owner>=0)))sim.push(tag+': fog next to a building');
+       if(G.edges.some(e=>e.owner>=0&&e.hx.some(h=>h.fog)))sim.push(tag+': fog beside a road or ship');
        if(G.robber>=0&&G.hexes[G.robber].fog)sim.push(tag+': robber in the fog');
        if(steps%10===0){const st=snap();loadState(st);if(snap()!==st)sim.push(tag+': reload changed the state');}
      }catch(e){sim.push(tag+': '+e.message+' '+String(e.stack).split('\n')[1]);break;}
