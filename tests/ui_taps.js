@@ -28,6 +28,7 @@ const MODES={
   duock:{n:2,o:{duo:true,ck:true}},
   duobarb:{n:2,o:{duo:true,ba:true}},
   duocombined:{n:2,o:{duo:true,ba:true,ck:true,sf:'world',win:15}},
+  fog:{n:4,o:{ck:true,sf:'world',win:15,fog:true}},           // 4.2: fog over the random New World map with C&K
 };
 const WIDTHS=QUICK?[[393,852]]:[[360,780],[393,852],[412,915]];
 const LAYER_MAX=75,AREA_MAX=10.5; // drawing layers and their area in screens, combined map zoomed in (3.6.3 had 104 and 11.3)
@@ -44,7 +45,7 @@ async function setup(b,w,h,mode){
   await p.evaluate(TJS);
   await p.evaluate(m=>{
     const g=document.getElementById('devGate');if(g)g.remove();
-    T.start(m.n,m.o);G.phase='main';G.turn=0;closeModal();
+    CFG.fog=!!m.o.fog;T.start(m.n,m.o);G.phase='main';G.turn=0;closeModal();
     T.give(0,{forest:9,hills:9,pasture:9,fields:9,mountains:9});render();
     const W=['.topbar','#players','.floaters','#acts','#hand','#devBadge','#devPanel'];
     window.__W=W;window.__rm=[];
@@ -84,7 +85,7 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
   if(!fs.existsSync(FILE)){console.log('no such file',FILE);process.exit(2);}
   const b=await puppeteer.launch({args:['--no-sandbox']});
   for(const [w,h] of WIDTHS)for(const mode of Object.keys(MODES)){
-    if(QUICK&&!['base','ck','combined','duo'].includes(mode))continue;
+    if(QUICK&&!['base','ck','combined','duo','fog'].includes(mode))continue;
     const tag=`${w}px ${mode}`;console.log(tag);
     const {p,errs}=await setup(b,w,h,mode);
     // a redraw with nothing changed must not touch the screen's buttons
@@ -137,6 +138,12 @@ const closeAll=p=>p.evaluate(()=>{try{closeModal();}catch(e){}try{if(typeof clos
    ok(`${tag} 4.0 room: tabs and tiles have their drawings`,await p.evaluate(()=>document.querySelectorAll('#room .tab svg').length===3&&document.querySelectorAll('#roomBody .tile4 .ti svg').length>=7));
    await tapSel(p,'#roomBody [data-m="ck"]');await wait(250);
    ok(`${tag} 4.0 room: tap on a mode tile selects it`,await p.evaluate(()=>S.ck&&!!document.querySelector('#roomBody [data-m="ck"].on')&&/ערים ואבירים/.test($('#roomSum').textContent)));
+   await tapSel(p,'#roomBody [data-m="base"]');await wait(250);
+   // 4.2: the fog tile turns on fog and the New World map by one real tap, and a second tap turns fog off
+   await tapSel(p,'#roomBody [data-m="fog"]');await wait(250);
+   ok(`${tag} 4.2 room: tap on the fog tile turns fog and New World on`,await p.evaluate(()=>S.fog&&S.sf==='world'&&!!document.querySelector('#roomBody [data-m="fog"].on')&&/ערפל/.test($('#roomSum').textContent)));
+   await tapSel(p,'#roomBody [data-m="fog"]');await wait(250);
+   ok(`${tag} 4.2 room: second tap turns fog off`,await p.evaluate(()=>!S.fog));
    await tapSel(p,'#roomBody [data-m="base"]');await wait(250);
    await tapSel(p,'#room [data-tab="set"]');await wait(250);
    ok(`${tag} 4.0 room: tab switches to rules and settings`,await p.evaluate(()=>S.tab==='set'&&!!document.querySelector('#roomBody [data-r="friendly"]')));
