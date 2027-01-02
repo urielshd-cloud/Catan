@@ -42,7 +42,7 @@ G.phase='over';G.winner=0;showWin();
 ok('D1 two-player game shows only the 2 real players',document.querySelectorAll('.vpr').length===2,document.querySelectorAll('.vpr').length);
 closeModal();
 // ---- players table by name ----
-ok('V1 version 4.1 with what\'s new',APP_VERSION==='4.1'&&!!WHATSNEW['4.1']&&WHATSNEW['4.1'].l.length>=3);
+ok('V1 version 4.1 or later with what\'s new',verCmp(APP_VERSION,'4.1')>=0&&!!WHATSNEW['4.1']&&WHATSNEW['4.1'].l.length>=3);
 const stObj=(winner,t0,names,neu)=>({phase:'over',winner,players:names.map((n,i)=>({name:n,neu:!!(neu&&neu.includes(i))})),stats:{dice:[],prod:[],t0},ck:null,sf:'',ba:null});
 let r=resRec('ABCD',stObj(2,111,['דנה','N1','יוסי'],[1]),['u1','u2']);
 ok('R1 neutral players left out and winner index follows',r&&r.id==='ABCD_111'&&r.d.names.join()==='דנה,יוסי'&&r.d.win===1&&r.d.m==='base',JSON.stringify(r));

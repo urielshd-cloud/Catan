@@ -12,6 +12,8 @@ trade, city improvements), the build window, the board and the test-settings pan
   red "discarding" label makes a redraw touch the buttons,
 - (4.0) a mode or rule tile, a room tab, the turn-timer + button or the points slider doesn't work by a real tap, or the home,
   room, lobby or settings screen is wider than the phone,
+- (4.2) the fog tile in the room setup doesn't turn fog (and the New World map) on and off by a real tap, or the fog game
+  (C&K on the random New World map, all land fogged) breaks any of the checks above,
 - (4.1) the players table button on the home screen doesn't open the table by a real tap, or the table or the
   points cards on the win screen are wider than the phone,
 - the zoomed combined map needs more than 75 graphics layers or more than 10.5 screens of layer area
@@ -23,7 +25,7 @@ trade, city improvements), the build window, the board and the test-settings pan
 cd tests && npm install          # once: jsdom and puppeteer (puppeteer downloads its own Chromium)
 cd ..
 node tests/ui_taps.js            # full run (big releases), about 10 minutes, tests dev/index.html
-node tests/ui_taps.js --quick    # every update: 393 px, home + room + lobby colour picker, base / C&K / combined / 2 players, 3.7 checks, about 1.5 minutes
+node tests/ui_taps.js --quick    # every update: 393 px, home + room + lobby colour picker, base / C&K / combined / 2 players / fog, 3.7 checks, about 1.5 minutes
 node tests/ui_taps.js index.html # another file, e.g. the open site
 ```
 
