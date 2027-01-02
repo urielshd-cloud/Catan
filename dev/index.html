@@ -827,7 +827,7 @@ body.noanim .colpick .cpbox{animation:none}
 </style>
 <script>
 window.DEVBUILD=true;
-window.DEV_BUILD='4.2'; // test build number: goes up with every merge to the test build, shown on the orange tag
+window.DEV_BUILD='4.2.1'; // test build number: goes up with every merge to the test build, shown on the orange tag
 /* גרסת בדיקה: ההגדרות במכשיר נשמרות בנפרד מהאתר הפתוח (קידומת dev:), כדי שבדיקות לא ישנו את המשחק הרגיל באותו דפדפן */
 (function(){
   try{
@@ -1152,7 +1152,7 @@ function newGame(){
     G.log=['יורדי ים: '+SF[skey].name+'. מניחים יישוב וכביש (או ספינה) על אי הבית'];
   }
   if(FOG){G.fog=true;G.hexes.forEach(h=>{if(h.t!=='sea')h.fog=true;});G.robber=-1;G.robStart=-1;   // the robber's start hex would give away a hidden 12
-    G.log.push('ערפל: כל היבשה מכוסה. יישוב או עיר חושפים את המשושים שנוגעים בהם');}
+    G.log.push('ערפל: כל היבשה מכוסה. יישוב, עיר, כביש או ספינה חושפים את המשושים שנוגעים בהם, ומי שחושף יבשה מקבל ממנה קלף');}
   G.big=big&&!SFX;G.sbp=big;G.root=0;G.sub=false;G.bell=[];G.bst=[];
   if(BA){G.deck=[];baInit(big);G.log.push(SFX?'התקפת הברברים על עולם חדש: הטירה על האי הגדול, ההנחה השנייה היא עיר':'סוחרים וברברים: התקפת הברברים. ההנחה השנייה היא עיר');}
   if(G.players.some(p=>p.neu))duoInit();
@@ -1367,6 +1367,7 @@ function confirmMove(){
   if(G.duo&&['drob','dbar','dkrm'].includes(G.mode)){duoModeConfirm();return;}
   if(G.ba&&baConfirm())return;
   const pi=G.turn,p=G.players[pi];
+  const fb=G.fog&&G.phase==='main'?G.hexes.filter(h=>h.fog):null;   // 4.2: what was still fogged before this build
   if(G.mode==='road'){
     const eid=sel.id,wasFree=G.freeRoads>0;
     if(G.freeRoads>0)G.freeRoads--;
@@ -1434,9 +1435,10 @@ function confirmMove(){
     moveRobber(hi);
     return;
   }
-  fogScan();
+  if(fb){fogScan();fogFind(pi,fb.filter(h=>!h.fog));}
   if(checkWin())return;
   render();
+  if(G.phase==='gold'&&(!MP.on||(G.gq[0]&&G.gq[0].pi===MP.seat)))askGold();
 }
 
 function startBuild(kind){
@@ -1989,14 +1991,24 @@ const BG={...RC,dev:'#8c5bd1',unk:'#1d5ec9',paper:'#7fb08a',cloth:'#d878a8',coin
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;const t=f<0?0:255,p=Math.abs(f);r=Math.round((t-r)*p+r);g=Math.round((t-g)*p+g);b=Math.round((t-b)*p+b);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
 const TER={forest:['#3f9a3f','#2a7a2c'],hills:['#dd7a4c','#bf5530'],pasture:['#b3e06a','#8fc94a'],fields:['#f6cb52','#e3a82c'],mountains:['#b4bcc4','#8f9aa5'],desert:['#f0dca6','#dcc283'],gold:['#ffd95a','#e8ad1c'],sea:['#3a8fd0','#2f7fc0']};
 /* 4.2 fog (ערפל): on the random New World map every land hex starts under fog. The sea is seen, so the coast is known.
-   A settlement or city lifts the fog from the hexes it touches, for the whole game. fogH: this hex is still hidden now */
+   A settlement or city lifts the fog from the hexes it touches, and a road or ship from the hexes on both its sides (the Seafarers
+   fog rule, Uriel Jan 2), for the whole game. Who uncovers land gets one card of it (gold: a pick). fogH: this hex is still hidden now */
 TER.fog=['#eef3f7','#b7c5d2'];
 const fogH=h=>!!(G&&G.fog&&h&&h.fog);
 const fogT=h=>fogH(h)?'fog':h.t;
-function fogScan(){ // lifts the fog around every settlement and city (the same on every device, so it is safe to run on each redraw)
+function fogScan(){ // lifts the fog around every settlement, city, road and ship (the same on every device, so it is safe to run on each redraw)
   if(!G||!G.fog)return 0;let n=0;
   G.verts.forEach(v=>{if(v.owner<0)return;v.hex.forEach(h=>{if(h.fog){h.fog=false;n++;}});});
+  G.edges.forEach(e=>{if(e.owner<0)return;e.hx.forEach(h=>{if(h.fog){h.fog=false;n++;}});});
   return n;
+}
+// the discovery card: one card of every resource hex this player's build just uncovered, a pick for a gold field (none for the desert)
+function fogFind(pi,got){
+  const p=G.players[pi];if(!p||p.neu||!got.length)return;
+  const cards=[];let gold=0;
+  got.forEach(h=>{if(RK.includes(h.t)){if(G.bank[h.t]>0){p.res[h.t]++;G.bank[h.t]--;cards.push(h.t);FX.produce(pi,h.t,1,[G.hexes.indexOf(h)]);}}else if(h.t==='gold')gold++;});
+  if(cards.length)log(`${p.name} גילה יבשה מתחת לערפל וקיבל ${cards.map(r=>'[[r:'+r+']]').join(' ')}`);
+  if(gold&&RK.some(r=>G.bank[r]>0)){(G.gq=G.gq||[]).push({pi,n:gold});G.goldNext=null;G.phase='gold';log(`${p.name} גילה שדה זהב מתחת לערפל ובוחר משאב`);}
 }
 /* resource icons (cards / chips) 40x40 */
 ART.forest='<path d="M20 2l9 12h-4.5l7.5 10h-4.5l7.5 10H5l7.5-10H8l7.5-10H11z" fill="#14561f"/><path d="M20 2l9 12h-4.5l7.5 10h-4.5l7.5 10H20z" fill="#1f7a2e"/><path d="M20 6l-5 7h3l-4 6" stroke="#5fc06a" stroke-width="1.4" fill="none" stroke-linecap="round"/><rect x="17.5" y="33" width="5" height="6" rx="1" fill="#6b4320"/>';
@@ -3386,7 +3398,7 @@ function drawRoom(){
   $('#roomTitle').textContent=S.mp?'עריכת חדר':'הגדרות משחק';$('#createRoom').textContent=S.mp?'צור חדר':'המשך';
   const b=$('#roomBody');
   const ckw=S.ck?3:0;
-  if(S.tab==='mode')b.innerHTML=`<div class="sec4">בחר מצב משחק <small>אפשר לשלב כמה</small></div><div class="grid4">${opt('בסיס',!S.ck&&!S.sf&&!S.ba,false,'data-m="base"','base','הקלאסי','10 נק׳')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"','castle','הרחבה','13 נק׳')}${opt('התקפת הברברים',S.ba,false,'data-m="ba"','helmet','סוחרים וברברים',S.ck?'13 נק׳':'12 נק׳')}${opt('אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"','ship','יורדי ים',(SF.new.win+ckw)+' נק׳')}${opt('ארבעה איים',S.sf==='four',false,'data-m="sf:four"','islands','יורדי ים',(SF.four.win+ckw)+' נק׳')}${opt('דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"','desert','יורדי ים',(SF.desert.win+ckw)+' נק׳')}${opt('עולם חדש',S.sf==='world',false,'data-m="sf:world"','globe','יורדי ים · מפה אקראית',(SF.world.win+ckw)+' נק׳')}${opt('ערפל',!!S.fog,false,'data-m="fog"','fog','עולם חדש · יבשה מוסתרת','')}</div><div class="info4"><span>${S.fog?`<b>ערפל: כל היבשה של עולם חדש מכוסה בערפל. רואים רק איפה הים. יישוב או עיר חושפים את המשושים שנוגעים בהם, לאורך כל המשחק.</b><br>`:''}${S.ba&&S.sf?`<b>מצב משולב: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש (עד 15 נקודות).</b><br>`:S.ba?`<b>התקפת הברברים${S.ck?' עם ערים ואבירים (עד 13 נקודות)':' (עד 12 נקודות)'}.</b><br>`:S.ck&&S.sf?`<b>מצב משולב: ערים ואבירים על ${esc(SF[S.sf].name)}.</b><br>`:'אפשר לבחור ערים ואבירים יחד עם מפה של יורדי ים, או יחד עם התקפת הברברים, או את שלושתם יחד עם עולם חדש (מפה אקראית).<br>'}עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</span></div>`;
+  if(S.tab==='mode')b.innerHTML=`<div class="sec4">בחר מצב משחק <small>אפשר לשלב כמה</small></div><div class="grid4">${opt('בסיס',!S.ck&&!S.sf&&!S.ba,false,'data-m="base"','base','הקלאסי','10 נק׳')}${opt('ערים ואבירים',S.ck,false,'data-m="ck"','castle','הרחבה','13 נק׳')}${opt('התקפת הברברים',S.ba,false,'data-m="ba"','helmet','סוחרים וברברים',S.ck?'13 נק׳':'12 נק׳')}${opt('אל חופים חדשים',S.sf==='new',false,'data-m="sf:new"','ship','יורדי ים',(SF.new.win+ckw)+' נק׳')}${opt('ארבעה איים',S.sf==='four',false,'data-m="sf:four"','islands','יורדי ים',(SF.four.win+ckw)+' נק׳')}${opt('דרך המדבר',S.sf==='desert',false,'data-m="sf:desert"','desert','יורדי ים',(SF.desert.win+ckw)+' נק׳')}${opt('עולם חדש',S.sf==='world',false,'data-m="sf:world"','globe','יורדי ים · מפה אקראית',(SF.world.win+ckw)+' נק׳')}${opt('ערפל',!!S.fog,false,'data-m="fog"','fog','עולם חדש · יבשה מוסתרת','')}</div><div class="info4"><span>${S.fog?`<b>ערפל: כל היבשה של עולם חדש מכוסה בערפל. רואים רק איפה הים. יישוב, עיר, כביש או ספינה חושפים את המשושים שנוגעים בהם, לאורך כל המשחק. מי שחושף יבשה מקבל ממנה קלף.</b><br>`:''}${S.ba&&S.sf?`<b>מצב משולב: ערים ואבירים + התקפת הברברים על מפה אקראית של עולם חדש (עד 15 נקודות).</b><br>`:S.ba?`<b>התקפת הברברים${S.ck?' עם ערים ואבירים (עד 13 נקודות)':' (עד 12 נקודות)'}.</b><br>`:S.ck&&S.sf?`<b>מצב משולב: ערים ואבירים על ${esc(SF[S.sf].name)}.</b><br>`:'אפשר לבחור ערים ואבירים יחד עם מפה של יורדי ים, או יחד עם התקפת הברברים, או את שלושתם יחד עם עולם חדש (מפה אקראית).<br>'}עם 5–6 שחקנים הלוח מתרחב אוטומטית (גם בהרחבות) ומופעל תור זוגי.</span></div>`;
   else if(S.tab==='map')b.innerHTML=`<div class="sec4">איך ייראה הלוח</div><div class="grid4">${opt('לוח אקראי',S.map==='r',false,'data-mp="r"','dice','שונה בכל משחק')}${opt('לוח מאוזן',S.map==='fair',false,'data-mp="fair"','scale','בלי מספרים חמים צמודים')}${opt('מפה קבועה',S.map==='fixed',false,'data-mp="fixed"','pin','אותו לוח, טוב למתחילים')}</div><div class="info4"><span>${S.ba&&S.sf?'המפה של עולם חדש נבנית באקראי בכל משחק, והטירה עומדת על האי הגדול. הבחירה כאן לא משפיעה.':S.ba?'בהתקפת הברברים המספרים, הטירה והמדבר במקומות קבועים לפי החוברת, והמשאבים מתערבבים בכל משחק. הבחירה כאן לא משפיעה.':S.sf?'במשחק יורדי ים המפה נקבעת לפי התרחיש, והבחירה כאן לא משפיעה.':'לוח מאוזן: אין 6 ליד 8, אין שני מספרים זהים צמודים ואין צומת עם סיכוי גבוה מדי. מפה קבועה: אותו לוח מאוזן בכל משחק, טוב למתחילים. עם 5–6 שחקנים המפה הקבועה מוחלפת בלוח מאוזן.'}</span></div>`;
   else{
     const rl=(k,l,on,ico)=>`<button class="tile4 ${on?'on':''}" data-r="${k}" aria-pressed="${on?'true':'false'}"><span class="tck" aria-hidden="true">✓</span><span class="ti">${ICO[ico]}</span><span class="tl">${l}</span></button>`;
@@ -5239,7 +5251,8 @@ const bankHas=r=>r==='gc'?Infinity:(G.bank[r]||0);
 const WHATSNEW={'4.2':{t:'מה חדש בגרסה 4.2',l:[
   'מצב חדש: ערפל. בוחרים אותו בעריכת החדר, והוא עובד על המפה האקראית של עולם חדש, עם ערים ואבירים או בלעדיהם.',
   'כל היבשה מתחילה מכוסה בעננים, ורואים רק איפה הים. לא יודעים מה המשאב ומה המספר עד שמתיישבים לידם.',
-  'כל יישוב או עיר מפזרים את הערפל מהמשושים שנוגעים בהם, לאורך כל המשחק, עם אנימציה קטנה.',
+  'כל יישוב, עיר, כביש או ספינה מפזרים את הערפל מהמשושים שנוגעים בהם, לאורך כל המשחק, עם אנימציה קטנה.',
+  'מי שחושף יבשה מקבל קלף אחד מהמשאב שלה. משדה זהב בוחרים משאב, ומהמדבר לא מקבלים כלום.',
   'השודד נכנס ללוח רק בפעם הראשונה שמזיזים אותו, ואפשר להזיז אותו רק למשושים שכבר נחשפו.']},'4.1':{t:'מה חדש בגרסה 4.1',l:[
   'בסוף כל משחק רואים לכל שחקן ממה בדיוק הגיעו הנקודות שלו: יישובים, ערים, מטרופולין, הדרך הארוכה, הצבא הגדול, מגיני קטאן, איים, אסירים וקלפי נקודה.',
   'טבלת שחקנים חדשה במסך הבית, גלויה לכולם: כמה משחקים כל אחד שיחק וכמה ניצח.',
